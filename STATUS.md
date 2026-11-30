@@ -30,6 +30,7 @@
 - **Migration** `20261203090000_alert_history`: two new tables with checks, a partial unique index, one new notification kind and the new permission. Nothing existing is changed or dropped.
 - **Settings:** `ALERT_SWEEP` (on/off) and `ALERT_SWEEP_MINUTES` (default 15), both with safe defaults; nothing to set on the shop PC.
 - **E-mail:** scheduled report e-mails remain separate (R3c) and need the shop's mail settings.
+- **Known intermittent test issue (open):** React hydration error #418 appeared twice in browser runs (Arabic bays page, English parts page with a search), both on incrementally rebuilt web builds. It has not appeared in 4 consecutive runs on a clean build (`.next` removed first). No visible effect was seen. `E2E_DIAG_DIR=<dir>` makes the browser test save the server HTML, the hydrated DOM and the error if it happens again, so the differing text can be found; until then the cause is not known.
 
 ## 2026-11-30: UI/UX transformation, design v3b: filters, dashboard trends, settings area
 

@@ -34,6 +34,21 @@ function renderScreen(initial: 'en' | 'ar' = 'en') {
 }
 
 describe('manager HomeScreen', () => {
+  // The first render of the React Native tree loads and initialises its modules once; on a busy
+  // machine (the full monorepo gate builds in parallel) that alone took 7–9 s. Pay it here, with
+  // its own limit, so each test below keeps Jest's default 5 s limit for its own work.
+  beforeAll(async () => {
+    ready.mockResolvedValue({
+      status: 'up',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+      version: '0',
+      checks: [{ name: 'database', status: 'up', latencyMs: 1 }],
+    });
+    const warm = renderScreen();
+    await screen.findByLabelText('Database: Operational');
+    warm.unmount();
+  }, 60_000);
+
   beforeEach(() => ready.mockReset());
 
   it('shows each dependency status from the API', async () => {

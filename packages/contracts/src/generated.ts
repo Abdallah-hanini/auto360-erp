@@ -2220,6 +2220,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/alerts/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When each alert opened and resolved (newest first) */
+        get: operations["getAlertHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/alerts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert threshold and switches */
+        get: operations["getAlertSettings"];
+        /** Change the alert threshold and switches */
+        put: operations["saveAlertSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/alerts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the alerts now and record what changed */
+        post: operations["checkAlertsNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/suppliers": {
         parameters: {
             query?: never;
@@ -3282,7 +3334,7 @@ export interface components {
         NotificationDto: {
             id: string;
             /** @enum {string} */
-            kind: "journal_reversed" | "role_granted" | "role_revoked" | "role_changed" | "period_closed" | "export_ready" | "export_failed" | "job_assigned" | "job_rework" | "job_ready" | "job_addition_proposed" | "job_addition_approved" | "job_addition_declined" | "job_part_arrived";
+            kind: "journal_reversed" | "role_granted" | "role_revoked" | "role_changed" | "period_closed" | "export_ready" | "export_failed" | "job_assigned" | "job_rework" | "job_ready" | "job_addition_proposed" | "job_addition_approved" | "job_addition_declined" | "job_part_arrived" | "alert_opened";
             /** @description Values for the message text, by kind (e.g. number, reversalNumber, role, roleAr, branch, period, actor, exportKind, fileName, error) */
             params: {
                 [key: string]: string | null;
@@ -4820,6 +4872,70 @@ export interface components {
             overdueDays: number;
             /** Format: date-time */
             asOf: string;
+        };
+        AlertEventDto: {
+            id: string;
+            key: string;
+            /** @enum {string} */
+            severity: "danger" | "warning";
+            branchId?: string | null;
+            /** @description null = the whole company */
+            branchCode?: string | null;
+            /** @enum {string} */
+            status: "open" | "resolved";
+            count?: number | null;
+            amount?: string | null;
+            expected?: string | null;
+            /** Format: date-time */
+            openedAt: string;
+            /**
+             * Format: date-time
+             * @description Last check that still saw it
+             */
+            lastSeenAt: string;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            /** @description Report that explains it */
+            href: string;
+        };
+        AlertHistoryDto: {
+            currency: string;
+            /** @description Newest first (up to 200) */
+            events: components["schemas"]["AlertEventDto"][];
+        };
+        AlertSettingsDto: {
+            /** @description 0 = never saved (defaults) */
+            version: number;
+            /** @example 60 */
+            overdueDays: number;
+            stockEnabled: boolean;
+            receivablesEnabled: boolean;
+            payablesEnabled: boolean;
+            reconciliationEnabled: boolean;
+            marginEnabled: boolean;
+            targetEnabled: boolean;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description The caller may change the settings and run a check now */
+            canManage: boolean;
+            /** @description Minutes between background checks */
+            sweepMinutes: number;
+        };
+        AlertSettingsBodyDto: {
+            /** @description Current version (0 for the first save) */
+            version: number;
+            overdueDays: number;
+            stockEnabled: boolean;
+            receivablesEnabled: boolean;
+            payablesEnabled: boolean;
+            reconciliationEnabled: boolean;
+            marginEnabled: boolean;
+            targetEnabled: boolean;
+        };
+        AlertCheckDto: {
+            opened: number;
+            resolved: number;
+            open: number;
         };
         SupplierDto: {
             id: string;
@@ -9004,6 +9120,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlertsDto"];
+                };
+            };
+        };
+    };
+    getAlertHistory: {
+        parameters: {
+            query?: {
+                status?: "open" | "all";
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertHistoryDto"];
+                };
+            };
+        };
+    };
+    getAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettingsDto"];
+                };
+            };
+        };
+    };
+    saveAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSettingsBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettingsDto"];
+                };
+            };
+        };
+    };
+    checkAlertsNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertCheckDto"];
                 };
             };
         };

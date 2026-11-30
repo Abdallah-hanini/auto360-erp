@@ -20,6 +20,9 @@ export function companyNavigation(
         ...(['reports.financial.read', 'inventory.read', 'purchasing.read', 'workshop.job.read'].some(can)
           ? [{ href: `${base}/reports`, label: t('nav.reports'), icon: 'BarChart3' as const }]
           : []),
+        ...(['reports.financial.read', 'inventory.read'].some(can)
+          ? [{ href: `${base}/alerts`, label: t('nav.alerts'), icon: 'BellRing' as const }]
+          : []),
       ],
     },
     {

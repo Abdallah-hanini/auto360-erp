@@ -1,4 +1,5 @@
 import type { OutboxEvent, Prisma } from '@prisma/client';
+import { ALERT_PERMISSION, type AlertKey } from '@erp/validation';
 import { resolveScope, type AssignmentGrant } from '../authz/scope';
 
 /** What one event tells one person. Rendered by clients from `kind` + `params` (no amounts). */
@@ -18,7 +19,8 @@ export interface NotificationDraft {
     | 'job_addition_proposed'
     | 'job_addition_approved'
     | 'job_addition_declined'
-    | 'job_part_arrived';
+    | 'job_part_arrived'
+    | 'alert_opened';
   params: Record<string, string | null>;
   /** Path inside the company area (checked by the database), or null. */
   link: string | null;
@@ -63,6 +65,39 @@ const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
  * delivered to no one.
  */
 export const RULES: Record<string, Rule> = {
+  // R3b1: a newly raised business alert, for every active member who may see the report behind it
+  // (company-wide alerts need whole-company access; branch alerts the branch). No amounts.
+  'reporting.alert.opened': async (tx, e) => {
+    const id = str((e.payload as { alertEventId?: unknown }).alertEventId);
+    if (!id) throw new Error('alert event without alertEventId');
+    const a = await tx.alertEvent.findUnique({
+      where: { id },
+      include: { branch: { select: { code: true } } },
+    });
+    if (!a || a.status !== 'open') return []; // resolved before delivery: nothing to tell
+    const permission = ALERT_PERMISSION[a.key as AlertKey];
+    if (!permission) throw new Error(`unknown alert key ${a.key}`);
+    const members = await tx.roleAssignment.findMany({
+      where: { companyId: e.companyId, user: { status: 'active' } },
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+    const out: NotificationDraft[] = [];
+    for (const m of members)
+      if (await canSee(tx, m.userId, e.companyId, permission, a.branchId))
+        out.push({
+          userId: m.userId,
+          kind: 'alert_opened',
+          params: {
+            alert: a.key,
+            count: a.count === null ? null : String(a.count),
+            branch: a.branch?.code ?? null,
+          },
+          link: 'alerts',
+        });
+    return out;
+  },
+
   'accounting.journal.reversed': async (tx, e) => {
     const p = e.payload as { journalId?: string; reversalOfId?: string };
     if (!p.journalId || !p.reversalOfId) throw new Error('journal reversal event without journal ids');

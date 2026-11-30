@@ -32,6 +32,7 @@ export function renderNotification(n: NotificationLike, locale: Locale): string 
     exportKind: p.exportKind ? t(`export.kind.${p.exportKind}` as MessageKey) : '—',
     fileName: p.fileName ?? '—',
     error: p.error ?? t('error.title'),
+    alert: p.alert ? t(`plan.alertShort.${p.alert}` as MessageKey).replace('{n}', p.count ?? '—') : '—',
   };
   const kind = n.kind === 'role_revoked' && !p.role ? 'role_revoked_unknown' : n.kind;
   return fill(t(`notify.kind.${kind}` as MessageKey), values);

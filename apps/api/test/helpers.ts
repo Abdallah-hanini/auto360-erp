@@ -56,6 +56,7 @@ export async function bootApp(
     ...process.env,
     EXPORT_WORKER: 'off',
     OUTBOX_DISPATCHER: 'off',
+    ALERT_SWEEP: 'off',
     ...overrides,
     LOG_LEVEL: 'error',
     OIDC_ISSUER: ISSUER,

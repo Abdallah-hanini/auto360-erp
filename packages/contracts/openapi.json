@@ -7955,6 +7955,174 @@
         ]
       }
     },
+    "/api/v1/companies/{companyId}/alerts/history": {
+      "get": {
+        "operationId": "getAlertHistory",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "open",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertHistoryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "When each alert opened and resolved (newest first)",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/alerts/settings": {
+      "get": {
+        "operationId": "getAlertSettings",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Alert threshold and switches",
+        "tags": [
+          "planning"
+        ]
+      },
+      "put": {
+        "operationId": "saveAlertSettings",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSettingsBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the alert threshold and switches",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/alerts/check": {
+      "post": {
+        "operationId": "checkAlertsNow",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check the alerts now and record what changed",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/suppliers": {
       "get": {
         "operationId": "listSuppliers",
@@ -11536,7 +11704,8 @@
               "job_addition_proposed",
               "job_addition_approved",
               "job_addition_declined",
-              "job_part_arrived"
+              "job_part_arrived",
+              "alert_opened"
             ]
           },
           "params": {
@@ -16809,6 +16978,215 @@
           "alerts",
           "overdueDays",
           "asOf"
+        ]
+      },
+      "AlertEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "danger",
+              "warning"
+            ]
+          },
+          "branchId": {
+            "type": "string",
+            "nullable": true
+          },
+          "branchCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "null = the whole company"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "expected": {
+            "type": "string",
+            "nullable": true
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last check that still saw it"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "href": {
+            "type": "string",
+            "description": "Report that explains it"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "severity",
+          "status",
+          "openedAt",
+          "lastSeenAt",
+          "href"
+        ]
+      },
+      "AlertHistoryDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "events": {
+            "description": "Newest first (up to 200)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertEventDto"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "events"
+        ]
+      },
+      "AlertSettingsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "0 = never saved (defaults)"
+          },
+          "overdueDays": {
+            "type": "number",
+            "example": 60
+          },
+          "stockEnabled": {
+            "type": "boolean"
+          },
+          "receivablesEnabled": {
+            "type": "boolean"
+          },
+          "payablesEnabled": {
+            "type": "boolean"
+          },
+          "reconciliationEnabled": {
+            "type": "boolean"
+          },
+          "marginEnabled": {
+            "type": "boolean"
+          },
+          "targetEnabled": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "The caller may change the settings and run a check now"
+          },
+          "sweepMinutes": {
+            "type": "number",
+            "description": "Minutes between background checks"
+          }
+        },
+        "required": [
+          "version",
+          "overdueDays",
+          "stockEnabled",
+          "receivablesEnabled",
+          "payablesEnabled",
+          "reconciliationEnabled",
+          "marginEnabled",
+          "targetEnabled",
+          "canManage",
+          "sweepMinutes"
+        ]
+      },
+      "AlertSettingsBodyDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "Current version (0 for the first save)"
+          },
+          "overdueDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "stockEnabled": {
+            "type": "boolean"
+          },
+          "receivablesEnabled": {
+            "type": "boolean"
+          },
+          "payablesEnabled": {
+            "type": "boolean"
+          },
+          "reconciliationEnabled": {
+            "type": "boolean"
+          },
+          "marginEnabled": {
+            "type": "boolean"
+          },
+          "targetEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "overdueDays",
+          "stockEnabled",
+          "receivablesEnabled",
+          "payablesEnabled",
+          "reconciliationEnabled",
+          "marginEnabled",
+          "targetEnabled"
+        ]
+      },
+      "AlertCheckDto": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "number"
+          },
+          "resolved": {
+            "type": "number"
+          },
+          "open": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "opened",
+          "resolved",
+          "open"
         ]
       },
       "SupplierDto": {

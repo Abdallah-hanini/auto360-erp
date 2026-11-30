@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   'job_addition_approved',
   'job_addition_declined',
   'job_part_arrived',
+  'alert_opened',
 ] as const;
 
 export class NotificationDto {

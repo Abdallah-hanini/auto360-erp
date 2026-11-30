@@ -137,3 +137,57 @@ export class AlertsDto {
   @ApiProperty({ description: 'Overdue receivables threshold in days' }) overdueDays!: number;
   @ApiProperty({ format: 'date-time' }) asOf!: string;
 }
+
+export class AlertSettingsDto {
+  @ApiProperty({ description: '0 = never saved (defaults)' }) version!: number;
+  @ApiProperty({ example: 60 }) overdueDays!: number;
+  @ApiProperty() stockEnabled!: boolean;
+  @ApiProperty() receivablesEnabled!: boolean;
+  @ApiProperty() payablesEnabled!: boolean;
+  @ApiProperty() reconciliationEnabled!: boolean;
+  @ApiProperty() marginEnabled!: boolean;
+  @ApiProperty() targetEnabled!: boolean;
+  @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' }) updatedAt!: string | null;
+  @ApiProperty({ description: 'The caller may change the settings and run a check now' })
+  canManage!: boolean;
+  @ApiProperty({ description: 'Minutes between background checks' }) sweepMinutes!: number;
+}
+
+export class AlertSettingsBodyDto {
+  @ApiProperty({ description: 'Current version (0 for the first save)' }) version!: number;
+  @ApiProperty({ minimum: 1, maximum: 365 }) overdueDays!: number;
+  @ApiProperty() stockEnabled!: boolean;
+  @ApiProperty() receivablesEnabled!: boolean;
+  @ApiProperty() payablesEnabled!: boolean;
+  @ApiProperty() reconciliationEnabled!: boolean;
+  @ApiProperty() marginEnabled!: boolean;
+  @ApiProperty() targetEnabled!: boolean;
+}
+
+export class AlertEventDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() key!: string;
+  @ApiProperty({ enum: ['danger', 'warning'] }) severity!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) branchId!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'null = the whole company' })
+  branchCode!: string | null;
+  @ApiProperty({ enum: ['open', 'resolved'] }) status!: string;
+  @ApiPropertyOptional({ nullable: true, type: Number }) count!: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) amount!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) expected!: string | null;
+  @ApiProperty({ format: 'date-time' }) openedAt!: string;
+  @ApiProperty({ format: 'date-time', description: 'Last check that still saw it' }) lastSeenAt!: string;
+  @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' }) resolvedAt!: string | null;
+  @ApiProperty({ description: 'Report that explains it' }) href!: string;
+}
+
+export class AlertHistoryDto {
+  @ApiProperty() currency!: string;
+  @ApiProperty({ type: [AlertEventDto], description: 'Newest first (up to 200)' }) events!: AlertEventDto[];
+}
+
+export class AlertCheckDto {
+  @ApiProperty() opened!: number;
+  @ApiProperty() resolved!: number;
+  @ApiProperty() open!: number;
+}

@@ -57,6 +57,8 @@ model Company {
   labourRates     LabourRate[]
   suppliers       Supplier[]
   salesTargets    SalesTarget[]
+  alertSettings   AlertSettings?
+  alertEvents     AlertEvent[]
 
   @@map("company")
   @@schema("org")
@@ -89,6 +91,7 @@ model Branch {
   transfersIn      StockTransfer[]   @relation("transferTo")
   reorderLevels    ReorderLevel[]
   salesTargets     SalesTarget[]
+  alertEvents      AlertEvent[]
 
   @@unique([companyId, code])
   @@unique([companyId, id])
@@ -1406,5 +1409,52 @@ model SalesTarget {
   @@unique([companyId, branchId, month], map: "sales_target_unique")
   @@index([companyId, month])
   @@map("sales_target")
+  @@schema("reporting")
+}
+
+/// Alert thresholds and switches per company (R3b1); absent = defaults (60 days, all on).
+model AlertSettings {
+  companyId             String   @id @map("company_id") @db.Uuid
+  /// Customer invoices older than this many days raise the receivables alert.
+  overdueDays           Int      @default(60) @map("overdue_days")
+  stockEnabled          Boolean  @default(true) @map("stock_enabled")
+  receivablesEnabled    Boolean  @default(true) @map("receivables_enabled")
+  payablesEnabled       Boolean  @default(true) @map("payables_enabled")
+  reconciliationEnabled Boolean  @default(true) @map("reconciliation_enabled")
+  marginEnabled         Boolean  @default(true) @map("margin_enabled")
+  targetEnabled         Boolean  @default(true) @map("target_enabled")
+  version               Int      @default(1)
+  updatedBy             String?  @map("updated_by") @db.Uuid
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@map("alert_settings")
+  @@schema("reporting")
+}
+
+/// One period during which an alert was raised (R3b1): opened by the sweep when it first appears,
+/// resolved when it is gone; at most one open row per company, alert and branch (SQL partial index).
+model AlertEvent {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  key        String
+  /// Branch the alert is about; null = the whole company.
+  branchId   String?   @map("branch_id") @db.Uuid
+  /// open | resolved
+  status     String    @default("open")
+  /// Latest figures seen while open (count of items, amount, expected-by-now for targets).
+  count      Int?
+  amount     Decimal?  @db.Decimal(16, 2)
+  expected   Decimal?  @db.Decimal(16, 2)
+  openedAt   DateTime  @default(now()) @map("opened_at") @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  branch  Branch? @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, openedAt(sort: Desc)])
+  @@map("alert_event")
   @@schema("reporting")
 }

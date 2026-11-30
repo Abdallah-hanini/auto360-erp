@@ -12,6 +12,25 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-11-30: Reporting and dashboards R3b1: alert settings, history and notifications
+
+- **Alerts page** (`/alerts`, new sidebar item):
+  - what is raised now for you;
+  - the history: when each alert was raised and cleared, by branch, with a link to the report behind it;
+  - for the owner, the settings and a **Check now** button.
+- **Settings** (new permission "Manage alert settings", added to the company administrator role; whole-company access needed):
+  - the overdue-days limit for customer invoices (1–365, default 60; this replaces the fixed 60-day assumption from R3a);
+  - an on/off switch per alert group;
+  - changes are versioned and audited.
+- **Background check:** every 15 minutes, using the same rules as the dashboard card.
+  - A new alert opens one history entry: per branch for stock, company-wide for the financial alerts and the company target, and per branch for branch targets.
+  - It also sends one bell notification, without amounts, to everyone whose permissions and branches cover it.
+  - When the alert is gone, the entry is marked cleared.
+  - One check per company at a time; the database allows one open entry per alert and branch.
+- **Migration** `20261203090000_alert_history`: two new tables with checks, a partial unique index, one new notification kind and the new permission. Nothing existing is changed or dropped.
+- **Settings:** `ALERT_SWEEP` (on/off) and `ALERT_SWEEP_MINUTES` (default 15), both with safe defaults; nothing to set on the shop PC.
+- **E-mail:** scheduled report e-mails remain separate (R3c) and need the shop's mail settings.
+
 ## 2026-11-30: UI/UX transformation, design v3b: filters, dashboard trends, settings area
 
 - **Filter toolbars everywhere:** parts, appointments, bays, search, customers and vehicles use the same compact toolbar as the reports.

@@ -46,5 +46,44 @@ export type TargetsQuery = z.infer<typeof targetsQuerySchema>;
 export const lowStockQuerySchema = z.object({ branchId: z.string().uuid().optional() });
 export type LowStockQuery = z.infer<typeof lowStockQuerySchema>;
 
-/** Receivables older than this many days past the invoice date raise an alert. */
+/** Default: receivables older than this many days past the invoice date raise an alert. */
 export const OVERDUE_ALERT_DAYS = 60;
+
+/** Alert keys and the permission of the report that explains each (R3a/R3b1). */
+export const ALERT_KEYS = [
+  'stock_out',
+  'stock_low',
+  'receivables_overdue',
+  'payables_overdue',
+  'receivables_unreconciled',
+  'payables_unreconciled',
+  'sales_behind_target',
+  'negative_gross_margin',
+] as const;
+export type AlertKey = (typeof ALERT_KEYS)[number];
+export const ALERT_PERMISSION: Record<AlertKey, 'inventory.read' | 'reports.financial.read'> = {
+  stock_out: 'inventory.read',
+  stock_low: 'inventory.read',
+  receivables_overdue: 'reports.financial.read',
+  payables_overdue: 'reports.financial.read',
+  receivables_unreconciled: 'reports.financial.read',
+  payables_unreconciled: 'reports.financial.read',
+  sales_behind_target: 'reports.financial.read',
+  negative_gross_margin: 'reports.financial.read',
+};
+
+/** Owner's alert settings: threshold and a switch per group. `version` 0 = first save. */
+export const alertSettingsSchema = z.object({
+  version: z.number().int().min(0),
+  overdueDays: z.coerce.number().int().min(1, 'at least 1 day').max(365, 'at most 365 days'),
+  stockEnabled: z.boolean(),
+  receivablesEnabled: z.boolean(),
+  payablesEnabled: z.boolean(),
+  reconciliationEnabled: z.boolean(),
+  marginEnabled: z.boolean(),
+  targetEnabled: z.boolean(),
+});
+export type AlertSettingsInput = z.infer<typeof alertSettingsSchema>;
+
+export const alertHistoryQuerySchema = z.object({ status: z.enum(['open', 'all']).default('all') });
+export type AlertHistoryQuery = z.infer<typeof alertHistoryQuerySchema>;

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
 import { INSPECTION_ITEMS } from '@erp/validation';
 import { randomUUID } from 'node:crypto';
+import { OutboxDispatcher } from '../src/platform/outbox-dispatcher';
 import { localTime } from '../src/workshop/scheduling';
 import { api, bootApp, createUser, uid, type TestAuth } from './helpers';
 
@@ -509,5 +510,97 @@ describe('alerts', () => {
     await api(app, await auth.sign(outsider.sub))
       .get(`${base()}/alerts`)
       .expect(404);
+  });
+});
+
+// ── R3b1: alert history, notifications, settings ─────────────────────────────
+
+describe('alert history', () => {
+  const hist = async (who: string, status = 'all') =>
+    (await a(who).get(`${base()}/alerts/history?status=${status}`).expect(200)).body.events as {
+      key: string;
+      status: string;
+      branchCode: string | null;
+      resolvedAt: string | null;
+      count: number | null;
+    }[];
+
+  it('a check opens one event per alert and branch; checking again adds nothing', async () => {
+    const first = (await a('admin').post(`${base()}/alerts/check`).expect(200)).body;
+    // PAD is out of stock at DOH (branch alert); the company target of 1 000 000 is far ahead.
+    expect(first.opened).toBeGreaterThanOrEqual(2);
+    const open = await hist('admin', 'open');
+    expect(open.find((e) => e.key === 'stock_out')).toMatchObject({ branchCode: 'DOH', count: 1 });
+    expect(open.find((e) => e.key === 'sales_behind_target')).toMatchObject({ branchCode: null });
+    const again = (await a('admin').post(`${base()}/alerts/check`).expect(200)).body;
+    expect(again).toMatchObject({ opened: 0, resolved: 0, open: first.open });
+    expect(await hist('admin', 'open')).toHaveLength(open.length);
+  });
+
+  it('a new alert reaches the bell of everyone allowed to see it, without amounts', async () => {
+    await app.get(OutboxDispatcher).drain();
+    const notes = async (who: string) =>
+      (await a(who).get(`${base()}/notifications`).expect(200)).body.items.filter(
+        (n: { kind: string }) => n.kind === 'alert_opened',
+      ) as { params: Record<string, string | null>; link: string }[];
+    const stock = await notes('stockDoh');
+    expect(stock.map((n) => n.params.alert)).toEqual(['stock_out']); // not the company sales alert
+    expect(stock[0]).toMatchObject({
+      params: { alert: 'stock_out', branch: 'DOH', count: '1' },
+      link: 'alerts',
+    });
+    expect(JSON.stringify(stock[0]!.params)).not.toMatch(/amount|expected/);
+    expect((await notes('admin')).map((n) => n.params.alert).sort()).toEqual(
+      expect.arrayContaining(['sales_behind_target', 'stock_out']),
+    );
+    expect(await notes('tech')).toEqual([]);
+    // Branch-limited financial reader: no company-wide financial alerts.
+    expect((await notes('targetsDoh')).map((n) => n.params.alert)).not.toContain('sales_behind_target');
+  });
+
+  it('history shows each person only what their permissions and branches cover', async () => {
+    expect((await hist('stockDoh')).every((e) => e.key.startsWith('stock_') && e.branchCode === 'DOH')).toBe(
+      true,
+    );
+    expect((await hist('targetsDoh')).some((e) => e.branchCode === null)).toBe(false);
+    await a('tech').get(`${base()}/alerts/history`).expect(403);
+    const outsider = await createUser(prisma);
+    await api(app, await auth.sign(outsider.sub))
+      .get(`${base()}/alerts/history`)
+      .expect(404);
+  });
+
+  it('an alert that is gone is resolved at the next check', async () => {
+    await a('admin').delete(`${base()}/parts/${ids.pad}/reorder-levels/${ids.DOH}`).expect(204);
+    const r = (await a('admin').post(`${base()}/alerts/check`).expect(200)).body;
+    expect(r.resolved).toBe(1);
+    const stock = (await hist('admin')).find((e) => e.key === 'stock_out')!;
+    expect(stock.status).toBe('resolved');
+    expect(stock.resolvedAt).not.toBeNull();
+  });
+
+  it('settings: defaults, versioned save by the alert manager, switches respected', async () => {
+    const s = (await a('admin').get(`${base()}/alerts/settings`).expect(200)).body;
+    expect(s).toMatchObject({ version: 0, overdueDays: 60, targetEnabled: true, canManage: true });
+    expect((await a('stockDoh').get(`${base()}/alerts/settings`).expect(200)).body.canManage).toBe(false);
+    const body = { ...s, targetEnabled: false, overdueDays: 30 };
+    for (const k of ['canManage', 'updatedAt', 'sweepMinutes']) delete body[k];
+    await a('stockDoh').put(`${base()}/alerts/settings`, body).expect(403);
+    await a('stockDoh').post(`${base()}/alerts/check`).expect(403);
+    await a('admin')
+      .put(`${base()}/alerts/settings`, { ...body, overdueDays: 0 })
+      .expect(400);
+    const saved = (await a('admin').put(`${base()}/alerts/settings`, body).expect(200)).body;
+    expect(saved).toMatchObject({ version: 1, overdueDays: 30, targetEnabled: false });
+    await a('admin').put(`${base()}/alerts/settings`, body).expect(409); // stale version 0
+    // Switched off: the live card drops it and the next check resolves it.
+    const live = (await a('admin').get(`${base()}/alerts`).expect(200)).body;
+    expect(live.alerts.map((x: { key: string }) => x.key)).not.toContain('sales_behind_target');
+    expect(live.overdueDays).toBe(30);
+    await a('admin').post(`${base()}/alerts/check`).expect(200);
+    expect((await hist('admin', 'open')).map((e) => e.key)).not.toContain('sales_behind_target');
+    expect(
+      await prisma.auditEvent.count({ where: { companyId, action: 'reports.alert_settings.update' } }),
+    ).toBe(1);
   });
 });

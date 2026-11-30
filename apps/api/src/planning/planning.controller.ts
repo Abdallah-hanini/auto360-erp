@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -10,6 +21,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  alertHistoryQuerySchema,
+  alertSettingsSchema,
+  type AlertHistoryQuery,
+  type AlertSettingsInput,
   lowStockQuerySchema,
   reorderLevelSchema,
   salesTargetSchema,
@@ -23,6 +38,10 @@ import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '..
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
+  AlertCheckDto,
+  AlertHistoryDto,
+  AlertSettingsBodyDto,
+  AlertSettingsDto,
   AlertsDto,
   LowStockDto,
   ReorderLevelBodyDto,
@@ -31,6 +50,7 @@ import {
   SalesTargetDto,
   TargetsReportDto,
 } from './planning.dto';
+import { AlertsService } from './alerts.service';
 import { PlanningService } from './planning.service';
 
 const id404 = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
@@ -146,7 +166,10 @@ export class PlanningController {
 @ApiBearerAuth()
 @Controller({ path: 'companies/:companyId/alerts' })
 export class AlertsController {
-  constructor(private readonly planning: PlanningService) {}
+  constructor(
+    private readonly planning: PlanningService,
+    private readonly alertsSvc: AlertsService,
+  ) {}
 
   /** Any member; each alert only with the permission of the report that explains it. */
   @Get()
@@ -158,5 +181,52 @@ export class AlertsController {
   @ApiOkResponse({ type: AlertsDto })
   alerts(@CurrentPrincipal() p: Principal, @Param('companyId', id404) companyId: string) {
     return this.planning.alerts(companyId, p);
+  }
+
+  @Get('history')
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiOperation({
+    operationId: 'getAlertHistory',
+    summary: 'When each alert opened and resolved (newest first)',
+  })
+  @ApiQuery({ name: 'status', required: false, enum: ['open', 'all'] })
+  @ApiOkResponse({ type: AlertHistoryDto })
+  history(
+    @CurrentPrincipal() p: Principal,
+    @Param('companyId', id404) companyId: string,
+    @Query(new ZodPipe(alertHistoryQuerySchema)) q: AlertHistoryQuery,
+  ) {
+    return this.alertsSvc.history(companyId, p, q);
+  }
+
+  @Get('settings')
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiOperation({ operationId: 'getAlertSettings', summary: 'Alert threshold and switches' })
+  @ApiOkResponse({ type: AlertSettingsDto })
+  settings(@CurrentPrincipal() p: Principal, @Param('companyId', id404) companyId: string) {
+    return this.alertsSvc.settings(companyId, p);
+  }
+
+  @Put('settings')
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiOperation({ operationId: 'saveAlertSettings', summary: 'Change the alert threshold and switches' })
+  @ApiBody({ type: AlertSettingsBodyDto })
+  @ApiOkResponse({ type: AlertSettingsDto })
+  saveSettings(
+    @CurrentPrincipal() p: Principal,
+    @Param('companyId', id404) companyId: string,
+    @Body(new ZodPipe(alertSettingsSchema)) b: AlertSettingsInput,
+    @RequestId() rid?: string,
+  ) {
+    return this.alertsSvc.saveSettings(companyId, p, b, ctxOf(p, rid));
+  }
+
+  @Post('check')
+  @HttpCode(200)
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiOperation({ operationId: 'checkAlertsNow', summary: 'Check the alerts now and record what changed' })
+  @ApiOkResponse({ type: AlertCheckDto })
+  check(@CurrentPrincipal() p: Principal, @Param('companyId', id404) companyId: string) {
+    return this.alertsSvc.checkNow(companyId, p);
   }
 }

@@ -217,7 +217,7 @@ Owner of every definition below: the accountant (changes go through docs/DECISIO
 | Actual (against target) | sales excluding tax as in the sales report: invoices less credit notes by posting date | invoices | year, branch | Finance |
 | Achievement % | actual ÷ target × 100, 1 dp half up | — | — | Finance |
 | Expected by now | target × day of month (today included, company time zone) ÷ days in the month, 2 dp half up; "behind" when actual < expected | — | this month | Owner |
-| Receivables alert | open customer invoices older than 60 days (from the invoice date), count and open balance | receivables aging | caller's branches | Finance |
+| Receivables alert | open customer invoices older than the owner's overdue days (default 60, set on the Alerts page) from the invoice date, count and open balance | receivables aging | caller's branches | Finance |
 | Payables alert | open supplier bills past their due date, count and open balance | payables aging | caller's branches | Finance |
 | Reconciliation alerts | open documents ≠ the control account balance (receivables / payables) | aging reports | caller's branches | Finance |
 | Negative margin alert | gross profit from the 1st of this month to today < 0 | profit and loss | caller's branches | Finance |
@@ -230,4 +230,11 @@ Alerts are computed when asked (no stored copy), each only for people with the p
 |---|---|---|---|---|
 | Change vs previous month | (last month − the month before) ÷ |the month before| × 100, exact in cents, 1 dp half away from zero; "—" when the month before is zero. Shown for revenue, gross profit (revenue − cost of sales), operating expenses (lower is better) and net profit when the chosen range has two months or more | financial summary (months) | dashboard range, branch | Finance |
 | Trend line | the same monthly figures, oldest to newest, drawn with zero on the scale; decorative (the monthly table carries the values) | financial summary | dashboard range, branch | Finance |
+
+### Alert history (RPT R3b1)
+
+- A background check runs every 15 minutes (`ALERT_SWEEP_MINUTES`) and when someone with "Manage alert settings" presses **Check now**. It evaluates the same rules as the dashboard card for the whole company: stock per branch, the financial alerts for the company, and target pace for the company target and each branch target of this month.
+- An alert that appears **opens** an event (one open event per alert and branch, enforced by the database) and notifies, once, everyone allowed to see it: stock alerts need inventory access at that branch; company-wide financial alerts need financial-report access for the whole company. Notifications carry no amounts.
+- An alert that is gone at the next check is **cleared** (resolved, with the time). If it comes back later, a new event opens.
+- Switching a group off on the Alerts page hides it from the card at once and clears its open events at the next check.
 

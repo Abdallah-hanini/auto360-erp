@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type AlertSettings } from '@prisma/client';
 import {
   OVERDUE_ALERT_DAYS,
+  type AlertKey,
   type LowStockQuery,
   type ReorderLevelInput,
   type SalesTargetInput,
@@ -302,7 +303,7 @@ export class PlanningService {
     };
   }
 
-  async targets(scope: CompanyScope, p: Principal, q: TargetsQuery): Promise<TargetsReportDto> {
+  async targets(scope: CompanyScope, p: Principal | null, q: TargetsQuery): Promise<TargetsReportDto> {
     if (!q.branchId && !scope.allBranches)
       throw unprocessable('Choose one of your branches: company targets cover branches outside your scope');
     const from = `${q.year}-01-01`;
@@ -319,9 +320,11 @@ export class PlanningService {
         orderBy: [{ month: 'asc' }],
       }),
       this.today(scope.companyId),
-      this.authz
-        .grants(p.userId, scope.companyId)
-        .then((g) => resolveScope(scope.companyId, 'reports.targets.manage', g)),
+      p
+        ? this.authz
+            .grants(p.userId, scope.companyId)
+            .then((g) => resolveScope(scope.companyId, 'reports.targets.manage', g))
+        : Promise.resolve(null),
     ]);
     const mine = all.filter((t) => t.branchId === (q.branchId ?? null));
     let targetTotal = new D(0);
@@ -374,77 +377,159 @@ export class PlanningService {
 
   // ── alerts ────────────────────────────────────────────────────────────────
 
-  /** Alerts the caller may see, each from the report that explains it (any member may ask). */
+  /** The company's alert settings, or the defaults when none were saved (version 0). */
+  async alertSettings(companyId: string): Promise<SettingsRow> {
+    const row = await this.prisma.alertSettings.findUnique({ where: { companyId } });
+    return (
+      row ?? {
+        companyId,
+        overdueDays: OVERDUE_ALERT_DAYS,
+        stockEnabled: true,
+        receivablesEnabled: true,
+        payablesEnabled: true,
+        reconciliationEnabled: true,
+        marginEnabled: true,
+        targetEnabled: true,
+        version: 0,
+        updatedBy: null,
+        updatedAt: null,
+      }
+    );
+  }
+
+  /** Stock alerts for a scope, or for one branch of it (branchId set on the drafts). */
+  async stockAlerts(scope: CompanyScope, branchId?: string): Promise<AlertDraft[]> {
+    const ls = await this.lowStock(scope, branchId ? { branchId } : {});
+    const out: AlertDraft[] = [];
+    const b = branchId ?? null;
+    if (ls.outCount) out.push(draft('stock_out', 'danger', 'reports/low-stock', b, { count: ls.outCount }));
+    if (ls.lowCount) out.push(draft('stock_low', 'warning', 'reports/low-stock', b, { count: ls.lowCount }));
+    return out;
+  }
+
+  /**
+   * Financial alerts for a scope as of `date` (company time zone). Target pace is checked for each
+   * of `targetBranches` (undefined = the company target).
+   */
+  async financialAlerts(
+    scope: CompanyScope,
+    settings: SettingsRow,
+    date: string,
+    targetBranches: (string | undefined)[],
+  ): Promise<AlertDraft[]> {
+    const out: AlertDraft[] = [];
+    if (settings.receivablesEnabled || settings.payablesEnabled || settings.reconciliationEnabled) {
+      const [ar, ap] = await Promise.all([
+        this.statements.receivablesAging(scope, { asOf: date }),
+        this.statements.payablesAging(scope, { asOf: date }),
+      ]);
+      const sum = (docs: { balance: string }[]) => money(docs.reduce((s, d) => s.plus(d.balance), new D(0)));
+      if (settings.receivablesEnabled) {
+        const old = ar.documents.filter((d) => d.days > settings.overdueDays);
+        if (old.length)
+          out.push(
+            draft('receivables_overdue', 'warning', 'reports/receivables', null, {
+              count: old.length,
+              amount: sum(old),
+            }),
+          );
+      }
+      if (settings.payablesEnabled) {
+        const due = ap.documents.filter((d) => d.days > 0);
+        if (due.length)
+          out.push(
+            draft('payables_overdue', 'warning', 'reports/payables', null, {
+              count: due.length,
+              amount: sum(due),
+            }),
+          );
+      }
+      if (settings.reconciliationEnabled) {
+        if (ar.ledgerBalance !== null && !ar.reconciled)
+          out.push(draft('receivables_unreconciled', 'danger', 'reports/receivables', null, {}));
+        if (ap.ledgerBalance !== null && !ap.reconciled)
+          out.push(draft('payables_unreconciled', 'danger', 'reports/payables', null, {}));
+      }
+    }
+    if (settings.marginEnabled) {
+      const pl = await this.statements.profitAndLoss(scope, {
+        from: `${date.slice(0, 7)}-01`,
+        to: date,
+        compare: 'none',
+      });
+      if (new D(pl.grossProfit.amount).isNegative())
+        out.push(
+          draft('negative_gross_margin', 'danger', 'reports/profit-and-loss', null, {
+            amount: pl.grossProfit.amount,
+          }),
+        );
+    }
+    if (settings.targetEnabled) {
+      for (const branchId of targetBranches) {
+        const t = await this.targets(scope, null, { year: Number(date.slice(0, 4)), branchId });
+        if (t.pace?.behind)
+          out.push(
+            draft(
+              'sales_behind_target',
+              'warning',
+              branchId ? `reports/targets?branch=${branchId}` : 'reports/targets',
+              branchId ?? null,
+              { amount: t.pace.actual, expected: t.pace.expected },
+            ),
+          );
+      }
+    }
+    return out;
+  }
+
+  /** Alerts the caller may see now, each from the report that explains it (any member may ask). */
   async alerts(companyId: string, p: Principal): Promise<AlertsDto> {
     const grants = await this.authz.grants(p.userId, companyId);
     if (grants.length === 0) throw notFound('Company');
     const inv = resolveScope(companyId, 'inventory.read', grants);
     const fin = resolveScope(companyId, 'reports.financial.read', grants);
-    const { date, currency } = await this.today(companyId);
-    const alerts: AlertDto[] = [];
-    const add = (a: Partial<AlertDto> & Pick<AlertDto, 'key' | 'severity' | 'href'>) =>
-      alerts.push({ count: null, amount: null, expected: null, ...a });
-
-    if (inv) {
-      const ls = await this.lowStock(inv, {});
-      if (ls.outCount)
-        add({ key: 'stock_out', severity: 'danger', count: ls.outCount, href: 'reports/low-stock' });
-      if (ls.lowCount)
-        add({ key: 'stock_low', severity: 'warning', count: ls.lowCount, href: 'reports/low-stock' });
-    }
-    if (fin) {
-      const [ar, ap] = await Promise.all([
-        this.statements.receivablesAging(fin, { asOf: date }),
-        this.statements.payablesAging(fin, { asOf: date }),
-      ]);
-      const oldAr = ar.documents.filter((d) => d.days > OVERDUE_ALERT_DAYS);
-      if (oldAr.length)
-        add({
-          key: 'receivables_overdue',
-          severity: 'warning',
-          count: oldAr.length,
-          amount: money(oldAr.reduce((s, d) => s.plus(d.balance), new D(0))),
-          href: 'reports/receivables',
-        });
-      const dueAp = ap.documents.filter((d) => d.days > 0);
-      if (dueAp.length)
-        add({
-          key: 'payables_overdue',
-          severity: 'warning',
-          count: dueAp.length,
-          amount: money(dueAp.reduce((s, d) => s.plus(d.balance), new D(0))),
-          href: 'reports/payables',
-        });
-      if (ar.ledgerBalance !== null && !ar.reconciled)
-        add({ key: 'receivables_unreconciled', severity: 'danger', href: 'reports/receivables' });
-      if (ap.ledgerBalance !== null && !ap.reconciled)
-        add({ key: 'payables_unreconciled', severity: 'danger', href: 'reports/payables' });
-
-      const monthStart = `${date.slice(0, 7)}-01`;
-      const pl = await this.statements.profitAndLoss(fin, { from: monthStart, to: date, compare: 'none' });
-      if (new D(pl.grossProfit.amount).isNegative())
-        add({
-          key: 'negative_gross_margin',
-          severity: 'danger',
-          amount: pl.grossProfit.amount,
-          href: 'reports/profit-and-loss',
-        });
-
-      // Pace against the company target (whole-company readers) or each own branch's target.
-      const branches = fin.allBranches ? [undefined] : fin.branchIds;
-      for (const branchId of branches) {
-        const t = await this.targets(fin, p, { year: Number(date.slice(0, 4)), branchId });
-        if (t.pace?.behind)
-          add({
-            key: 'sales_behind_target',
-            severity: 'warning',
-            amount: t.pace.actual,
-            expected: t.pace.expected,
-            href: branchId ? `reports/targets?branch=${branchId}` : 'reports/targets',
-          });
-      }
-    }
+    const [{ date, currency }, settings] = await Promise.all([
+      this.today(companyId),
+      this.alertSettings(companyId),
+    ]);
+    const drafts: AlertDraft[] = [];
+    if (inv && settings.stockEnabled) drafts.push(...(await this.stockAlerts(inv)));
+    if (fin)
+      drafts.push(
+        ...(await this.financialAlerts(fin, settings, date, fin.allBranches ? [undefined] : fin.branchIds)),
+      );
+    const alerts: AlertDto[] = drafts.map(({ branchId: _branch, ...a }) => a);
     alerts.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'danger' ? -1 : 1));
-    return { currency, alerts, overdueDays: OVERDUE_ALERT_DAYS, asOf: new Date().toISOString() };
+    return { currency, alerts, overdueDays: settings.overdueDays, asOf: new Date().toISOString() };
   }
+
+  /** The company's local date and currency. */
+  todayOf(companyId: string) {
+    return this.today(companyId);
+  }
+}
+
+export type SettingsRow = Omit<AlertSettings, 'updatedAt'> & { updatedAt: Date | null };
+
+export interface AlertDraft extends AlertDto {
+  /** Branch the alert is about; null = the caller's whole scope or the company. */
+  branchId: string | null;
+}
+
+function draft(
+  key: AlertKey,
+  severity: 'danger' | 'warning',
+  href: string,
+  branchId: string | null,
+  f: { count?: number; amount?: string; expected?: string },
+): AlertDraft {
+  return {
+    key,
+    severity,
+    href,
+    branchId,
+    count: f.count ?? null,
+    amount: f.amount ?? null,
+    expected: f.expected ?? null,
+  };
 }

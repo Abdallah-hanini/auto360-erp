@@ -17,6 +17,7 @@ import {
   PackageSearch,
   ArrowLeftRight,
   BarChart3,
+  BellRing,
   ReceiptText,
   CalendarRange,
   Car,
@@ -78,6 +79,7 @@ const icons = {
   PackageSearch,
   ArrowLeftRight,
   BarChart3,
+  BellRing,
   ReceiptText,
 } as const;
 

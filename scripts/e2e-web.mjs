@@ -117,7 +117,9 @@ async function main() {
     KEYCLOAK_ADMIN_CLIENT_SECRET: process.env.ERP_API_ADMIN_CLIENT_SECRET ?? 'erp_api_admin_local_dev_only',
   });
   const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
-  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
+  // E2E_WEB_DEV=1: development server, whose React errors carry full messages (diagnosis only).
+  const webMode = process.env.E2E_WEB_DEV === '1' ? 'dev' : 'start';
+  start('web', 'apps/web-erp', [nextBin, webMode, '--port', '3000'], {
     API_INTERNAL_URL: `http://localhost:${API_PORT}`,
     WEB_PUBLIC_URL: WEB,
     OIDC_ISSUER: ISSUER,
@@ -167,6 +169,11 @@ async function main() {
   currentPage = page;
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(`${page.url()} → ${e.message}`));
+  // Hydration mismatches: keep React's console explanation with the page error (full text in dev).
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /hydrat|did not match|418/i.test(m.text()))
+      console.error(`[console] ${page.url()} → ${m.text().slice(0, 4000)}`);
+  });
   const shot = async (name) => shots && page.screenshot({ path: join(shots, `${name}.png`), fullPage: true });
   let companyId = '';
   let journalId = '';
@@ -1187,6 +1194,7 @@ async function main() {
           'reports/balance-sheet',
           'reports/low-stock',
           'reports/targets',
+          'alerts',
           jobUrl.slice(jobUrl.indexOf('/jobs/') + 1),
           `${jobUrl.slice(jobUrl.indexOf('/jobs/') + 1)}/print`,
         ]) {
@@ -1874,6 +1882,31 @@ async function main() {
         await shot('report-targets-en');
         await page.goto(base());
         await page.locator('a[data-alert="sales_behind_target"]').waitFor();
+        // R3b1: check now records the alert; the bell gets it; switching it off clears it.
+        await page.goto(`${base()}/alerts`);
+        await page
+          .getByRole('form', { name: 'Check now' })
+          .getByRole('button', { name: 'Check now' })
+          .click();
+        await page.locator('tr[data-alert-event="sales_behind_target"][data-status=open]').waitFor();
+        await shot('alerts-en');
+        // The dispatcher delivers within a few seconds; the inbox does not refresh itself.
+        const alertNote = page.getByText(/New alert \(All branches\): Sales behind this month’s target\./);
+        for (let i = 0; i < 15; i++) {
+          await page.goto(`${base()}/notifications`);
+          if (await alertNote.count()) break;
+          await page.waitForTimeout(1000);
+        }
+        await alertNote.first().waitFor();
+        await page.goto(`${base()}/alerts`);
+        const settings = page.getByRole('form', { name: 'Alert settings' });
+        await settings.getByLabel('Sales behind this month’s target').uncheck();
+        await settings.getByRole('button', { name: 'Save' }).click();
+        await page
+          .getByRole('form', { name: 'Check now' })
+          .getByRole('button', { name: 'Check now' })
+          .click();
+        await page.locator('tr[data-alert-event="sales_behind_target"][data-status=resolved]').waitFor();
       },
     );
 
@@ -1914,6 +1947,7 @@ async function main() {
           'reports/tax',
           'reports/low-stock',
           'reports/targets',
+          'alerts',
         ]) {
           for (const lang of ['en', 'ar']) {
             await page.goto(`${WEB}/${lang}/c/${companyId}/${path}`);
@@ -2024,7 +2058,10 @@ main()
       mkdirSync(process.env.E2E_LOG_DIR, { recursive: true });
       for (const c of children)
         writeFileSync(
-          join(process.env.E2E_LOG_DIR, `${c.spawnargs.includes('start') ? 'web' : 'api'}.log`),
+          join(
+            process.env.E2E_LOG_DIR,
+            `${c.spawnargs.includes('start') || c.spawnargs.includes('dev') ? 'web' : 'api'}.log`,
+          ),
           c.logs(),
         );
     }

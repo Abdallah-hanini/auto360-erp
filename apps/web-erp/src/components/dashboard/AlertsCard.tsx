@@ -15,11 +15,14 @@ export async function AlertsCard({
   companyId,
   locale,
   base,
+  showAll = true,
 }: {
   api: Api;
   companyId: string;
   locale: Locale;
   base: string;
+  /** Link to the alerts page (off on that page itself). */
+  showAll?: boolean;
 }) {
   const t = createTranslator(locale);
   const res = await attempt(async () =>
@@ -34,7 +37,21 @@ export async function AlertsCard({
       .replace('{amount}', a.amount ? `${groupDigits(a.amount)} ${currency}` : '')
       .replace('{expected}', a.expected ? `${groupDigits(a.expected)} ${currency}` : '');
   return (
-    <Card title={t('plan.alerts')} id="alerts" className="mb-6">
+    <Card
+      title={showAll ? t('plan.alerts') : t('plan.alertsNow')}
+      id="alerts"
+      className="mb-6"
+      actions={
+        showAll ? (
+          <Link
+            href={`${base}/alerts`}
+            className="text-sm font-medium text-[var(--color-primary)] hover:underline"
+          >
+            {t('plan.allAlerts')}
+          </Link>
+        ) : null
+      }
+    >
       {alerts.length === 0 ? (
         <p className="text-sm text-[var(--color-text-muted)]" data-alerts="none">
           {t('plan.noAlerts')}

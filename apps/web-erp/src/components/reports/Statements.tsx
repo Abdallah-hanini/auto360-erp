@@ -5,10 +5,12 @@ import type { ReactNode } from 'react';
 import {
   Badge,
   buttonSecondary,
-  Card,
   fieldLabel,
+  filterBar,
   inputClass,
   Ltr,
+  segmentGroup,
+  segmentItem,
   Table,
   td,
   tdNum,
@@ -60,7 +62,7 @@ export function AsOfFilters({
     { label: t('rpt.endOfLastYear'), asOf: p.endOfLastYear },
   ];
   return (
-    <Card className="mb-6 print:hidden">
+    <div className={filterBar}>
       <form
         method="get"
         action={action}
@@ -94,20 +96,20 @@ export function AsOfFilters({
         <button type="submit" className={buttonSecondary}>
           {t('ledger.apply')}
         </button>
-        <span className="flex flex-wrap gap-1.5">
+        <span className={`${segmentGroup} sm:ms-auto`} role="group" aria-label={t('dash.period')}>
           {presets.map((x) => (
             <Link
               key={x.label}
               href={`${action}${query({ asOf: x.asOf, branch })}`}
               aria-current={x.asOf === asOf ? 'true' : undefined}
-              className="inline-flex min-h-8 items-center rounded-full border border-[var(--color-border)] px-3 text-[13px] hover:bg-[var(--color-surface-muted)] aria-[current=true]:border-[var(--color-primary)] aria-[current=true]:text-[var(--color-primary)]"
+              className={segmentItem}
             >
               {x.label}
             </Link>
           ))}
         </span>
       </form>
-    </Card>
+    </div>
   );
 }
 
@@ -411,7 +413,7 @@ export function BranchYearFilters({
   const t = createTranslator(locale);
   if (year === undefined && branches.length <= 1) return null;
   return (
-    <Card className="mb-6 print:hidden">
+    <div className={filterBar}>
       <form
         method="get"
         action={action}
@@ -450,6 +452,6 @@ export function BranchYearFilters({
           {t('ledger.apply')}
         </button>
       </form>
-    </Card>
+    </div>
   );
 }

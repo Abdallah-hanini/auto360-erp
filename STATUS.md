@@ -12,6 +12,24 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-11-30: UI/UX transformation, design v3: a more professional look
+
+- **Sidebar:** dark ink in both themes. The AUTO360 mark sits at the top with the company name. Group labels are uppercase and tracked, and the active page has an accent bar and highlight. The focus ring uses the light accent so it stays visible on the dark background.
+- **Header:** 64 px, aligned with the sidebar brand.
+  - Search, quick jump, language and notifications are borderless icon buttons. A divider separates them from the profile button, which shows the person's name on wide screens.
+  - The company switcher shows only for people in more than one company; for a one-shop install, "New company" moves into the profile menu (platform administrators).
+- **Filters:** compact toolbar panels instead of full cards. Period presets are a segmented control (dashboard, ledger and trial balance, every report). Apply is a secondary button, so the page's main action stands out.
+- **Components:**
+  - page titles 26 px; cards 12 px radius with 24 px padding;
+  - uppercase, tracked table headers, with cell edges aligned to the card padding;
+  - key-figure cards with 28 px figures and a ringed icon;
+  - refined button shadows.
+- **Unchanged:** no behaviour, permission or business rule changed; accessible names are unchanged, so tests and screen readers see the same controls.
+- Evidence:
+  - token contrast tests extend to the new sidebar pairs (accent on active, text and muted on hover), all ≥ 4.5:1;
+  - full gate 48/48;
+  - browser end-to-end 54/54 on a fresh database, including the Arabic phone scan (no horizontal scroll) and the axe scan on key pages.
+
 ## 2026-12-02: Reporting and dashboards R3a: reorder points, low stock, sales targets, alerts
 
 - **Reorder points** (part page, per branch): a reorder point and the usual order quantity. Setting one needs `inventory.manage` at that branch. Changes are versioned and audited.

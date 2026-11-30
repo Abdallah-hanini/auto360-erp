@@ -2,7 +2,7 @@
 
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { createTranslator, type Locale } from '@erp/localization';
-import { Building2, Check, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react';
+import { Building2, Check, ChevronDown, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { ThemeMenu } from './ThemeMenu';
 
@@ -28,7 +28,7 @@ export function CompanySwitcher({
     <Dropdown.Root dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <Dropdown.Trigger
         aria-label={t('nav.switchCompany')}
-        className="flex min-h-10 max-w-64 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] transition-colors px-3 text-sm font-medium"
+        className="flex min-h-10 max-w-56 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors hover:bg-[var(--color-surface-muted)]"
       >
         <Building2 aria-hidden size={16} className="shrink-0 text-[var(--color-text-muted)]" />
         <span className="truncate">{current?.name ?? t('nav.companies')}</span>
@@ -74,11 +74,14 @@ export function ProfileMenu({
   name,
   email,
   theme,
+  newCompanyHref,
 }: {
   locale: Locale;
   name: string;
   email?: string;
   theme: 'light' | 'dark' | 'system';
+  /** Platform administrators: create another company (when the company switcher is hidden). */
+  newCompanyHref?: string;
 }) {
   const t = createTranslator(locale);
   const initials = name
@@ -91,9 +94,17 @@ export function ProfileMenu({
     <Dropdown.Root dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <Dropdown.Trigger
         aria-label={`${t('nav.profile')}: ${name}`}
-        className="flex size-10 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-semibold text-[var(--color-on-primary)]"
+        className="flex min-h-10 items-center gap-2.5 rounded-full p-0.5 pe-0.5 transition-colors hover:bg-[var(--color-surface-muted)] xl:rounded-[var(--radius-control)] xl:pe-2.5"
       >
-        {initials || <UserRound aria-hidden size={18} />}
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-hover)] text-[13px] font-semibold text-[var(--color-on-primary)]">
+          {initials || <UserRound aria-hidden size={18} />}
+        </span>
+        <span className="hidden max-w-36 truncate text-sm font-medium xl:block">{name}</span>
+        <ChevronDown
+          aria-hidden
+          size={14}
+          className="hidden shrink-0 text-[var(--color-text-muted)] xl:block"
+        />
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={6} className={panel}>
@@ -110,6 +121,17 @@ export function ProfileMenu({
           <div className="py-1">
             <ThemeMenu locale={locale} initial={theme} />
           </div>
+          {newCompanyHref ? (
+            <>
+              <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
+              <Dropdown.Item asChild className={item}>
+                <Link href={newCompanyHref}>
+                  <Plus aria-hidden size={16} />
+                  {t('company.new')}
+                </Link>
+              </Dropdown.Item>
+            </>
+          ) : null}
           <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
           <form action="/session/logout" method="post">
             <button type="submit" className={`${item} w-full text-[var(--color-danger)]`}>

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
- * AUTO360 component library (docs/DESIGN_SYSTEM.md, identity v2). Logical CSS properties keep
+ * AUTO360 component library (docs/DESIGN_SYSTEM.md, identity v3). Logical CSS properties keep
  * every block correct in RTL; colours come from CSS variables so light and dark themes share one
  * markup. Server components only: interactive pieces live in their own client files.
  */
@@ -27,7 +27,7 @@ export function PageHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       {/* At least 18rem (or the full width): on phones the actions wrap below the title. */}
       <div className="min-w-[min(100%,18rem)] flex-1">
         {back ? (
@@ -42,11 +42,11 @@ export function PageHeader({
           </Link>
         ) : null}
         {eyebrow ? (
-          <p className="mb-1 text-xs font-semibold tracking-wide text-[var(--color-primary)] uppercase">
+          <p className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--color-primary)] uppercase">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance">{title}</h1>
+        <h1 className="text-[26px] leading-9 font-semibold tracking-[-0.02em] text-balance">{title}</h1>
         {children ? (
           <div className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--color-text-muted)]">{children}</div>
         ) : null}
@@ -77,7 +77,10 @@ export function Card({
 }) {
   // The heading stays the header row's direct child when there is no description.
   const heading = (
-    <h2 id={id ? `${id}-title` : undefined} className="text-[15px] leading-6 font-semibold">
+    <h2
+      id={id ? `${id}-title` : undefined}
+      className="text-[15px] leading-6 font-semibold tracking-[-0.01em]"
+    >
       {title}
     </h2>
   );
@@ -86,12 +89,12 @@ export function Card({
       id={id}
       aria-labelledby={title && id ? `${id}-title` : undefined}
       className={cn(
-        'mb-5 scroll-mt-32 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]',
+        'mb-5 scroll-mt-36 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]',
         className,
       )}
     >
       {title ? (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
           {description ? (
             <div className="min-w-0">
               {heading}
@@ -103,7 +106,7 @@ export function Card({
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
       ) : null}
-      <div className={flush ? '' : 'p-5'}>{children}</div>
+      <div className={flush ? '' : 'p-5 sm:p-6'}>{children}</div>
     </section>
   );
 }
@@ -264,8 +267,8 @@ export function Skeleton({ className }: { className?: string }) {
 
 const buttonBase =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-55';
-export const buttonPrimary = `${buttonBase} bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[0_1px_0_rgb(0_0_0/0.06)] hover:bg-[var(--color-primary-hover)]`;
-export const buttonSecondary = `${buttonBase} border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]`;
+export const buttonPrimary = `${buttonBase} bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[0_1px_2px_rgb(16_24_40/0.12),inset_0_1px_0_rgb(255_255_255/0.08)] hover:bg-[var(--color-primary-hover)]`;
+export const buttonSecondary = `${buttonBase} border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_1px_2px_rgb(16_24_40/0.05)] hover:bg-[var(--color-surface-muted)]`;
 export const buttonGhost = `${buttonBase} text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]`;
 export const buttonDanger = `${buttonBase} border border-[var(--color-danger-brand)]/50 bg-[var(--color-surface)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]`;
 /** Compact size for buttons inside tables and toolbars (combine with a variant). */
@@ -326,12 +329,13 @@ export function Table({ caption, children }: { caption: string; children: ReactN
 }
 
 const thBase =
-  'border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-4 py-2.5 text-xs font-medium whitespace-nowrap text-[var(--color-text-muted)]';
+  'border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-4 py-2.5 text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-[var(--color-text-muted)] uppercase first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
 /** Header cell (start-aligned; flips correctly in RTL). */
 export const th = `${thBase} text-start`;
 /** Header cell for numeric columns (end-aligned like the amounts below it). */
 export const thNum = `${thBase} text-end`;
-export const td = 'border-b border-[var(--color-border)] px-4 py-3 align-top';
+export const td =
+  'border-b border-[var(--color-border)] px-4 py-3 align-top first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
 export const tdNum = `${td} text-end whitespace-nowrap tabular`;
 
 /** Money and codes stay left-to-right inside RTL text. */
@@ -368,6 +372,15 @@ export function Badge({
     </span>
   );
 }
+
+/** Filter toolbar above a report or list: a compact panel, hidden on paper. */
+export const filterBar =
+  'mb-6 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3.5 shadow-[var(--shadow-card)] sm:px-5 print:hidden';
+/** Segmented control for presets (This month / Last month …); the current one has aria-current. */
+export const segmentGroup =
+  'inline-flex flex-wrap gap-0.5 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-0.5';
+export const segmentItem =
+  'inline-flex min-h-9 items-center rounded-[6px] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] aria-[current=true]:bg-[var(--color-surface)] aria-[current=true]:text-[var(--color-text)] aria-[current=true]:shadow-[0_1px_2px_rgb(16_24_40/0.08)]';
 
 /** A page-header action that jumps to a form further down the same page (e.g. "Add part"). */
 export function JumpAction({ href, label }: { href: `#${string}`; label: string }) {

@@ -158,7 +158,7 @@ export function QuickJump({ locale, groups }: { locale: Locale; groups: SidebarG
         aria-label={t('palette.open')}
         title={t('palette.open')}
         aria-keyshortcuts="Control+K Meta+K"
-        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-border)] transition-colors hover:bg-[var(--color-surface-muted)]"
+        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
       >
         <Command aria-hidden size={16} />
       </button>

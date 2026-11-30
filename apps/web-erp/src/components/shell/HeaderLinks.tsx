@@ -78,7 +78,7 @@ export function LanguageSwitch({ locale }: { locale: Locale }) {
       href={href}
       hrefLang={other}
       lang={other}
-      className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] transition-colors px-3 text-sm font-semibold"
+      className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-semibold text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
     >
       {t('common.switchLanguage')}
     </Link>

@@ -73,7 +73,7 @@ export async function AppShell({
         />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 px-4 backdrop-blur-md backdrop-saturate-150 sm:px-6 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 px-4 backdrop-blur-md backdrop-saturate-150 sm:px-7 print:hidden">
           {hasNav ? <MobileNav locale={locale} groups={groups} companyName={currentCompany?.name} /> : null}
           {!hasNav ? (
             <Link href={`/${locale}`} className="flex items-center gap-2 font-bold" dir="ltr">
@@ -86,14 +86,14 @@ export async function AppShell({
           <div className="min-w-0 flex-1 truncate font-semibold md:hidden">
             <Link href={titleHref}>{title}</Link>
           </div>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-1">
             {searchHref ? (
               <Suspense fallback={null}>
                 <HeaderSearch locale={locale} action={searchHref} />
               </Suspense>
             ) : null}
             {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
-            {user ? (
+            {user && companies.length > 1 ? (
               <span className="hidden sm:block">
                 <CompanySwitcher
                   locale={locale}
@@ -124,10 +124,23 @@ export async function AppShell({
                 countHref={notifications.countHref}
               />
             ) : null}
-            {user ? <ProfileMenu locale={locale} name={user.name} email={user.email} theme={theme} /> : null}
+            {user ? (
+              <>
+                <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-[var(--color-border)] sm:block" />
+                <ProfileMenu
+                  locale={locale}
+                  name={user.name}
+                  email={user.email}
+                  theme={theme}
+                  newCompanyHref={
+                    canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
+                  }
+                />
+              </>
+            ) : null}
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-7 sm:py-7">
+        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {/* On paper the header is hidden, so the company is named here instead. */}
           <p className="mb-2 hidden text-sm font-semibold print:block">{title}</p>
           {children}

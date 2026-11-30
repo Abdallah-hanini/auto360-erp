@@ -58,7 +58,7 @@ export function NotificationBell({
       href={inboxHref}
       aria-label={label}
       data-testid="notification-bell"
-      className="relative inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] transition-colors"
+      className="relative inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
     >
       <Bell aria-hidden size={18} />
       {count ? (

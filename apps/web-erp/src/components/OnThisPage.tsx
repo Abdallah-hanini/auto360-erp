@@ -29,7 +29,7 @@ export function OnThisPage({ label, items }: { label: string; items: { id: strin
   return (
     <nav
       aria-label={label}
-      className="sticky top-14 z-20 -mx-4 mb-5 border-b border-[var(--color-border)] bg-[var(--color-background)]/90 px-4 backdrop-blur-md sm:-mx-7 sm:px-7 print:hidden"
+      className="sticky top-16 z-20 -mx-4 mb-5 border-b border-[var(--color-border)] bg-[var(--color-background)]/90 px-4 backdrop-blur-md sm:-mx-8 sm:px-8 print:hidden"
     >
       <ul className="scroll-quiet flex gap-1 overflow-x-auto py-2">
         {shown.map((i) => (

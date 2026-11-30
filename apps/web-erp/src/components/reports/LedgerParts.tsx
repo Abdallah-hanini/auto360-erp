@@ -1,7 +1,7 @@
 import { createTranslator, groupDigits, type Locale } from '@erp/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { buttonPrimary, buttonSecondary, Card, inputClass } from '@/components/ui';
+import { buttonSecondary, filterBar, inputClass, segmentGroup, segmentItem } from '@/components/ui';
 import { drCr, ledgerPresets, query } from '@/lib/ledger';
 
 /** A signed balance shown as "1,250.00 Dr" / "50,000.00 Cr" (left-to-right digits in Arabic too). */
@@ -78,7 +78,7 @@ export function LedgerFilters({
     { label: t('ledger.thisYear'), ...p.thisYear },
   ];
   return (
-    <Card className="mb-6 print:hidden">
+    <div className={filterBar}>
       <form
         method="get"
         action={action}
@@ -132,22 +132,22 @@ export function LedgerFilters({
             </select>
           </div>
         ) : null}
-        <button type="submit" className={buttonPrimary}>
+        <button type="submit" className={buttonSecondary}>
           {t('ledger.apply')}
         </button>
-        <div className="flex flex-wrap gap-2 sm:ms-auto" role="group" aria-label={t('dash.period')}>
+        <div className={`${segmentGroup} sm:ms-auto`} role="group" aria-label={t('dash.period')}>
           {presets.map((x) => (
             <Link
               key={x.label}
               href={`${action}${query({ ...keep, from: x.from, to: x.to, branch })}`}
               aria-current={x.from === from && x.to === to ? 'true' : undefined}
-              className={`${buttonSecondary} aria-[current=true]:border-[var(--color-primary)] aria-[current=true]:text-[var(--color-primary)]`}
+              className={segmentItem}
             >
               {x.label}
             </Link>
           ))}
         </div>
       </form>
-    </Card>
+    </div>
   );
 }

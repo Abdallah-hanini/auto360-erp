@@ -107,6 +107,12 @@ Status: ✅ done in this slice · ◐ restyled through shared components (layout
 - **Back links** on the new journal, new job card and new appointment pages.
 - **Test reliability:** the notification bell check reads the count after the bell's own request settles (it had failed by milliseconds).
 
+## 7b. Design v3 (2026-11-30): a more professional frame
+
+- Dark ink sidebar with the brand mark and an accent bar on the active page; a calm 64 px header with borderless tools and a named profile button; the company switcher only for people in several companies.
+- Filter toolbars with segmented period presets instead of full cards; uppercase tracked table headers aligned to card padding; larger page titles and key figures; 12 px card radius.
+- Tokens and rules: docs/DESIGN_SYSTEM.md (identity v3).
+
 ## 8. Next slices
 
 - **Slice 2:**
@@ -116,7 +122,8 @@ Status: ✅ done in this slice · ◐ restyled through shared components (layout
   - page header actions for the primary task of each list.
 - **Slice 3b:**
   - list filters and sorting (server-side, from the existing query parameters);
-  - dashboard refinement (KPI hierarchy, chart styling);
+  - dashboard refinement (chart styling, KPI trends/sparklines);
+  - filter toolbars on the remaining list pages (parts, appointments, bays, search);
   - form sections on the settings pages; a layout pass on appointments, bays, labour time, journals, ledger and trial balance;
   - widen the accessibility scan to every page.
 - **Mobile apps:** a separate track (docs/MOBILE.md), sharing the same tokens.

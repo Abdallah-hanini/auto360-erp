@@ -20,6 +20,9 @@ describe('design tokens', () => {
     expect(contrastRatio(p.info, p.infoBg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(p.textMuted, p.surfaceMuted)).toBeGreaterThanOrEqual(4.5); // table headers
     expect(contrastRatio(p.sidebarMuted, p.sidebarActive)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(p.sidebarAccent, p.sidebarActive)).toBeGreaterThanOrEqual(4.5); // active nav item
+    expect(contrastRatio(p.sidebarMuted, p.sidebarHover)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(p.sidebarText, p.sidebarHover)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('light and dark palettes define the same tokens', () => {

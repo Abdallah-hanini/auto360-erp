@@ -2,9 +2,9 @@
 
 The source of truth for values is `packages/design-tokens/src/index.ts`, whose tests check WCAG contrast. The web CSS variables in `apps/web-erp/src/app/globals.css` mirror it. The specification is docs/spec/AUTO360_UI_UX_MASTER_DESIGN.md.
 
-## Colour tokens (identity v2, 2026-12-01)
+## Colour tokens (identity v3, 2026-11-30)
 
-Graphite neutrals with one petrol accent; see docs/UI_TRANSFORMATION.md for the reasoning. Every text/background pair is ≥ 4.5:1 (tested in `packages/design-tokens`), and a web test keeps `globals.css` identical to the package.
+Graphite neutrals with one petrol accent, framed by a dark ink sidebar in both themes (v3); see docs/UI_TRANSFORMATION.md for the reasoning. Every text/background pair is ≥ 4.5:1 (tested in `packages/design-tokens`), and a web test keeps `globals.css` identical to the package.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -20,10 +20,13 @@ Graphite neutrals with one petrol accent; see docs/UI_TRANSFORMATION.md for the 
 | primaryHover | #095368 | #7FD0E3 |
 | primarySoft | #E6F2F5 | #14303A |
 | onPrimary | #FFFFFF | #06191F |
-| sidebar | #FBFBFC | #101318 |
-| sidebarText | #1F2430 | #E7E9ED |
-| sidebarMuted | #5D6371 | #949BA7 |
-| sidebarActive | #E6F2F5 | #16313A |
+| sidebar | #0F1C23 | #0A0D11 |
+| sidebarText | #E9EEF1 | #E7E9ED |
+| sidebarMuted | #94A6B0 | #8E97A3 |
+| sidebarActive | #1B3642 | #142C36 |
+| sidebarAccent | #7DD3E8 | #6CC9E0 |
+| sidebarHover | #162831 | #12171D |
+| sidebarBorder | #1D2E37 | #1A2028 |
 | success | #0E6F48 | #4ADE9B |
 | successBg | #E9F6EF | #0C2A1D |
 | successBrand | #12A06A | #22C380 |
@@ -43,20 +46,21 @@ Graphite neutrals with one petrol accent; see docs/UI_TRANSFORMATION.md for the 
 ## Typography
 
 - Fonts: Inter (variable) for Latin and IBM Plex Sans Arabic (400–700) for Arabic. Both are self-hosted through `@fontsource`, so the shop PC needs no internet for them.
-- Sizes: page titles 24/32, section titles 15, body 14, labels 13, table headers 12 (sentence case).
+- Sizes: page titles 26/36, key figures 28/36, section titles 15, body 14, labels 13, table headers 11 (uppercase, tracked).
 - Money and identifiers use tabular numerals (`.tabular`) and are wrapped `dir="ltr"`.
 - Amounts are shown as exact decimal strings with thousands separators (`groupDigits`); they are never converted to floating point (T-27).
 
 ## Spacing and shape
 
-- 4/8 px grid. Card padding 20 px, content padding 24 px (16 px on phones).
-- Radii: 8 px for controls (`--radius-control`), 10 px for cards (`--radius-card`). Hairline borders, near-flat card shadow; raised shadow only for menus and drawers. Motion is restrained and disabled under `prefers-reduced-motion`.
+- 4/8 px grid. Card padding 24 px (20 px on phones), content padding 32 px (16 px on phones); table cells line up with the card padding.
+- Radii: 8 px for controls (`--radius-control`), 12 px for cards (`--radius-card`). Hairline borders, near-flat card shadow; raised shadow only for menus and drawers. Motion is restrained and disabled under `prefers-reduced-motion`.
 
 ## Layout
 
-- **Sidebar:** light, 244 px expanded or 68 px collapsed on desktop (≥ 1024 px). The preference is kept in the `erp_sidebar` cookie. Below 1024 px it becomes a drawer from the start edge.
-- **Header:** 56 px, sticky, translucent. Contains breadcrumbs (≥ 768 px), the page title on phones, the company switcher (≥ 640 px), the language switch and the profile menu.
-- **Content:** maximum width 1400 px.
+- **Sidebar:** dark ink (both themes) with the brand mark, uppercase group labels and an accent bar on the active item, 244 px expanded or 68 px collapsed on desktop (≥ 1024 px). The preference is kept in the `erp_sidebar` cookie. Below 1024 px it becomes a drawer from the start edge.
+- **Header:** 64 px (aligned with the sidebar brand), sticky, translucent. Breadcrumbs (≥ 768 px), the page title on phones, then borderless icon buttons (search, quick jump, language, notifications), a divider and the profile button (name shown ≥ 1280 px). The company switcher appears only when the person belongs to more than one company; otherwise "New company" (platform administrators) is in the profile menu.
+- **Filters:** a compact toolbar panel (`filterBar`); period presets are a segmented control (`segmentGroup` / `segmentItem`) with `aria-current` on the chosen one.
+- **Content:** maximum width 1440 px.
 - **Breakpoints checked:** 1440×900, 768×1024, 390×844. The browser test asserts no horizontal page scroll at 390 px; wide tables scroll inside their card.
 
 ## RTL

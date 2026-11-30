@@ -76,7 +76,7 @@ export function HeaderSearch({ locale, action }: { locale: Locale; action: strin
       <Link
         href={action}
         aria-label={t('search.label')}
-        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] transition-colors lg:hidden"
+        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] lg:hidden"
       >
         <Search aria-hidden size={18} />
       </Link>

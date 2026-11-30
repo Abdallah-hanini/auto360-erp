@@ -1,5 +1,5 @@
 /**
- * AUTO360 palette (docs/DESIGN_SYSTEM.md, identity v2): graphite neutrals with one petrol accent. Semantic text colours are darker
+ * AUTO360 palette (docs/DESIGN_SYSTEM.md, identity v3: dark ink sidebar in both themes): graphite neutrals with one petrol accent. Semantic text colours are darker
  * (light) or lighter (dark) than the brand semantic colours so text meets WCAG AA on its
  * background; the brand colours are kept for icons, chart series and borders.
  */
@@ -17,10 +17,13 @@ export const palette = {
     primaryHover: '#095368',
     primarySoft: '#e6f2f5',
     onPrimary: '#ffffff',
-    sidebar: '#fbfbfc',
-    sidebarText: '#1f2430',
-    sidebarMuted: '#5d6371',
-    sidebarActive: '#e6f2f5',
+    sidebar: '#0f1c23',
+    sidebarText: '#e9eef1',
+    sidebarMuted: '#94a6b0',
+    sidebarActive: '#1b3642',
+    sidebarAccent: '#7dd3e8',
+    sidebarHover: '#162831',
+    sidebarBorder: '#1d2e37',
     success: '#0e6f48',
     successBg: '#e9f6ef',
     successBrand: '#12a06a',
@@ -46,10 +49,13 @@ export const palette = {
     primaryHover: '#7fd0e3',
     primarySoft: '#14303a',
     onPrimary: '#06191f',
-    sidebar: '#101318',
+    sidebar: '#0a0d11',
     sidebarText: '#e7e9ed',
-    sidebarMuted: '#949ba7',
-    sidebarActive: '#16313a',
+    sidebarMuted: '#8e97a3',
+    sidebarActive: '#142c36',
+    sidebarAccent: '#6cc9e0',
+    sidebarHover: '#12171d',
+    sidebarBorder: '#1a2028',
     success: '#4ade9b',
     successBg: '#0c2a1d',
     successBrand: '#22c380',

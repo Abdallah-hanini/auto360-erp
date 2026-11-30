@@ -16,13 +16,15 @@ import { AlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
-  buttonPrimary,
   buttonSecondary,
   Card,
+  filterBar,
   inputClass,
   Ltr,
   Notice,
   PageHeader,
+  segmentGroup,
+  segmentItem,
   Table,
   td,
   tdNum,
@@ -116,7 +118,7 @@ export default async function ExecutiveDashboard({
         ) : null}
       </PageHeader>
 
-      <Card className="mb-6">
+      <div className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('dash.filters')}>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="f-from" className="text-[13px] font-medium">
@@ -162,23 +164,23 @@ export default async function ExecutiveDashboard({
               </select>
             </div>
           ) : null}
-          <button type="submit" className={buttonPrimary}>
+          <button type="submit" className={buttonSecondary}>
             {t('dash.apply')}
           </button>
-          <div className="flex flex-wrap gap-2 sm:ms-auto" role="group" aria-label={t('dash.period')}>
+          <div className={`${segmentGroup} sm:ms-auto`} role="group" aria-label={t('dash.period')}>
             {presets.map((p) => (
               <Link
                 key={p.label}
                 href={href(p.from, p.to)}
                 aria-current={p.from === from && p.to === to ? 'true' : undefined}
-                className={`${buttonSecondary} aria-[current=true]:border-[var(--color-primary)] aria-[current=true]:text-[var(--color-primary)]`}
+                className={segmentItem}
               >
                 {p.label}
               </Link>
             ))}
           </div>
         </form>
-      </Card>
+      </div>
 
       <AlertsCard api={api} companyId={companyId} locale={locale} base={base} />
 

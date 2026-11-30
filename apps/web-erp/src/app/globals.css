@@ -23,10 +23,13 @@
   --color-primary-hover: #095368;
   --color-primary-soft: #e6f2f5;
   --color-on-primary: #ffffff;
-  --color-sidebar: #fbfbfc;
-  --color-sidebar-text: #1f2430;
-  --color-sidebar-muted: #5d6371;
-  --color-sidebar-active: #e6f2f5;
+  --color-sidebar: #0f1c23;
+  --color-sidebar-text: #e9eef1;
+  --color-sidebar-muted: #94a6b0;
+  --color-sidebar-active: #1b3642;
+  --color-sidebar-accent: #7dd3e8;
+  --color-sidebar-hover: #162831;
+  --color-sidebar-border: #1d2e37;
   --color-success: #0e6f48;
   --color-success-bg: #e9f6ef;
   --color-success-brand: #12a06a;
@@ -38,11 +41,11 @@
   --color-warning-brand: #e09b1a;
   --color-info: #1d4f91;
   --color-info-bg: #ecf2fb;
-  --shadow-card: 0 1px 2px rgb(20 23 31 / 0.04);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.03);
   --shadow-raised: 0 1px 2px rgb(20 23 31 / 0.05), 0 8px 24px -8px rgb(20 23 31 / 0.12);
   --shadow-focus: 0 0 0 3px rgb(11 102 128 / 0.22);
   --radius-control: 8px;
-  --radius-card: 10px;
+  --radius-card: 12px;
   color-scheme: light;
 }
 
@@ -59,10 +62,13 @@
   --color-primary-hover: #7fd0e3;
   --color-primary-soft: #14303a;
   --color-on-primary: #06191f;
-  --color-sidebar: #101318;
+  --color-sidebar: #0a0d11;
   --color-sidebar-text: #e7e9ed;
-  --color-sidebar-muted: #949ba7;
-  --color-sidebar-active: #16313a;
+  --color-sidebar-muted: #8e97a3;
+  --color-sidebar-active: #142c36;
+  --color-sidebar-accent: #6cc9e0;
+  --color-sidebar-hover: #12171d;
+  --color-sidebar-border: #1a2028;
   --color-success: #4ade9b;
   --color-success-bg: #0c2a1d;
   --color-success-brand: #22c380;
@@ -150,6 +156,14 @@ html[dir='rtl'] body {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* On the dark sidebar the focus ring uses the light accent so it stays visible. */
+.erp-sidebar :focus-visible {
+  outline-color: var(--color-sidebar-accent);
+}
+.erp-sidebar .scroll-quiet {
+  scrollbar-color: var(--color-sidebar-border) transparent;
 }
 
 /* Thin, quiet scrollbars inside scroll areas (tables, board columns, sidebar). */

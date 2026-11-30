@@ -6,7 +6,7 @@ None of these block Phase 0. Each blocks the listed production features; work on
 
 | # | Decision needed | Blocks | Needed by |
 |---|---|---|---|
-| D-01 | ~~Jurisdiction(s) of operation and data residency~~ **Decided 2026-11-25: on-premises. All data stays on the shop's Windows PC.** Country/tax jurisdiction still to confirm | Hosting region, tax, payroll law, privacy/consent rules | Phase 1 |
+| D-01 | ~~Jurisdiction(s) of operation and data residency~~ **Decided 2026-11-25: on-premises. All data stays on the shop's Windows PC.** **Confirmed 2026-11-30: one shop; staff connect only over the shop Wi-Fi; nothing exposed to the internet for now.** Country/tax jurisdiction still to confirm | Hosting region, tax, payroll law, privacy/consent rules | Phase 1 |
 | D-02 | ~~Legal entity structure~~ **Decided 2026-11-25: one company, one branch (one shop).** The model still supports more if the business grows; no intercompany work planned | Company/branch model, consolidation, ACC-017 | Phase 1 |
 | D-03 | ~~Identity provider~~ **Decided 2026-11-25: Keycloak 26, self-hosted on the shop PC** (realm `erp`, TOTP required for administrators) | Login on all 3 clients, MFA, step-up auth | Phase 1 |
 | D-04 | Chart of accounts template and posting matrix sign-off by the accountant | ACC-001/002, every posting in docs/ACCOUNTING.md | Phase 1 |

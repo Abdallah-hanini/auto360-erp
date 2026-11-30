@@ -9,6 +9,13 @@ function Check([string]$Name, [scriptblock]$Test) {
 }
 
 Check 'backup and service helpers are exported' { (Get-Command Invoke-ErpBackupNow -ErrorAction SilentlyContinue) -and (Get-Command Test-ErpServiceRunning -ErrorAction SilentlyContinue) }
+Check 'env values are replaced in place and secrets kept' {
+  $t = "# c`nERP_SITE_HOST=192.168.1.50`nPOSTGRES_PASSWORD=keep`nERP_BACKUP_DIR=D:/ERP-Backups`n"
+  $r = Set-ErpEnvValues -Content $t -Values (Get-ErpSiteValues -SiteHost '10.0.0.7' -BackupDir 'C:\ERP-Backups')
+  $r -match '(?m)^ERP_SITE_HOST=10\.0\.0\.7$' -and $r -match '(?m)^POSTGRES_PASSWORD=keep$' -and $r -match '(?m)^ERP_BACKUP_DIR=C:/ERP-Backups$' -and
+    $r -match '(?m)^ERP_PUBLIC_URL=https://10\.0\.0\.7$' -and $r -match '(?m)^ERP_HTTPS_PORT=443$' -and ([regex]::Matches($r, 'ERP_SITE_HOST=')).Count -eq 1
+}
+Check 'site values refuse a bad host' { try { Get-ErpSiteValues -SiteHost 'https://x' -BackupDir 'C:\b' | Out-Null; $false } catch { $true } }
 Check 'secret is 43 URL-safe characters' { $s = New-ErpSecret; $s.Length -eq 43 -and $s -match '^[A-Za-z0-9_-]+$' }
 Check 'secrets are unique' { (New-ErpSecret) -ne (New-ErpSecret) }
 Check 'public URL omits :443' { (Get-ErpPublicUrl -SiteHost '192.168.1.50') -eq 'https://192.168.1.50' }

@@ -82,6 +82,49 @@ function Get-ErpMissingSecretLines {
   @($script:GeneratedSecretKeys | Where-Object { -not $present.ContainsKey($_) } | ForEach-Object { "$_=$(New-ErpSecret)" })
 }
 
+function Set-ErpEnvValues {
+  <# Pure: returns .env text with the given keys set (replaced in place, or appended). Other lines are kept. #>
+  param([Parameter(Mandatory)][AllowEmptyString()][string]$Content, [Parameter(Mandatory)][hashtable]$Values)
+  $seen = @{}
+  $lines = foreach ($line in ($Content -split "`r?`n")) {
+    if ($line -match '^\s*([A-Z0-9_]+)\s*=' -and $Values.ContainsKey($Matches[1])) {
+      $seen[$Matches[1]] = $true
+      "$($Matches[1])=$($Values[$Matches[1]])"
+    } else { $line }
+  }
+  $missing = @($Values.Keys | Sort-Object | Where-Object { -not $seen.ContainsKey($_) } | ForEach-Object { "$_=$($Values[$_])" })
+  $text = ($lines -join "`n").TrimEnd("`n")
+  if ($missing.Count -gt 0) { $text += "`n" + ($missing -join "`n") }
+  $text + "`n"
+}
+
+function Get-ErpSiteValues {
+  <# Pure: the address and backup settings install.ps1 writes (same rules as New-ErpEnvContent). #>
+  param([Parameter(Mandatory)][string]$SiteHost, [Parameter(Mandatory)][string]$BackupDir, [int]$HttpsPort = 443)
+  if (-not (Test-ErpSiteHost $SiteHost)) { throw "SiteHost '$SiteHost' must be an IPv4 address or host name (no https://, no port)." }
+  @{
+    ERP_SITE_HOST = $SiteHost
+    ERP_HTTPS_PORT = "$HttpsPort"
+    ERP_PUBLIC_URL = Get-ErpPublicUrl -SiteHost $SiteHost -HttpsPort $HttpsPort
+    ERP_BACKUP_DIR = $BackupDir.Replace('\', '/')
+  }
+}
+
+function Test-ErpBackupDrive {
+  <# Whether the drive (or share) the backup folder is on exists on this PC. #>
+  param([Parameter(Mandatory)][string]$BackupDir)
+  $root = [System.IO.Path]::GetPathRoot($BackupDir)
+  [bool]$root -and (Test-Path -LiteralPath $root)
+}
+
+function Get-ErpLocalIPv4 {
+  <# This PC's IPv4 addresses (empty when they cannot be read). #>
+  try {
+    @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.IPAddress -notlike '169.254.*' } |
+        ForEach-Object { $_.IPAddress })
+  } catch { @() }
+}
+
 function Update-ErpEnvFile {
   <# Appends newly required secrets to deploy/.env (never changes existing values). Returns the keys added. #>
   if (-not (Test-Path $script:EnvFile)) { throw 'deploy/.env not found. Run install.ps1 first.' }

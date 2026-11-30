@@ -7,16 +7,34 @@
 param(
   [Parameter(Mandatory)][string]$SiteHost,
   [Parameter(Mandatory)][string]$BackupDir,
-  [int]$HttpsPort = 443
+  [int]$HttpsPort = 443,
+  # Use a host name or an address that is not (yet) on this PC, e.g. a DHCP reservation still to come.
+  [switch]$SkipAddressCheck
 )
 Import-Module (Join-Path $PSScriptRoot 'ErpShop.psm1') -Force
 
 Write-ErpStep 'Checking Docker Desktop'
 Assert-ErpPrerequisites
 
+# Check the address and the backup folder before writing anything.
+$site = Get-ErpSiteValues -SiteHost $SiteHost -BackupDir $BackupDir -HttpsPort $HttpsPort
+$ipv4 = $null
+if ([System.Net.IPAddress]::TryParse($SiteHost, [ref]$ipv4) -and -not $SkipAddressCheck) {
+  $mine = @(Get-ErpLocalIPv4)
+  if ($mine.Count -gt 0 -and $mine -notcontains $SiteHost) {
+    throw "$SiteHost is not an address of this PC (its addresses: $($mine -join ', ')). Run ipconfig and use the IPv4 address of the Wi-Fi or Ethernet adapter. Nothing was changed."
+  }
+}
+if (-not (Test-ErpBackupDrive $BackupDir)) {
+  $drives = (Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Name):" }) -join ', '
+  throw "The drive for the backup folder '$BackupDir' does not exist on this PC (drives: $drives). Choose a folder on one of them, ideally a second disk or a USB drive. Nothing was changed."
+}
+
 $envFile = Get-ErpEnvFile
 if (Test-Path $envFile) {
-  Write-ErpStep 'deploy/.env already exists; keeping its secrets (delete it only for a brand-new install)'
+  Write-ErpStep 'deploy/.env already exists; keeping its secrets and setting the address and backup folder'
+  $text = [System.IO.File]::ReadAllText($envFile)
+  [System.IO.File]::WriteAllText($envFile, (Set-ErpEnvValues -Content $text -Values $site), (New-Object System.Text.UTF8Encoding $false))
   $added = Update-ErpEnvFile
   if ($added.Count -gt 0) { Write-ErpStep "Added new settings to deploy/.env: $($added -join ', '). Back up deploy/.env again." }
 } else {

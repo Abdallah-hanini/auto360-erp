@@ -68,6 +68,24 @@ async function main() {
   const dispatcher = new Agent({ connect: { ca: readFileSync(caPath), rejectUnauthorized: true } });
   const get = (path, init = {}) => fetch(`${base}${path}`, { ...init, dispatcher, redirect: 'manual' });
 
+  // Right after `up` or an upgrade the proxy, API and Keycloak can still be starting: wait (up to
+  // 2 minutes) until all three answer through the proxy, so a slow start is not reported as a fault.
+  const ready = async (path) => {
+    try {
+      return (await get(path)).status === 200;
+    } catch {
+      return false;
+    }
+  };
+  const paths = ['/healthz', '/api/v1/health/ready', '/auth/realms/erp/.well-known/openid-configuration'];
+  const until = Date.now() + 120_000;
+  let waited = false;
+  while (!(await Promise.all(paths.map(ready))).every(Boolean) && Date.now() < until) {
+    if (!waited) console.log('  … waiting for the server to finish starting');
+    waited = true;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+
   await check('HTTPS certificate chains to the exported shop root CA', async () => {
     const res = await get('/healthz');
     assert(res.status === 200, `web /healthz HTTP ${res.status}`);

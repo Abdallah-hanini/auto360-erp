@@ -117,9 +117,7 @@ async function main() {
     KEYCLOAK_ADMIN_CLIENT_SECRET: process.env.ERP_API_ADMIN_CLIENT_SECRET ?? 'erp_api_admin_local_dev_only',
   });
   const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
-  // E2E_WEB_DEV=1: development server, whose React errors carry full messages (diagnosis only).
-  const webMode = process.env.E2E_WEB_DEV === '1' ? 'dev' : 'start';
-  start('web', 'apps/web-erp', [nextBin, webMode, '--port', '3000'], {
+  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
     API_INTERNAL_URL: `http://localhost:${API_PORT}`,
     WEB_PUBLIC_URL: WEB,
     OIDC_ISSUER: ISSUER,
@@ -169,6 +167,28 @@ async function main() {
   currentPage = page;
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(`${page.url()} → ${e.message}`));
+  // E2E_DIAG_DIR: on a hydration error (#418/#423/#425) save the server HTML of the page and the
+  // DOM after hydration, to find the text that differs (React's production build does not say).
+  const diagDir = process.env.E2E_DIAG_DIR;
+  let lastDoc = { url: '', html: '' };
+  if (diagDir) {
+    page.on('response', async (r) => {
+      if (r.request().resourceType() === 'document' && r.ok())
+        lastDoc = { url: r.url(), html: await r.text().catch(() => '') };
+    });
+    page.on('pageerror', async (e) => {
+      if (!/#41[89]|#42[35]/.test(e.message)) return;
+      const n = Date.now();
+      const { writeFile, mkdir } = await import('node:fs/promises');
+      await mkdir(diagDir, { recursive: true });
+      await writeFile(join(diagDir, `${n}-ssr.html`), `<!-- ${lastDoc.url} -->\n${lastDoc.html}`);
+      await writeFile(
+        join(diagDir, `${n}-dom.html`),
+        `<!-- ${page.url()} -->\n${await page.content().catch(() => '')}`,
+      );
+      await writeFile(join(diagDir, `${n}-error.txt`), `${page.url()}\n${e.message}\n${e.stack ?? ''}`);
+    });
+  }
   // Hydration mismatches: keep React's console explanation with the page error (full text in dev).
   page.on('console', (m) => {
     if (m.type() === 'error' && /hydrat|did not match|418/i.test(m.text()))
@@ -2058,10 +2078,7 @@ main()
       mkdirSync(process.env.E2E_LOG_DIR, { recursive: true });
       for (const c of children)
         writeFileSync(
-          join(
-            process.env.E2E_LOG_DIR,
-            `${c.spawnargs.includes('start') || c.spawnargs.includes('dev') ? 'web' : 'api'}.log`,
-          ),
+          join(process.env.E2E_LOG_DIR, `${c.spawnargs.includes('start') ? 'web' : 'api'}.log`),
           c.logs(),
         );
     }

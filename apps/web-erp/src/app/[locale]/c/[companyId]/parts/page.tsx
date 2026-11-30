@@ -7,9 +7,13 @@ import { notFound } from 'next/navigation';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
   buttonPrimary,
+  buttonSecondary,
   Card,
   EmptyState,
+  fieldLabel,
+  filterBar,
   inputClass,
+  JumpAction,
   Ltr,
   PageHeader,
   Table,
@@ -17,9 +21,6 @@ import {
   tdNum,
   th,
   thNum,
-  fieldLabel,
-  buttonSecondary,
-  JumpAction,
 } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { attempt } from '@/lib/api';
@@ -57,7 +58,7 @@ export default async function PartsPage({
       >
         {t('inv.partsHelp')}
       </PageHeader>
-      <Card className="mb-6">
+      <div className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('inv.search')}>
           <label className={fieldLabel}>
             {t('inv.search')}
@@ -67,7 +68,7 @@ export default async function PartsPage({
             {t('ledger.apply')}
           </button>
         </form>
-      </Card>
+      </div>
       {res.data.parts.length === 0 ? (
         <EmptyState
           icon={<Package aria-hidden size={18} />}

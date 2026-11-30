@@ -12,6 +12,17 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-11-30: UI/UX transformation, design v3b: filters, dashboard trends, settings area
+
+- **Filter toolbars everywhere:** parts, appointments, bays, search, customers and vehicles use the same compact toolbar as the reports.
+- **Dashboard key figures:** revenue, gross profit, operating expenses and net profit show a small trend line and the change against the previous month, whenever the chosen range has two months or more (the default 12-month view). The change is calculated exactly in cents (no floating point). For operating expenses a fall shows as good. The definition is in docs/KPI_DICTIONARY.md.
+- **Settings area:** company profile, tax set-up, posting accounts and labour rates now share a tab strip, filtered by the same permissions as the sidebar.
+- **Tests (also in this round):** the mobile home-screen tests pay their one-time first-render cost in a labelled warm-up step. Under load the first test fell from 7–9 s (failing) to under 0.15 s.
+- Evidence:
+  - unit tests for exact change and subtraction, the trend line and the card;
+  - full gate 48/48;
+  - browser end-to-end 54/54 on a fresh database.
+
 ## 2026-11-30: UI/UX transformation, design v3: a more professional look
 
 - **Sidebar:** dark ink in both themes. The AUTO360 mark sits at the top with the company name. Group labels are uppercase and tracked, and the active page has an accent bar and highlight. The focus ring uses the light accent so it stays visible on the dark background.

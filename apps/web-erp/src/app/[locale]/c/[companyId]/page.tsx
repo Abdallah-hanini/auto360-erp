@@ -31,8 +31,10 @@ import {
   th,
   thNum,
 } from '@/components/ui';
+import { Change } from '@/components/reports/Statements';
 import { attempt } from '@/lib/api';
 import { companyName, loadCompany, localName } from '@/lib/context';
+import { changePct, minus } from '@/lib/trend';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -202,6 +204,22 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
   const noCash = data.exceptions.some((e) => e.kind === 'no_cash_accounts');
   const months = data.months.map((m) => m.month);
   const rtl = locale === 'ar';
+  // Trend lines and the change against the previous month (when the range has two months or more).
+  const series = {
+    revenue: data.months.map((m) => m.revenue),
+    grossProfit: data.months.map((m) => minus(m.revenue, m.cogs)),
+    operatingExpenses: data.months.map((m) => m.operatingExpenses),
+    netProfit: data.months.map((m) => m.netProfit),
+  };
+  const many = data.months.length > 1;
+  const trend = (v: string[]) => (many ? v.map(num) : undefined);
+  const mom = (v: string[], better: 'up' | 'down' = 'up') =>
+    many ? (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <Change pct={changePct(v[v.length - 1]!, v[v.length - 2]!)} better={better} />
+        <span>{t('dash.vsPrevMonth')}</span>
+      </span>
+    ) : undefined;
   const exceptionHref = (e: Summary['exceptions'][number]) =>
     e.kind === 'period_open_after_end'
       ? `${base}/periods`
@@ -221,6 +239,8 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
           value={groupDigits(k.revenue)}
           currency={data.currency}
           icon={TrendingUp}
+          trend={trend(series.revenue)}
+          change={mom(series.revenue)}
         />
         <KpiCard
           label={t('dash.grossProfit')}
@@ -228,6 +248,8 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
           currency={data.currency}
           icon={Receipt}
           tone={neg(k.grossProfit) ? 'negative' : 'neutral'}
+          trend={trend(series.grossProfit)}
+          change={mom(series.grossProfit)}
           sub={
             k.grossMarginPercent === null ? (
               t('dash.marginNA')
@@ -243,6 +265,8 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
           value={groupDigits(k.operatingExpenses)}
           currency={data.currency}
           icon={Wallet}
+          trend={trend(series.operatingExpenses)}
+          change={mom(series.operatingExpenses, 'down')}
         />
         <KpiCard
           label={t('dash.netProfit')}
@@ -250,6 +274,8 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
           currency={data.currency}
           icon={TrendingUp}
           tone={neg(k.netProfit) ? 'negative' : 'positive'}
+          trend={trend(series.netProfit)}
+          change={mom(series.netProfit)}
         />
         <KpiCard
           label={t('dash.cashAndBank')}

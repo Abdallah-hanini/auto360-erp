@@ -9,6 +9,8 @@ import {
   buttonPrimary,
   buttonSecondary,
   Card,
+  fieldLabel,
+  filterBar,
   inputClass,
   Ltr,
   Notice,
@@ -16,7 +18,6 @@ import {
   Table,
   td,
   th,
-  fieldLabel,
 } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany, localName } from '@/lib/context';
@@ -91,7 +92,7 @@ export default async function AppointmentsPage({
       >
         {longDate}
       </PageHeader>
-      <Card className="mb-6">
+      <div className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('appt.date')}>
           <label className={fieldLabel} htmlFor="appt-branch">
             {t('job.branch')}
@@ -131,7 +132,7 @@ export default async function AppointmentsPage({
             </Link>
           </nav>
         </form>
-      </Card>
+      </div>
       {!day.ok ? (
         <ProblemNotice result={day} locale={locale} />
       ) : !day.data.schedule.configured ? (

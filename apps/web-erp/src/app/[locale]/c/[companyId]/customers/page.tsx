@@ -9,7 +9,9 @@ import {
   buttonSecondary,
   Card,
   EmptyState,
+  filterBar,
   inputClass,
+  JumpAction,
   Ltr,
   PageHeader,
   Table,
@@ -17,7 +19,6 @@ import {
   tdNum,
   th,
   thNum,
-  JumpAction,
 } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany, localName } from '@/lib/context';
@@ -54,22 +55,24 @@ export default async function CustomersPage({
           can('crm.customer.manage') ? <JumpAction href="#new-customer" label={t('cust.new')} /> : null
         }
       />
-      <form role="search" method="get" className="mb-4 flex gap-2">
-        <label htmlFor="cust-q" className="sr-only">
-          {t('cust.search')}
-        </label>
-        <input
-          id="cust-q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder={t('cust.search')}
-          className={`${inputClass} max-w-md`}
-        />
-        <button type="submit" className={buttonSecondary}>
-          {t('search.button')}
-        </button>
-      </form>
+      <div className={filterBar}>
+        <form role="search" method="get" className="flex flex-wrap gap-2">
+          <label htmlFor="cust-q" className="sr-only">
+            {t('cust.search')}
+          </label>
+          <input
+            id="cust-q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder={t('cust.search')}
+            className={`${inputClass} max-w-md`}
+          />
+          <button type="submit" className={buttonSecondary}>
+            {t('search.button')}
+          </button>
+        </form>
+      </div>
       <Card flush>
         {!list.ok ? (
           <div className="p-5">

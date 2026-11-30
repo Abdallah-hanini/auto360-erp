@@ -10,10 +10,11 @@ import {
   buttonSecondary,
   Card,
   EmptyState,
+  fieldLabel,
+  filterBar,
   inputClass,
   Ltr,
   PageHeader,
-  fieldLabel,
 } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { JobStatus } from '@/components/workshop/JobStatus';
@@ -61,7 +62,7 @@ export default async function BaysPage({
     <>
       <PageHeader title={t('bay.title')}>{t('bay.help')}</PageHeader>
       {list.length > 1 ? (
-        <Card className="mb-6">
+        <div className={filterBar}>
           <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('job.branch')}>
             <label className={fieldLabel} htmlFor="bay-branch">
               {t('job.branch')}
@@ -75,7 +76,7 @@ export default async function BaysPage({
               {t('ledger.apply')}
             </button>
           </form>
-        </Card>
+        </div>
       ) : null}
       {!board.ok ? (
         <ProblemNotice result={board} locale={locale} />

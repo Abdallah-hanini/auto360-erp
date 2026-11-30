@@ -224,3 +224,10 @@ Owner of every definition below: the accountant (changes go through docs/DECISIO
 
 Alerts are computed when asked (no stored copy), each only for people with the permission of the report that explains it.
 
+## Dashboard trends (design v3b)
+
+| KPI | Formula | Source | Filters | Owner |
+|---|---|---|---|---|
+| Change vs previous month | (last month − the month before) ÷ |the month before| × 100, exact in cents, 1 dp half away from zero; "—" when the month before is zero. Shown for revenue, gross profit (revenue − cost of sales), operating expenses (lower is better) and net profit when the chosen range has two months or more | financial summary (months) | dashboard range, branch | Finance |
+| Trend line | the same monthly figures, oldest to newest, drawn with zero on the scale; decorative (the monthly table carries the values) | financial summary | dashboard range, branch | Finance |
+

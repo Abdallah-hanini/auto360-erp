@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Sparkline } from './Sparkline';
 
 export function KpiCard({
   label,
@@ -9,6 +10,8 @@ export function KpiCard({
   sub,
   icon: Icon,
   tone = 'neutral',
+  trend,
+  change,
 }: {
   label: string;
   value: string;
@@ -16,6 +19,10 @@ export function KpiCard({
   sub?: ReactNode;
   icon: LucideIcon;
   tone?: 'neutral' | 'positive' | 'negative';
+  /** Monthly values for a small decorative trend line (oldest first). */
+  trend?: number[];
+  /** Change against the previous month, shown under the figure. */
+  change?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]">
@@ -37,6 +44,12 @@ export function KpiCard({
           <span className="ms-1 text-sm font-medium text-[var(--color-text-muted)]">{currency}</span>
         ) : null}
       </p>
+      {change || (trend && trend.length > 1) ? (
+        <div className="flex items-end justify-between gap-3">
+          <div className="text-xs text-[var(--color-text-muted)]">{change}</div>
+          {trend ? <Sparkline values={trend} tone={tone === 'negative' ? 'danger' : 'primary'} /> : null}
+        </div>
+      ) : null}
       {sub ? <div className="text-xs text-[var(--color-text-muted)]">{sub}</div> : null}
     </div>
   );

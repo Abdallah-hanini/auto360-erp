@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import { Badge, buttonPrimary, Card, inputClass, Ltr, Notice, PageHeader } from '@/components/ui';
+import { Badge, buttonPrimary, Card, filterBar, inputClass, Ltr, Notice, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -82,7 +82,7 @@ export default async function SearchPage({
   return (
     <>
       <PageHeader title={raw.length >= 2 ? t('search.resultsFor').replace('{q}', raw) : t('search.title')} />
-      <Card className="mb-6">
+      <div className={filterBar}>
         <form role="search" method="get" className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <label htmlFor="search-q" className="text-[13px] font-medium">
@@ -107,7 +107,7 @@ export default async function SearchPage({
           </button>
         </form>
         <p className="mt-3 text-xs text-[var(--color-text-muted)]">{t('search.help')}</p>
-      </Card>
+      </div>
 
       {raw.length > 0 && raw.length < 2 ? <Notice>{t('search.tooShort')}</Notice> : null}
       {result && !result.ok ? <ProblemNotice result={result} locale={locale} /> : null}

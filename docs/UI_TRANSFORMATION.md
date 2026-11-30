@@ -122,8 +122,7 @@ Status: ✅ done in this slice · ◐ restyled through shared components (layout
   - page header actions for the primary task of each list.
 - **Slice 3b:**
   - list filters and sorting (server-side, from the existing query parameters);
-  - dashboard refinement (chart styling, KPI trends/sparklines);
-  - filter toolbars on the remaining list pages (parts, appointments, bays, search);
+  - dashboard chart styling (done in v3b: KPI trends and change vs previous month; filter toolbars on every list; settings tab strip);
   - form sections on the settings pages; a layout pass on appointments, bays, labour time, journals, ledger and trial balance;
   - widen the accessibility scan to every page.
 - **Mobile apps:** a separate track (docs/MOBILE.md), sharing the same tokens.

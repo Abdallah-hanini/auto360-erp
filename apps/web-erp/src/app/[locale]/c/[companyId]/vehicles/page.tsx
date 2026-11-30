@@ -8,6 +8,7 @@ import {
   buttonSecondary,
   Card,
   EmptyState,
+  filterBar,
   inputClass,
   Ltr,
   PageHeader,
@@ -52,22 +53,24 @@ export default async function VehiclesPage({
           ) : null
         }
       />
-      <form role="search" method="get" className="mb-4 flex gap-2">
-        <label htmlFor="veh-q" className="sr-only">
-          {t('veh.search')}
-        </label>
-        <input
-          id="veh-q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder={t('veh.search')}
-          className={`${inputClass} max-w-md`}
-        />
-        <button type="submit" className={buttonSecondary}>
-          {t('search.button')}
-        </button>
-      </form>
+      <div className={filterBar}>
+        <form role="search" method="get" className="flex flex-wrap gap-2">
+          <label htmlFor="veh-q" className="sr-only">
+            {t('veh.search')}
+          </label>
+          <input
+            id="veh-q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder={t('veh.search')}
+            className={`${inputClass} max-w-md`}
+          />
+          <button type="submit" className={buttonSecondary}>
+            {t('search.button')}
+          </button>
+        </form>
+      </div>
       <Card flush>
         {!list.ok ? (
           <div className="p-5">

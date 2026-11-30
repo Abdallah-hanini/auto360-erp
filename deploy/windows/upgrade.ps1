@@ -1,6 +1,9 @@
 <# .SYNOPSIS Backs up, pulls the latest code from GitHub, rebuilds and restarts. #>
 Import-Module (Join-Path $PSScriptRoot 'ErpShop.psm1') -Force
 Assert-ErpPrerequisites
+if (-not (Test-Path (Get-ErpEnvFile))) {
+  throw 'The shop server is not installed on this PC yet (deploy/.env is missing), so there is nothing to upgrade. Install it once with install.ps1: see docs/DEPLOY_WINDOWS.md, section 2. Nothing was changed.'
+}
 # New settings first: the code may already have been pulled by hand (git pull before this script).
 $early = Update-ErpEnvFile
 if ($early.Count -gt 0) { Write-ErpStep "Added new settings to deploy/.env: $($early -join ', '). Back up deploy/.env again." }

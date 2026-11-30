@@ -1,8 +1,11 @@
 <# .SYNOPSIS Backs up, pulls the latest code from GitHub, rebuilds and restarts. #>
 Import-Module (Join-Path $PSScriptRoot 'ErpShop.psm1') -Force
 Assert-ErpPrerequisites
+# New settings first: the code may already have been pulled by hand (git pull before this script).
+$early = Update-ErpEnvFile
+if ($early.Count -gt 0) { Write-ErpStep "Added new settings to deploy/.env: $($early -join ', '). Back up deploy/.env again." }
 Write-ErpStep 'Backing up before upgrade'
-Invoke-ErpCompose exec -T backup /bin/sh /erp-backup/backup.sh once
+Invoke-ErpBackupNow
 Write-ErpStep 'Fetching the latest version'
 & git -C (Get-ErpRepoRoot) pull --ff-only
 if ($LASTEXITCODE -ne 0) { throw 'git pull failed (local changes or diverged history). Nothing was changed.' }

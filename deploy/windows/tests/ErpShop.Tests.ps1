@@ -8,6 +8,7 @@ function Check([string]$Name, [scriptblock]$Test) {
   catch { Write-Host "  FAIL $Name : $_"; $script:failures++ }
 }
 
+Check 'backup and service helpers are exported' { (Get-Command Invoke-ErpBackupNow -ErrorAction SilentlyContinue) -and (Get-Command Test-ErpServiceRunning -ErrorAction SilentlyContinue) }
 Check 'secret is 43 URL-safe characters' { $s = New-ErpSecret; $s.Length -eq 43 -and $s -match '^[A-Za-z0-9_-]+$' }
 Check 'secrets are unique' { (New-ErpSecret) -ne (New-ErpSecret) }
 Check 'public URL omits :443' { (Get-ErpPublicUrl -SiteHost '192.168.1.50') -eq 'https://192.168.1.50' }

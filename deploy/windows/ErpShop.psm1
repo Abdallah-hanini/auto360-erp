@@ -123,6 +123,38 @@ function Invoke-ErpEnsureKeycloakClients {
   Invoke-ErpCompose exec -T keycloak bash /erp-scripts/keycloak-ensure-api-client.sh
 }
 
+function Test-ErpServiceRunning {
+  <# Whether every named service of the shop server is running. #>
+  param([Parameter(Mandatory)][string[]]$Services)
+  $running = @(& docker compose -f $script:ComposeFile --env-file $script:EnvFile ps --status running --services)
+  if ($LASTEXITCODE -ne 0) { return $false }
+  @($Services | Where-Object { $running -notcontains $_ }).Count -eq 0
+}
+
+function Invoke-ErpBackupNow {
+  <#
+    One database backup now, with a plain reason when it cannot be taken. Starts the shop server
+    first when it is not running (for example after the PC restarted). Throws when no backup was
+    made, so callers such as upgrade.ps1 stop before changing anything.
+  #>
+  $cfg = Read-ErpEnv
+  $dir = $cfg['ERP_BACKUP_DIR']
+  if (-not $dir) { throw 'ERP_BACKUP_DIR is missing from deploy/.env. Nothing was changed.' }
+  if (-not (Test-Path -LiteralPath $dir)) {
+    throw "The backup folder '$dir' is not available. Connect the backup drive (with the same drive letter) or fix ERP_BACKUP_DIR in deploy/.env, then run this again. Nothing was changed."
+  }
+  if (-not (Test-ErpServiceRunning -Services @('postgres', 'backup'))) {
+    Write-ErpStep 'The shop server is not running: starting it first (this can take a few minutes)'
+    Invoke-ErpCompose up -d --wait --wait-timeout 900
+  }
+  & docker compose -f $script:ComposeFile --env-file $script:EnvFile exec -T backup /bin/sh /erp-backup/backup.sh once
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host 'The backup failed. Last lines of the backup log:' -ForegroundColor Red
+    & docker compose -f $script:ComposeFile --env-file $script:EnvFile logs --no-log-prefix --tail 30 backup
+    throw "The backup failed, so nothing was changed. Common causes: the backup drive '$dir' is full or read-only, or the database is still starting (wait a minute and run this again)."
+  }
+}
+
 function Write-ErpStep { param([string]$Message) Write-Host "==> $Message" -ForegroundColor Cyan }
 
 Export-ModuleMember -Function *-Erp*

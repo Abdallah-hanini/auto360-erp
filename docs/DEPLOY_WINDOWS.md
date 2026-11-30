@@ -31,8 +31,10 @@ cd C:\
 git clone https://github.com/Abdallah-hanini/my_shope.git
 cd my_shope
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\deploy\windows\install.ps1 -SiteHost 192.168.1.50 -BackupDir D:\ERP-Backups
+.\deploy\windows\install.ps1
 ```
+
+With no values, the installer finds this PC's address on the shop network and backs up to `C:\ERP-Backups`. To choose them yourself, type them without brackets, for example `.\deploy\windows\install.ps1 -SiteHost 192.168.1.50 -BackupDir E:\ERP-Backups`.
 
 Replace `192.168.1.50` with the PC's own address (run `ipconfig` and use the **IPv4 Address** of the Wi-Fi or Ethernet adapter) and `D:\ERP-Backups` with a backup folder on a drive this PC has (a second disk or a USB drive is best; `C:\ERP-Backups` works if there is no other drive). The installer checks both before writing anything. If you made a mistake, run the same command again with the right values: it keeps the generated passwords and updates the address and backup folder.
 

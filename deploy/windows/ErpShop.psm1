@@ -125,6 +125,20 @@ function Get-ErpLocalIPv4 {
   } catch { @() }
 }
 
+function Get-ErpDefaultIPv4 {
+  <#
+    This PC's address on the shop network: the IPv4 address of the connected adapter that has a
+    default gateway (the router). Virtual adapters (WSL, Docker, Hyper-V) have none. Returns every
+    candidate; the caller uses it only when there is exactly one.
+  #>
+  try {
+    @(Get-NetIPConfiguration -ErrorAction Stop |
+        Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter -and $_.NetAdapter.Status -eq 'Up' } |
+        ForEach-Object { $_.IPv4Address } | ForEach-Object { $_.IPAddress } |
+        Where-Object { $_ -and $_ -notlike '169.254.*' } | Select-Object -Unique)
+  } catch { @() }
+}
+
 function Update-ErpEnvFile {
   <# Appends newly required secrets to deploy/.env (never changes existing values). Returns the keys added. #>
   if (-not (Test-Path $script:EnvFile)) { throw 'deploy/.env not found. Run install.ps1 first.' }

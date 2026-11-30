@@ -2,11 +2,16 @@
 .SYNOPSIS
   First-time installation (or re-start) of the shop server on this Windows PC.
 .EXAMPLE
-  .\deploy\windows\install.ps1 -SiteHost 192.168.1.50 -BackupDir D:\ERP-Backups
+  .\deploy\windows\install.ps1
+  Finds this PC's address on the shop network and backs up to C:\ERP-Backups.
+.EXAMPLE
+  .\deploy\windows\install.ps1 -SiteHost 192.168.1.50 -BackupDir E:\ERP-Backups
 #>
 param(
-  [Parameter(Mandatory)][string]$SiteHost,
-  [Parameter(Mandatory)][string]$BackupDir,
+  # This PC's address on the shop network; found automatically when omitted.
+  [string]$SiteHost,
+  # Backup folder, ideally on a second disk or USB drive; C:\ERP-Backups when omitted.
+  [string]$BackupDir = 'C:\ERP-Backups',
   [int]$HttpsPort = 443,
   # Use a host name or an address that is not (yet) on this PC, e.g. a DHCP reservation still to come.
   [switch]$SkipAddressCheck
@@ -15,6 +20,19 @@ Import-Module (Join-Path $PSScriptRoot 'ErpShop.psm1') -Force
 
 Write-ErpStep 'Checking Docker Desktop'
 Assert-ErpPrerequisites
+
+if (-not $SiteHost) {
+  $found = @(Get-ErpDefaultIPv4)
+  if ($found.Count -ne 1) {
+    $all = @(Get-ErpLocalIPv4) -join ', '
+    throw "Could not tell which address staff should use (found: $(if ($found.Count) { $found -join ', ' } else { 'none' }); all addresses: $all). Connect the PC to the shop Wi-Fi or network, or give the address yourself, for example:  .\deploy\windows\install.ps1 -SiteHost 192.168.1.50   (no < > brackets). Nothing was changed."
+  }
+  $SiteHost = $found[0]
+  Write-ErpStep "Using this PC's address on the shop network: $SiteHost"
+}
+if ($BackupDir -like 'C:*') {
+  Write-Host "Backups go to $BackupDir on the system drive. Copy that folder to a USB drive regularly, or re-run with -BackupDir on a second drive." -ForegroundColor Yellow
+}
 
 # Check the address and the backup folder before writing anything.
 $site = Get-ErpSiteValues -SiteHost $SiteHost -BackupDir $BackupDir -HttpsPort $HttpsPort

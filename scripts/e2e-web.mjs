@@ -2101,7 +2101,10 @@ async function main() {
             .first()
             .waitFor();
         }
-        assert(!p2.url().startsWith(WEB), 'disabled account was signed in');
+        assert(
+          BUILTIN ? new URL(p2.url()).pathname.endsWith('/sign-in') : !p2.url().startsWith(WEB),
+          'disabled account was signed in',
+        );
         await fresh.close();
         await page.goto(`${base()}/audit`);
         await page.getByText('Left the shop').waitFor();

@@ -12,6 +12,24 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-01: Cloud phase 3: built-in sign-in (replaces Keycloak on Vercel)
+
+- **Why:** Vercel cannot run Keycloak (owner decision 2026-12-01: move to Vercel + Neon, sign-in built into the app). The shop-PC set-up keeps Keycloak (`AUTH_MODE=oidc`, the default); nothing changes there.
+- **Sign-in steps** (`AUTH_MODE=builtin`, page `/<locale>/sign-in`, English/Arabic):
+  - username and password;
+  - at first sign-in (and after a reset) the person chooses their own password: at least 12 characters, not the username or e-mail, not one of the last 3;
+  - authenticator app enrolment with a QR code or a typed key, then the 6-digit code on every sign-in.
+- **Protection:**
+  - passwords stored as scrypt hashes; authenticator keys encrypted (AES-256-GCM); refresh tokens stored only as hashes;
+  - 5 wrong passwords or codes lock the account for 15 minutes; answers never reveal whether a username exists;
+  - a code cannot be used twice;
+  - sessions last at most 12 hours; access tokens 10 minutes; refresh tokens rotate, and an old one used again after 10 seconds ends every session of that person.
+- **First owner:** `POST /api/v1/auth/setup` with the server's `AUTH_SETUP_TOKEN`; works only while no platform administrator exists. Remove the token afterwards.
+- **Staff:** adding staff, password reset (ends their sessions) and deactivation work unchanged from the users pages.
+- **Migration** `20261206090000_builtin_sign_in`: two new tables (`iam.credential`, `iam.auth_session`) with checks. Nothing existing is changed.
+- **New settings:** API `AUTH_MODE`, `AUTH_SECRET` (32+ random characters), `AUTH_SETUP_TOKEN`; web `AUTH_MODE`.
+- **Tests:** integration 288/288 (6 new). Browser suite with `E2E_AUTH=builtin`: 54/55 on the first full run; the one failure was the test's own check (it expected the sign-in page on another site), corrected and re-run.
+
 ## 2026-11-30: Reporting and dashboards R3b1: alert settings, history and notifications
 
 - **Alerts page** (`/alerts`, new sidebar item):

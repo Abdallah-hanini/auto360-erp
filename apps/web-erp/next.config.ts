@@ -5,6 +5,9 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  // Directives that cannot break the app's own scripts: no framing, no <base> or plugin tricks.
+  // (form-action is left out: sign-out redirects to the identity server, another origin in development.)
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
 ];
 
 const config: NextConfig = {

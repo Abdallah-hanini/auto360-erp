@@ -18,7 +18,9 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 # Full Debian image (not -slim): it ships the openssl binary Prisma uses to pick its engine, so no
 # package download is needed at build time.
 FROM node:22-bookworm AS runtime
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Release version reported by the API health endpoints (install.ps1 / upgrade.ps1 pass git describe).
+ARG APP_VERSION=unknown
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 APP_VERSION=$APP_VERSION
 WORKDIR /repo
 COPY --from=build --chown=node:node /repo /repo
 USER node

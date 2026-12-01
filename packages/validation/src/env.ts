@@ -51,6 +51,9 @@ export const apiEnvSchema = z
     /** Deliver outbox events (notifications) from this API instance (off in tests that drive it). */
     OUTBOX_DISPATCHER: z.enum(['on', 'off']).default('on'),
     OUTBOX_POLL_MS: z.coerce.number().int().min(200).max(60_000).default(2000),
+    /** Requests per minute per signed-in caller, and per address without a token (0 = no limit). */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(600),
+    RATE_LIMIT_ANON_PER_MINUTE: z.coerce.number().int().min(0).default(120),
     /** Check every company's alerts in the background (off in tests that drive the sweep). */
     ALERT_SWEEP: z.enum(['on', 'off']).default('on'),
     ALERT_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),

@@ -57,6 +57,8 @@ export async function bootApp(
     EXPORT_WORKER: 'off',
     OUTBOX_DISPATCHER: 'off',
     ALERT_SWEEP: 'off',
+    // Tests send many requests a second with one token; the limiter has its own test.
+    RATE_LIMIT_PER_MINUTE: '0',
     ...overrides,
     LOG_LEVEL: 'error',
     OIDC_ISSUER: ISSUER,

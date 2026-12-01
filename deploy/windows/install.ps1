@@ -66,7 +66,7 @@ if (-not (Test-Path $BackupDir)) {
   New-Item -ItemType Directory -Path $BackupDir | Out-Null
 }
 
-Write-ErpStep 'Building and starting the server (first run takes several minutes)'
+Write-ErpStep "Building and starting version $(Set-ErpAppVersion) (first run takes several minutes)"
 Invoke-ErpCompose up -d --build --wait --wait-timeout 900
 
 Write-ErpStep 'Configuring the sign-in server for staff onboarding'

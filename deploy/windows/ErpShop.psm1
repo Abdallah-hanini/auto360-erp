@@ -158,6 +158,14 @@ function Read-ErpEnv {
   $values
 }
 
+function Set-ErpAppVersion {
+  <# The release being built (git tag, or tag + commits + commit id), for the image and health checks. #>
+  $v = & git -C $script:RepoRoot describe --tags --always --dirty
+  if ($LASTEXITCODE -ne 0 -or -not $v) { $v = 'unknown' }
+  $env:APP_VERSION = "$v".Trim()
+  $env:APP_VERSION
+}
+
 function Invoke-ErpCompose {
   <# docker compose against the production file and deploy/.env; throws on a non-zero exit code. #>
   param([Parameter(ValueFromRemainingArguments)][string[]]$Arguments)

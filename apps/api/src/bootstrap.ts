@@ -6,6 +6,7 @@ import type { JWTVerifyGetKey } from 'jose';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
+import { rateLimit } from './common/rate-limit';
 import type { ApiEnv } from './config/env';
 import type { IdentityProvisioner } from './iam/identity-provisioner';
 import { ProblemDetailsDto } from './health/health.dto';
@@ -23,6 +24,16 @@ export async function createApp(
   );
   app.useLogger(app.get(Logger));
   app.use(helmet());
+  // Requests arrive through the shop's reverse proxy (Caddy) on the private Docker network.
+  app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, uniquelocal');
+  if (env.RATE_LIMIT_PER_MINUTE > 0)
+    app.use(
+      rateLimit({
+        perToken: env.RATE_LIMIT_PER_MINUTE,
+        perAddress: env.RATE_LIMIT_ANON_PER_MINUTE || Number.MAX_SAFE_INTEGER,
+        exempt: (path) => path.startsWith('/api/v1/health/'),
+      }),
+    );
   app.enableCors({
     origin: env.API_CORS_ORIGINS,
     credentials: true,

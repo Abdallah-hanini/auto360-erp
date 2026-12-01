@@ -94,6 +94,7 @@ async function main() {
   await check('API readiness through the proxy', async () => {
     const body = await (await get('/api/v1/health/ready')).json();
     assert(body.status === 'up', JSON.stringify(body));
+    console.log(`      version ${body.version}`);
   });
   await check('Keycloak discovery advertises the public issuer', async () => {
     const d = await (await get('/auth/realms/erp/.well-known/openid-configuration')).json();

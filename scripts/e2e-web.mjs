@@ -2136,14 +2136,36 @@ async function main() {
           await page.goto(`${WEB}/${lang}${co}${route ? `/${route}` : ''}`);
           await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         };
-        // Find records: list pages first, then the record pages they lead to (job → quote/invoice).
-        for (let pass = 0; pass < 3; pass++)
-          for (const r of ROUTES.map(resolve).filter((x) => x !== null)) {
+        // Find records: list pages (including "all" views that show finished records), then every
+        // record page they lead to (a job → its quote and invoice printouts).
+        for (const extra of [
+          'transfers?status=all',
+          'supplier-bills?status=all',
+          'special-orders?status=all',
+        ]) {
+          await visit('en', extra);
+          await collect();
+        }
+        const recordRes = ROUTES.filter((r) => r.includes('[')).map(
+          (r) => new RegExp(`^/en${co}/${r.replace(/\[[^\]]+\]/g, '[0-9a-f-]{36}')}$`),
+        );
+        const seen = new Set();
+        for (let pass = 0; pass < 3; pass++) {
+          for (const r of ROUTES.filter((x) => !x.includes('['))) {
+            if (pass > 0) break;
             await visit('en', r);
             await collect();
           }
-        await page.goto(`${WEB}/en${co}/appointments?view=list`).catch(() => {});
-        await collect();
+          const records = [...links]
+            .filter((h) => !seen.has(h) && recordRes.some((re) => re.test(h)))
+            .slice(0, 40);
+          for (const h of records) {
+            seen.add(h);
+            await page.goto(`${WEB}${h}`);
+            await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+            await collect();
+          }
+        }
         const slug = (r) => (r || 'dashboard').replace(/\[([^\]]+)\]/g, '$1').replace(/[/?=]/g, '_');
         const missing = [];
         let n = 0;

@@ -52,7 +52,9 @@ export const apiEnvSchema = z
     OUTBOX_DISPATCHER: z.enum(['on', 'off']).default('on'),
     OUTBOX_POLL_MS: z.coerce.number().int().min(200).max(60_000).default(2000),
     /** Requests per minute per signed-in caller, and per address without a token (0 = no limit). */
-    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(600),
+    // 3000/min: one fast session in the browser tests went over 600 (every page view makes several
+    // API calls through the web server); 50/s per person still stops runaway scripts and abuse.
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(3000),
     RATE_LIMIT_ANON_PER_MINUTE: z.coerce.number().int().min(0).default(120),
     /** Check every company's alerts in the background (off in tests that drive the sweep). */
     ALERT_SWEEP: z.enum(['on', 'off']).default('on'),

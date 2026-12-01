@@ -187,18 +187,20 @@ async function main() {
   // E2E_DIAG_DIR: on a hydration error (#418/#423/#425) save the server HTML of the page and the
   // DOM after hydration, to find the text that differs (React's production build does not say).
   const diagDir = process.env.E2E_DIAG_DIR;
-  let lastDoc = { url: '', html: '' };
+  // The body is read asynchronously: keep the promise so the error handler waits for this page's
+  // HTML instead of taking the previous page's.
+  let lastDoc = { url: '', html: Promise.resolve('') };
   if (diagDir) {
-    page.on('response', async (r) => {
+    page.on('response', (r) => {
       if (r.request().resourceType() === 'document' && r.ok())
-        lastDoc = { url: r.url(), html: await r.text().catch(() => '') };
+        lastDoc = { url: r.url(), html: r.text().catch(() => '') };
     });
     page.on('pageerror', async (e) => {
       if (!/#41[89]|#42[35]/.test(e.message)) return;
       const n = Date.now();
       const { writeFile, mkdir } = await import('node:fs/promises');
       await mkdir(diagDir, { recursive: true });
-      await writeFile(join(diagDir, `${n}-ssr.html`), `<!-- ${lastDoc.url} -->\n${lastDoc.html}`);
+      await writeFile(join(diagDir, `${n}-ssr.html`), `<!-- ${lastDoc.url} -->\n${await lastDoc.html}`);
       await writeFile(
         join(diagDir, `${n}-dom.html`),
         `<!-- ${page.url()} -->\n${await page.content().catch(() => '')}`,

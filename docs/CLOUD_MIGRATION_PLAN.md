@@ -27,7 +27,7 @@ The owner chose to move AUTO360 from the shop PC to the cloud: **Vercel only** f
 | Phase | Work | State |
 |---|---|---|
 | 1 | Neon project `auto360-erp` (branch `production`, database `erp`), connectivity and extensions checked (btree_gist, pg_trgm, pgcrypto) | ✅ 2026-12-01 |
-| 2 | API as a Vercel function; inline notifications and exports; alerts on demand + daily cron; no Redis | ☐ |
+| 2 | API as a Vercel function; inline notifications and exports; alerts on demand + daily cron; no Redis | ✅ 2026-12-01: serverless.int 5/5; full browser suite 55/55 with API_RUNTIME=serverless, no Redis, no timers |
 | 3 | Built-in sign-in: hashed passwords, authenticator codes, lock-out, sessions, staff onboarding; the API keeps verifying signed tokens (JWKS) | ☐ |
 | 4 | Vercel project from GitHub, environment variables, `prisma migrate deploy` in the build (DIRECT_URL), deploy, smoke tests; DEPLOYMENT.md, PRODUCTION_CHECKLIST.md, .env.example, DATABASE_SETUP.md, ROLLBACK.md | ☐ |
 

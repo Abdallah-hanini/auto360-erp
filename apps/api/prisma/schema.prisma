@@ -126,6 +126,50 @@ model User {
   @@schema("iam")
 }
 
+/// Built-in sign-in account (AUTH_MODE=builtin). Linked to iam.user by issuer urn:auto360:builtin + subject.
+model Credential {
+  subject            String        @id
+  username           String        @unique
+  email              String
+  firstName          String        @map("first_name")
+  lastName           String        @map("last_name")
+  locale             String        @default("en")
+  passwordHash       String?       @map("password_hash")
+  passwordHistory    String[]      @default([]) @map("password_history")
+  mustChangePassword Boolean       @default(true) @map("must_change_password")
+  totpRequired       Boolean       @default(false) @map("totp_required")
+  totpSecretEnc      String?       @map("totp_secret_enc")
+  totpPendingEnc     String?       @map("totp_pending_enc")
+  totpLastStep       BigInt?       @map("totp_last_step")
+  failedAttempts     Int           @default(0) @map("failed_attempts")
+  lockedUntil        DateTime?     @map("locked_until") @db.Timestamptz(6)
+  enabled            Boolean       @default(true)
+  version            Int           @default(1)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions           AuthSession[]
+
+  @@map("credential")
+  @@schema("iam")
+}
+
+/// One refresh token of a built-in sign-in. Rotated on every use; a reused token ends every session.
+model AuthSession {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subject    String
+  familyId   String     @map("family_id") @db.Uuid
+  tokenHash  String     @unique @map("token_hash")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(6)
+  rotatedAt  DateTime?  @map("rotated_at") @db.Timestamptz(6)
+  revokedAt  DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  credential Credential @relation(fields: [subject], references: [subject], onDelete: Cascade)
+
+  @@index([subject])
+  @@map("auth_session")
+  @@schema("iam")
+}
+
 model Role {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   companyId   String   @map("company_id") @db.Uuid

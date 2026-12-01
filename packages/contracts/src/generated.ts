@@ -259,6 +259,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in: username and password */
+        post: operations["signInPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in: replace the temporary password */
+        post: operations["signInNewPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in: a new authenticator key to add */
+        post: operations["signInTotpSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in: the 6-digit authenticator code */
+        post: operations["signInTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New tokens for a refresh token (rotated) */
+        post: operations["signInRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End this sign-in */
+        post: operations["signOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the first platform administrator (setup token; only while none exists) */
+        post: operations["setupFirstOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/accounts": {
         parameters: {
             query?: never;
@@ -2609,6 +2728,64 @@ export interface components {
             /** @enum {string} */
             status: "active" | "inactive";
             reason: string;
+        };
+        LoginBodyDto: {
+            username: string;
+            /** Format: password */
+            password: string;
+        };
+        SessionTokensDto: {
+            accessToken: string;
+            /** @description Seconds */
+            expiresIn: number;
+            refreshToken: string;
+            /** @description Seconds until the sign-in itself ends */
+            refreshExpiresIn: number;
+        };
+        SignInStepDto: {
+            /** @enum {string} */
+            status: "change_password" | "enrol_totp" | "totp" | "done";
+            /** @description Send with the next step (all but done) */
+            challenge?: string;
+            tokens?: components["schemas"]["SessionTokensDto"];
+            /** @enum {string} */
+            locale?: "en" | "ar";
+        };
+        NewPasswordBodyDto: {
+            challenge: string;
+            /** Format: password */
+            newPassword: string;
+        };
+        ChallengeBodyDto: {
+            challenge: string;
+        };
+        TotpSetupDto: {
+            /** @description Base32 secret for manual entry */
+            secret: string;
+            /** @description otpauth:// URL for a QR code */
+            otpauthUrl: string;
+            challenge: string;
+        };
+        CodeBodyDto: {
+            challenge: string;
+            /** @example 123456 */
+            code: string;
+        };
+        RefreshBodyDto: {
+            refreshToken: string;
+        };
+        SetupBodyDto: {
+            /** @description AUTH_SETUP_TOKEN of the server */
+            token: string;
+            username: string;
+            email: string;
+            firstName: string;
+            lastName: string;
+        };
+        SetupResultDto: {
+            username: string;
+            /** @description Shown once; the owner must change it at first sign-in */
+            temporaryPassword: string;
         };
         CreateAccountDto: {
             /** @example 1100 */
@@ -5662,6 +5839,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffMemberDto"];
+                };
+            };
+        };
+    };
+    signInPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStepDto"];
+                };
+            };
+        };
+    };
+    signInNewPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasswordBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStepDto"];
+                };
+            };
+        };
+    };
+    signInTotpSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpSetupDto"];
+                };
+            };
+        };
+    };
+    signInTotp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStepDto"];
+                };
+            };
+        };
+    };
+    signInRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStepDto"];
+                };
+            };
+        };
+    };
+    signOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshBodyDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setupFirstOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupResultDto"];
                 };
             };
         };

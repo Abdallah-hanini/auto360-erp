@@ -37,6 +37,15 @@ export const apiEnvSchema = z
      * inside the request, alerts are checked on demand and by a daily cron; no Redis.
      */
     API_RUNTIME: z.enum(['server', 'serverless']).default('server'),
+    /**
+     * oidc: an external identity provider (Keycloak on the shop PC). builtin: the API signs staff
+     * in itself (cloud: Vercel cannot run Keycloak) — passwords, authenticator codes, sessions.
+     */
+    AUTH_MODE: z.enum(['oidc', 'builtin']).default('oidc'),
+    /** builtin: at least 32 random characters; token-signing and secret-encryption keys derive from it. */
+    AUTH_SECRET: z.string().min(32).optional(),
+    /** builtin: one-time token for creating the first owner (POST /api/v1/auth/setup); remove after use. */
+    AUTH_SETUP_TOKEN: z.string().min(24).optional(),
     /** Shared secret Vercel Cron sends (Authorization: Bearer …) to /api/v1/cron/daily. */
     CRON_SECRET: z.string().min(16).optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
@@ -78,6 +87,12 @@ export const apiEnvSchema = z
       .default(25 * 1024 * 1024),
   })
   .superRefine((env, ctx) => {
+    if (env.AUTH_MODE === 'builtin' && !env.AUTH_SECRET)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUTH_SECRET'],
+        message: 'AUTH_SECRET is required for AUTH_MODE=builtin',
+      });
     if (env.API_RUNTIME === 'server')
       for (const k of ['REDIS_CACHE_URL', 'REDIS_QUEUE_URL'] as const)
         if (!env[k])

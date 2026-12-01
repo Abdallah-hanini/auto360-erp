@@ -7,6 +7,8 @@ import { PrismaService } from '../infra/prisma.service';
 import { IS_PUBLIC, PLATFORM_ADMIN_ONLY } from './decorators';
 import { JWT_KEY_RESOLVER } from './jwks';
 import type { AuthedRequest } from './principal';
+import { deriveKeys } from '../identity/crypto';
+import { ACCESS_AUDIENCE, BUILTIN_ISSUER } from '../identity/tokens';
 
 const BEARER = /^Bearer ([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)$/;
 const ALGORITHMS = ['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'EdDSA'];
@@ -14,22 +16,46 @@ const ALGORITHMS = ['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256
 /**
  * Global guard: every route requires a valid OIDC access token unless marked @Public().
  * The token proves identity only; permissions come from the database (never from token claims).
+ * AUTH_MODE=builtin: the API's own HS256 access tokens (issuer urn:auto360:builtin) instead.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly builtinKey: Uint8Array | null;
+
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
     @Inject(API_ENV) private readonly env: ApiEnv,
     @Inject(JWT_KEY_RESOLVER) private readonly keys: JWTVerifyGetKey | null,
-  ) {}
+  ) {
+    this.builtinKey =
+      env.AUTH_MODE === 'builtin' && env.AUTH_SECRET ? deriveKeys(env.AUTH_SECRET).signing : null;
+  }
+
+  private verify(token: string) {
+    if (this.builtinKey)
+      return jwtVerify(token, this.builtinKey, {
+        issuer: BUILTIN_ISSUER,
+        audience: ACCESS_AUDIENCE,
+        algorithms: ['HS256'],
+        clockTolerance: 30,
+        requiredClaims: ['sub', 'exp', 'iss'],
+      });
+    return jwtVerify(token, this.keys!, {
+      issuer: this.env.OIDC_ISSUER,
+      audience: this.env.OIDC_AUDIENCE,
+      algorithms: ALGORITHMS,
+      clockTolerance: 30,
+      requiredClaims: ['sub', 'exp', 'iss'],
+    });
+  }
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const targets = [ctx.getHandler(), ctx.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
-    if (!this.keys || !this.env.OIDC_ISSUER || !this.env.OIDC_AUDIENCE) {
+    if (!this.builtinKey && (!this.keys || !this.env.OIDC_ISSUER || !this.env.OIDC_AUDIENCE)) {
       throw new UnauthorizedException('Authentication is not configured on this server');
     }
     const match = BEARER.exec(req.headers.authorization ?? '');
@@ -38,13 +64,7 @@ export class AuthGuard implements CanActivate {
     let sub: string;
     let iss: string;
     try {
-      const { payload } = await jwtVerify(match[1], this.keys, {
-        issuer: this.env.OIDC_ISSUER,
-        audience: this.env.OIDC_AUDIENCE,
-        algorithms: ALGORITHMS,
-        clockTolerance: 30,
-        requiredClaims: ['sub', 'exp', 'iss'],
-      });
+      const { payload } = await this.verify(match[1]);
       sub = payload.sub as string;
       iss = payload.iss as string;
     } catch {

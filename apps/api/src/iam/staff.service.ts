@@ -274,7 +274,7 @@ export class StaffService {
       throw notFound('User');
     }
     if (target.id === p.userId)
-      throw unprocessable('You cannot change your own account here; use your Keycloak account settings');
+      throw unprocessable('You cannot change your own account here; ask another administrator');
     if (target.oidcIssuer !== this.idp.issuer) {
       throw unprocessable('This account belongs to a different sign-in provider and cannot be managed here');
     }

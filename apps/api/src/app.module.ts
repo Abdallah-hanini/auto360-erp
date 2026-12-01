@@ -13,6 +13,9 @@ import {
   type IdentityProvisioner,
 } from './iam/identity-provisioner';
 import { InfraModule } from './infra/infra.module';
+import { PrismaService } from './infra/prisma.service';
+import { IdentityModule } from './identity/identity.module';
+import { BuiltInProvisioner } from './identity/builtin-provisioner';
 import { OrgModule } from './org/org.module';
 import { PlatformModule } from './platform/platform.module';
 import { ReportingModule } from './reporting/reporting.module';
@@ -63,6 +66,7 @@ export class AppModule {
         HealthModule,
         OrgModule,
         IamModule,
+        IdentityModule,
         AccountingModule,
         PlatformModule,
         ReportingModule,
@@ -81,7 +85,13 @@ export class AppModule {
       ],
       providers: [
         { provide: API_ENV, useValue: env },
-        { provide: IDENTITY_PROVISIONER, useFactory: () => opts.provisioner ?? createProvisioner(env) },
+        {
+          provide: IDENTITY_PROVISIONER,
+          inject: [PrismaService],
+          useFactory: (prisma: PrismaService) =>
+            opts.provisioner ??
+            (env.AUTH_MODE === 'builtin' ? new BuiltInProvisioner(prisma) : createProvisioner(env)),
+        },
       ],
       exports: [API_ENV, IDENTITY_PROVISIONER],
     };

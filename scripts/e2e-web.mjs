@@ -230,17 +230,22 @@ async function main() {
       );
     });
 
+    // Kept from the first sign-in so "Switch user" can sign the owner back in later.
+    let ownerPassword = '';
+    let ownerTotp = '';
     await check('Sign in from the home page (password change + authenticator enrolment)', async () => {
       await page.goto(`${WEB}/en`);
       await Promise.all([
         page.waitForURL((u) => u.toString().startsWith(KC)),
         page.getByRole('link', { name: 'Sign in' }).first().click(),
       ]);
-      const { completed } = await keycloakLogin(page, {
+      const { completed, newPassword, totpSecret } = await keycloakLogin(page, {
         username,
         password: tempPassword,
         done: (u) => u.startsWith(`${WEB}/en`),
       });
+      ownerPassword = newPassword;
+      ownerTotp = totpSecret;
       assert(completed.password && completed.totp, JSON.stringify(completed));
       await page.getByRole('heading', { name: 'Choose a company' }).waitFor();
       // The signed-in user is named in the profile button's accessible label.
@@ -2229,6 +2234,28 @@ async function main() {
         await page.setViewportSize({ width: 1280, height: 900 });
       });
     }
+
+    await check('Switch user: both sessions end and the sign-in form opens for the next person', async () => {
+      await page.goto(`${WEB}/en/c/${companyId}`);
+      await page.getByRole('button', { name: /^Profile and settings/ }).click();
+      await Promise.all([
+        page.waitForURL((u) => u.toString().startsWith(KC)),
+        page.getByRole('button', { name: 'Switch user' }).click(),
+      ]);
+      // A fresh sign-in form (not a silent sign-in back to the same person).
+      await page.waitForSelector('#username', { timeout: 15000 });
+      assert(new URL(page.url()).searchParams.get('prompt') === 'login', page.url());
+      const cookies = await context.cookies(WEB);
+      assert(!cookies.some((c) => c.name.startsWith('erp_session.')), 'session cookie still present');
+      // The next person signs in normally (here the owner again, with password and code).
+      await keycloakLogin(page, {
+        username,
+        password: ownerPassword,
+        totpSecret: ownerTotp,
+        done: (u) => u.startsWith(`${WEB}/en`),
+      });
+      await page.getByRole('button', { name: 'Profile and settings: E2E Owner' }).waitFor();
+    });
 
     await check('Sign out ends the ERP and the Keycloak session', async () => {
       await page.goto(`${WEB}/en/c/${companyId}`);

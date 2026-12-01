@@ -35,6 +35,7 @@ export const ar: Record<MessageKey, string> = {
   'nav.status': 'حالة النظام',
   'auth.signIn': 'تسجيل الدخول',
   'auth.signOut': 'تسجيل الخروج',
+  'auth.switchUser': 'تبديل المستخدم',
   'auth.signedInAs': 'مسجل الدخول باسم',
   'auth.notConfigured': 'تسجيل الدخول غير مهيأ على هذا الخادم.',
   'auth.failed': 'لم يكتمل تسجيل الدخول. حاول مرة أخرى.',

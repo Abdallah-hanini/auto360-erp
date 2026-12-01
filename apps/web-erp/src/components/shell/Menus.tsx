@@ -2,7 +2,7 @@
 
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { createTranslator, type Locale } from '@erp/localization';
-import { Building2, Check, ChevronDown, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react';
+import { Building2, Check, ChevronDown, ChevronsUpDown, LogOut, Plus, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { ThemeMenu } from './ThemeMenu';
 
@@ -133,6 +133,14 @@ export function ProfileMenu({
             </>
           ) : null}
           <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
+          <form action="/session/logout" method="post">
+            <input type="hidden" name="switch" value="1" />
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" className={`${item} w-full`}>
+              <Users aria-hidden size={16} />
+              {t('auth.switchUser')}
+            </button>
+          </form>
           <form action="/session/logout" method="post">
             <button type="submit" className={`${item} w-full text-[var(--color-danger)]`}>
               <LogOut aria-hidden size={16} />

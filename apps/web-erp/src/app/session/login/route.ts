@@ -27,6 +27,8 @@ export async function GET(req: NextRequest) {
     state,
     nonce,
     ui_locales: locale,
+    // "Switch user": always show the sign-in form, even if an identity-server session remains.
+    ...(req.nextUrl.searchParams.get('prompt') === 'login' ? { prompt: 'login' } : {}),
   });
   return NextResponse.redirect(url.href, 303);
 }

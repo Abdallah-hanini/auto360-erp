@@ -32,6 +32,7 @@ export const en = {
   'nav.status': 'System status',
   'auth.signIn': 'Sign in',
   'auth.signOut': 'Sign out',
+  'auth.switchUser': 'Switch user',
   'auth.signedInAs': 'Signed in as',
   'auth.notConfigured': 'Sign-in is not configured on this server.',
   'auth.failed': 'Sign-in did not complete. Please try again.',

@@ -11,12 +11,14 @@ import { CACHE_REDIS, createRedis, QUEUE_REDIS } from './redis';
     {
       provide: CACHE_REDIS,
       inject: [API_ENV],
-      useFactory: (env: ApiEnv) => createRedis(env.REDIS_CACHE_URL, 'erp-api-cache'),
+      useFactory: (env: ApiEnv) =>
+        env.REDIS_CACHE_URL ? createRedis(env.REDIS_CACHE_URL, 'erp-api-cache') : null,
     },
     {
       provide: QUEUE_REDIS,
       inject: [API_ENV],
-      useFactory: (env: ApiEnv) => createRedis(env.REDIS_QUEUE_URL, 'erp-api-queue'),
+      useFactory: (env: ApiEnv) =>
+        env.REDIS_QUEUE_URL ? createRedis(env.REDIS_QUEUE_URL, 'erp-api-queue') : null,
     },
   ],
   exports: [PrismaService, CACHE_REDIS, QUEUE_REDIS],
@@ -25,8 +27,9 @@ export class InfraModule implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(InfraModule.name);
 
   constructor(
-    @Inject(CACHE_REDIS) private readonly cache: Redis,
-    @Inject(QUEUE_REDIS) private readonly queue: Redis,
+    // null in the serverless runtime (no Redis).
+    @Inject(CACHE_REDIS) private readonly cache: Redis | null,
+    @Inject(QUEUE_REDIS) private readonly queue: Redis | null,
   ) {}
 
   onModuleInit(): void {
@@ -34,6 +37,7 @@ export class InfraModule implements OnModuleInit, OnApplicationShutdown {
       ['cache', this.cache],
       ['queue', this.queue],
     ] as const) {
+      if (!client) continue;
       client.on('error', (err: Error) => this.logger.warn(`redis ${name}: ${err.message}`));
       // Connection is attempted in the background; readiness reports the outcome.
       client
@@ -46,7 +50,7 @@ export class InfraModule implements OnModuleInit, OnApplicationShutdown {
     // quit() flushes pending replies when connected; disconnect() stops a reconnect loop immediately.
     await Promise.allSettled(
       [this.cache, this.queue].map((c) =>
-        c.status === 'ready' ? c.quit() : Promise.resolve(c.disconnect()),
+        !c ? Promise.resolve() : c.status === 'ready' ? c.quit() : Promise.resolve(c.disconnect()),
       ),
     );
   }

@@ -12,6 +12,7 @@ import { conflict, forbidden, notFound } from '../common/errors';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { PrismaService } from '../infra/prisma.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
+import { InlineOutboxInterceptor } from '../platform/inline-outbox.interceptor';
 import { AlertSweeper, type SweepResult } from './alert-sweeper';
 import type { AlertHistoryDto, AlertSettingsDto } from './planning.dto';
 import { PlanningService } from './planning.service';
@@ -49,8 +50,19 @@ export class AlertsService {
     private readonly authz: AuthzService,
     private readonly planning: PlanningService,
     private readonly sweeper: AlertSweeper,
+    private readonly outbox: InlineOutboxInterceptor,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
+
+  /**
+   * Serverless runtime (no timers): when a member looks at alerts, check them if the last check is
+   * over 15 minutes old and deliver the notifications of new ones. No-op on the server runtime.
+   */
+  async refreshIfDue(companyId: string, p: Principal): Promise<void> {
+    if (this.env.API_RUNTIME !== 'serverless') return;
+    await this.access(companyId, p); // members only (404 otherwise)
+    if (await this.sweeper.sweepIfStale(companyId)) await this.outbox.deliver();
+  }
 
   private async access(companyId: string, p: Principal) {
     const grants = await this.authz.grants(p.userId, companyId);

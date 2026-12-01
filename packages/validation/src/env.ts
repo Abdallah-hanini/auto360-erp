@@ -28,8 +28,17 @@ export const apiEnvSchema = z
           .filter(Boolean),
       ),
     DATABASE_URL: postgresUrl,
-    REDIS_CACHE_URL: redisUrl,
-    REDIS_QUEUE_URL: redisUrl,
+    /** Required for the long-running server; not used by the serverless runtime (Vercel). */
+    REDIS_CACHE_URL: z.preprocess((v) => (v === '' ? undefined : v), redisUrl.optional()),
+    REDIS_QUEUE_URL: z.preprocess((v) => (v === '' ? undefined : v), redisUrl.optional()),
+    /**
+     * server: long-running process with background timers and the Redis export queue (shop PC).
+     * serverless: one request at a time (Vercel) — notifications are delivered and exports built
+     * inside the request, alerts are checked on demand and by a daily cron; no Redis.
+     */
+    API_RUNTIME: z.enum(['server', 'serverless']).default('server'),
+    /** Shared secret Vercel Cron sends (Authorization: Bearer …) to /api/v1/cron/daily. */
+    CRON_SECRET: z.string().min(16).optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     /**
      * OIDC resource-server settings. Any standards-compliant provider works (decision D-03 pending).
@@ -69,6 +78,10 @@ export const apiEnvSchema = z
       .default(25 * 1024 * 1024),
   })
   .superRefine((env, ctx) => {
+    if (env.API_RUNTIME === 'server')
+      for (const k of ['REDIS_CACHE_URL', 'REDIS_QUEUE_URL'] as const)
+        if (!env[k])
+          ctx.addIssue({ code: 'custom', path: [k], message: `${k} is required for API_RUNTIME=server` });
     const set = [env.OIDC_ISSUER, env.OIDC_AUDIENCE, env.OIDC_JWKS_URL].filter(Boolean).length;
     if (set !== 0 && set !== 3) {
       ctx.addIssue({

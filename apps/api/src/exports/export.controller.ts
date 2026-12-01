@@ -47,7 +47,8 @@ export class ExportController {
   ): Promise<ExportJobDto> {
     const job = await this.exports.request(companyId, p, body, { actorUserId: p.userId, requestId });
     await this.queue.enqueue(job.id);
-    return job;
+    // Serverless builds the file in this request: return its final state.
+    return this.queue.inline ? this.exports.getMine(companyId, p, job.id) : job;
   }
 
   @Get()

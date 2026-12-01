@@ -55,18 +55,40 @@ export class AlertSweeper implements OnModuleInit, OnApplicationShutdown {
     if (this.running) return;
     this.running = true;
     try {
-      const companies = await this.prisma.company.findMany({ select: { id: true } });
-      for (const c of companies) {
-        try {
-          await this.sweep(c.id, null);
-        } catch (e) {
-          // One company's failure is logged and does not stop the others.
-          this.logger.error(`alert sweep failed for company ${c.id}: ${String(e)}`);
-        }
-      }
+      await this.sweepAll();
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * Serverless runtime: check the company's alerts if the last on-demand check is older than
+   * `minutes`. The conditional upsert claims the check, so simultaneous requests run it once.
+   */
+  async sweepIfStale(companyId: string, minutes = 15): Promise<boolean> {
+    const claimed = await this.prisma.$queryRaw<{ company_id: string }[]>`
+      INSERT INTO reporting.alert_check (company_id, checked_at) VALUES (${companyId}::uuid, now())
+      ON CONFLICT (company_id) DO UPDATE SET checked_at = now()
+        WHERE reporting.alert_check.checked_at < now() - make_interval(mins => ${minutes}::int)
+      RETURNING company_id`;
+    if (claimed.length === 0) return false;
+    await this.sweep(companyId, null);
+    return true;
+  }
+
+  /** Every company (the server timer and the serverless daily cron); failures are logged. */
+  async sweepAll(): Promise<{ companies: number; failed: number }> {
+    const companies = await this.prisma.company.findMany({ select: { id: true } });
+    let failed = 0;
+    for (const c of companies) {
+      try {
+        await this.sweep(c.id, null);
+      } catch (e) {
+        failed++;
+        this.logger.error(`alert sweep failed for company ${c.id}: ${String(e)}`);
+      }
+    }
+    return { companies: companies.length, failed };
   }
 
   /** Current alerts of the whole company, per branch where an alert belongs to one. */

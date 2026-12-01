@@ -25,6 +25,7 @@ import { SettingsModule } from './settings/settings.module';
 import { QuoteModule } from './quotes/quote.module';
 import { BillingModule } from './billing/billing.module';
 import { PlanningModule } from './planning/planning.module';
+import { CronModule } from './platform/cron.controller';
 import { InventoryModule } from './inventory/inventory.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 
@@ -75,6 +76,7 @@ export class AppModule {
         BillingModule,
         InventoryModule,
         PlanningModule,
+        CronModule,
         PurchasingModule,
       ],
       providers: [

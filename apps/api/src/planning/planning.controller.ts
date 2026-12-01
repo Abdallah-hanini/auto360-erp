@@ -179,8 +179,10 @@ export class AlertsController {
     summary: 'Low stock, overdue balances, reconciliation breaks, negative margin, target pace',
   })
   @ApiOkResponse({ type: AlertsDto })
-  alerts(@CurrentPrincipal() p: Principal, @Param('companyId', id404) companyId: string) {
-    return this.planning.alerts(companyId, p);
+  async alerts(@CurrentPrincipal() p: Principal, @Param('companyId', id404) companyId: string) {
+    const live = await this.planning.alerts(companyId, p);
+    await this.alertsSvc.refreshIfDue(companyId, p);
+    return live;
   }
 
   @Get('history')
@@ -191,11 +193,12 @@ export class AlertsController {
   })
   @ApiQuery({ name: 'status', required: false, enum: ['open', 'all'] })
   @ApiOkResponse({ type: AlertHistoryDto })
-  history(
+  async history(
     @CurrentPrincipal() p: Principal,
     @Param('companyId', id404) companyId: string,
     @Query(new ZodPipe(alertHistoryQuerySchema)) q: AlertHistoryQuery,
   ) {
+    await this.alertsSvc.refreshIfDue(companyId, p);
     return this.alertsSvc.history(companyId, p, q);
   }
 

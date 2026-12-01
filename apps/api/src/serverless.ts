@@ -1,0 +1,41 @@
+import type { INestApplication } from '@nestjs/common';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createApp } from './bootstrap';
+import { loadApiEnv } from './config/env';
+
+/**
+ * Vercel function entry (API_RUNTIME=serverless). The Nest app is created once per function
+ * instance and reused while the instance is warm; each request is passed to its Express handler.
+ * Background timers are off in this runtime: see InlineOutboxInterceptor, ExportQueue (inline),
+ * AlertsService.refreshIfDue and the daily cron.
+ */
+let ready: Promise<INestApplication> | undefined;
+
+async function boot(): Promise<INestApplication> {
+  const env = loadApiEnv({
+    ...process.env,
+    API_RUNTIME: 'serverless',
+    OUTBOX_DISPATCHER: 'off',
+    ALERT_SWEEP: 'off',
+    EXPORT_WORKER: 'off',
+  });
+  const app = await createApp(env);
+  await app.init();
+  return app;
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  ready ??= boot().catch((e: unknown) => {
+    ready = undefined; // a failed start is retried by the next request
+    throw e;
+  });
+  const app = await ready;
+  app.getHttpAdapter().getInstance()(req, res);
+}
+
+/** Closes the cached app (tests; Vercel freezes instances instead). */
+export async function shutdown(): Promise<void> {
+  const app = await ready?.catch(() => undefined);
+  ready = undefined;
+  await app?.close();
+}

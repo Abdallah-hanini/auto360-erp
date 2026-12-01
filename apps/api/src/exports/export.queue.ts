@@ -25,10 +25,15 @@ export class ExportQueue implements OnModuleInit, OnApplicationShutdown {
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
+  /** Serverless: no queue — the export is built inside the request that asks for it. */
+  get inline(): boolean {
+    return this.env.API_RUNTIME === 'serverless';
+  }
+
   onModuleInit(): void {
-    if (this.env.EXPORT_WORKER === 'off') return;
+    if (this.env.EXPORT_WORKER === 'off' || this.inline) return;
     // BullMQ needs maxRetriesPerRequest=null; connecting lazily keeps start-up independent of Redis.
-    this.connection = new IORedis(this.env.REDIS_QUEUE_URL, {
+    this.connection = new IORedis(this.env.REDIS_QUEUE_URL ?? '', {
       maxRetriesPerRequest: null,
       connectionName: 'erp-api-exports',
     });
@@ -47,6 +52,11 @@ export class ExportQueue implements OnModuleInit, OnApplicationShutdown {
 
   /** Enqueues an export. If Redis is down the job stays "queued" in PostgreSQL and the sweep retries. */
   async enqueue(exportId: string): Promise<void> {
+    if (this.inline) {
+      // The database claim makes this safe to repeat; a failure is recorded on the job.
+      await this.exports.process(exportId);
+      return;
+    }
     if (!this.queue) return;
     try {
       await this.queue.add(

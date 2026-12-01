@@ -53,8 +53,8 @@ export function aggregate(checks: DependencyCheckDto[], now: Date = new Date()):
 export class HealthService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(CACHE_REDIS) private readonly cache: Redis,
-    @Inject(QUEUE_REDIS) private readonly queue: Redis,
+    @Inject(CACHE_REDIS) private readonly cache: Redis | null,
+    @Inject(QUEUE_REDIS) private readonly queue: Redis | null,
   ) {}
 
   live(): LivenessDto {
@@ -62,10 +62,13 @@ export class HealthService {
   }
 
   async ready(): Promise<HealthReportDto> {
+    // Redis is checked only where it is used (the long-running server, not serverless).
+    const cache = this.cache;
+    const queue = this.queue;
     const checks = await Promise.all([
       runCheck('database', () => this.prisma.$queryRaw`SELECT 1`),
-      runCheck('cache', () => this.cache.ping()),
-      runCheck('queue', () => this.queue.ping()),
+      ...(cache ? [runCheck('cache', () => cache.ping())] : []),
+      ...(queue ? [runCheck('queue', () => queue.ping())] : []),
     ]);
     const report = aggregate(checks);
     if (checks[0]?.status === 'up') {

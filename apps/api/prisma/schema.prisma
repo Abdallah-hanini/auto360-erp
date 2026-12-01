@@ -2,7 +2,9 @@
 // locking). Triggers, check and exclusion constraints live in hand-written migration SQL; see
 // docs/ERD_PHASE1.md.
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // native: this machine and the Docker image; rhel-openssl-3.0.x: Vercel functions.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -59,6 +61,7 @@ model Company {
   salesTargets    SalesTarget[]
   alertSettings   AlertSettings?
   alertEvents     AlertEvent[]
+  alertCheck      AlertCheck?
 
   @@map("company")
   @@schema("org")
@@ -1456,5 +1459,17 @@ model AlertEvent {
 
   @@index([companyId, openedAt(sort: Desc)])
   @@map("alert_event")
+  @@schema("reporting")
+}
+
+/// When a company's alerts were last checked on demand (serverless runtime, R3b1): the check runs
+/// at most every 15 minutes; the conditional upsert makes two simultaneous requests run it once.
+model AlertCheck {
+  companyId String   @id @map("company_id") @db.Uuid
+  checkedAt DateTime @map("checked_at") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@map("alert_check")
   @@schema("reporting")
 }

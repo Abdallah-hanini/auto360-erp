@@ -28,7 +28,7 @@
 - **Staff:** adding staff, password reset (ends their sessions) and deactivation work unchanged from the users pages.
 - **Migration** `20261206090000_builtin_sign_in`: two new tables (`iam.credential`, `iam.auth_session`) with checks. Nothing existing is changed.
 - **New settings:** API `AUTH_MODE`, `AUTH_SECRET` (32+ random characters), `AUTH_SETUP_TOKEN`; web `AUTH_MODE`.
-- **Tests:** integration 288/288 (6 new). Browser suite with `E2E_AUTH=builtin`: 54/55 on the first full run; the one failure was the test's own check (it expected the sign-in page on another site), corrected and re-run.
+- **Tests:** integration 288/288 (6 new). Browser suite with `E2E_AUTH=builtin`: 54/55 on the first full run; the one failure was the test's own check (it expected the sign-in page on another site), corrected. Re-run: **55/55 in built-in mode and 55/55 in Keycloak mode** (oidc unchanged).
 
 ## 2026-11-30: Reporting and dashboards R3b1: alert settings, history and notifications
 

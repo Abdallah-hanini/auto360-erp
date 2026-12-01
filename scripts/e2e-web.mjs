@@ -29,6 +29,23 @@ const env = { ...fileEnv, ...process.env };
 const KC = process.env.KEYCLOAK_URL ?? 'http://localhost:8080';
 const ISSUER = `${KC}/realms/erp`;
 const WEB = 'http://localhost:3000';
+// Dates relative to today in the company's time zone (Asia/Qatar, the new-company default), so the
+// suite passes in any month: postings dated today go to the current period (CUR), and the next
+// month (NEXT) is the one the suite closes. Document numbers carry the year of today.
+const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qatar' }).format(d);
+const TODAY = ymd(new Date());
+const YEAR = TODAY.slice(0, 4);
+const CUR = TODAY.slice(0, 7);
+const monthEnd = (m) => {
+  const [y, mo] = m.split('-').map(Number);
+  return `${m}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, '0')}`;
+};
+const NEXT = (() => {
+  const [y, mo] = CUR.split('-').map(Number);
+  return new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
+})();
+const CUR_FROM = `${CUR}-01`;
+const CUR_TO = monthEnd(CUR);
 const API_PORT = 4000;
 const children = [];
 const results = [];
@@ -293,8 +310,8 @@ async function main() {
     await check('Create fiscal periods', async () => {
       await page.goto(`${base()}/periods`);
       for (const [name, s, e] of [
-        ['2026-11', '2026-11-01', '2026-11-30'],
-        ['2026-12', '2026-12-01', '2026-12-31'],
+        [CUR, CUR_FROM, CUR_TO],
+        [NEXT, `${NEXT}-01`, monthEnd(NEXT)],
       ]) {
         await page.getByLabel('Name').fill(name);
         await page.getByLabel('Start date').fill(s);
@@ -341,7 +358,7 @@ async function main() {
         page.getByRole('button', { name: 'Post journal' }).click(),
       ]);
       journalId = page.url().split('/journals/')[1];
-      await page.getByRole('heading', { name: /JV-2026-000001/ }).waitFor();
+      await page.getByRole('heading', { name: new RegExp(`JV-${YEAR}-000001`) }).waitFor();
       const totals = await page.locator('tfoot').innerText();
       assert(/100\.10/.test(totals), totals);
       await shot('journal-detail-en');
@@ -351,7 +368,7 @@ async function main() {
       await page.getByLabel('Reason').fill('Entered against the wrong account');
       // Server-action redirects navigate client-side; wait for the new journal instead of a page load.
       await page.getByRole('button', { name: 'Reverse journal' }).click();
-      await page.getByRole('heading', { name: /JV-2026-000002/ }).waitFor();
+      await page.getByRole('heading', { name: new RegExp(`JV-${YEAR}-000002`) }).waitFor();
       await page.getByText('Reversal of', { exact: true }).waitFor();
       await page.goto(`${base()}/journals/${journalId}`);
       await page.getByText('Reversed by').waitFor();
@@ -363,14 +380,14 @@ async function main() {
 
     await check('Journal list shows both entries', async () => {
       await page.goto(`${base()}/journals`);
-      await page.getByRole('link', { name: 'JV-2026-000001' }).waitFor();
-      await page.getByRole('link', { name: 'JV-2026-000002' }).waitFor();
+      await page.getByRole('link', { name: `JV-${YEAR}-000001` }).waitFor();
+      await page.getByRole('link', { name: `JV-${YEAR}-000002` }).waitFor();
     });
 
     await check('Close a period; posting into it is then refused with a clear message', async () => {
-      // December is closed (not the current month), so invoices dated today can still post.
+      // Next month is closed (not the current one), so invoices dated today can still post.
       await page.goto(`${base()}/periods`);
-      const item = page.locator('li', { has: page.getByRole('heading', { name: '2026-12' }) });
+      const item = page.locator('li', { has: page.getByRole('heading', { name: NEXT }) });
       await item.getByText('Close period').first().click();
       await item.getByLabel('Reason').fill('Month end');
       await Promise.all([
@@ -378,10 +395,10 @@ async function main() {
         item.getByRole('button', { name: 'Close period' }).click(),
       ]);
       await page
-        .locator('li', { has: page.getByRole('heading', { name: '2026-12' }) })
+        .locator('li', { has: page.getByRole('heading', { name: NEXT }) })
         .getByText('Closed', { exact: true })
         .waitFor();
-      await fillJournal('5.00', '5.00', '2026-12-20');
+      await fillJournal('5.00', '5.00', `${NEXT}-20`);
       await page.getByRole('button', { name: 'Post journal' }).click();
       // Scoped to forms: Next.js adds an empty route announcer with role=alert to every page.
       const alert = page.locator('form [role=alert]');
@@ -415,7 +432,7 @@ async function main() {
     });
 
     await check('Executive dashboard shows ledger-based KPIs and exceptions', async () => {
-      await page.goto(`${base()}?from=2026-11&to=2026-11`);
+      await page.goto(`${base()}?from=${CUR}&to=${CUR}`);
       await page.getByRole('heading', { name: 'Executive overview' }).waitFor();
       const kpis = await page.getByRole('region', { name: 'Executive overview' }).innerText();
       // November holds a capital injection (cash vs equity) and its reversal: no P&L effect.
@@ -425,11 +442,11 @@ async function main() {
       assert(/No account is marked as cash or bank/.test(exceptions), exceptions);
       assert(/Journal reversed in this period/.test(exceptions), exceptions);
       await page.getByText('Show data as a table').click();
-      await page.getByRole('rowheader', { name: '2026-11' }).waitFor();
+      await page.getByRole('rowheader', { name: CUR }).waitFor();
       await shot('dashboard-en');
     });
 
-    const nov = 'from=2026-11-01&to=2026-11-30';
+    const nov = `from=${CUR_FROM}&to=${CUR_TO}`;
     await check('Trial balance: chart order, header roll-up, balanced totals, period result', async () => {
       await page.goto(`${base()}/trial-balance?${nov}`);
       await page.getByRole('heading', { name: 'Trial balance' }).waitFor();
@@ -465,7 +482,7 @@ async function main() {
 
     await check('Drill down: trial balance → general ledger → journal', async () => {
       await Promise.all([
-        page.waitForURL(/\/ledger\?account=[0-9a-f-]{36}&from=2026-11-01&to=2026-11-30$/),
+        page.waitForURL(new RegExp(`/ledger\\?account=[0-9a-f-]{36}&from=${CUR_FROM}&to=${CUR_TO}$`)),
         page.getByRole('link', { name: 'Open the general ledger for 1100 Cash' }).click(),
       ]);
       await page.getByRole('heading', { name: '1100 — Cash' }).waitFor();
@@ -476,15 +493,21 @@ async function main() {
       assert(/^\/ar\/c\/[0-9a-f-]{36}\/ledger\?account=/.test(ar), `language switch: ${ar}`);
       const lines = await page.locator('tbody tr').allInnerTexts();
       assert(/Opening balance[\s\S]*0\.00/.test(lines[0]), lines[0]);
-      assert(/JV-2026-000001[\s\S]*100\.10[\s\S]*100\.10\s*Dr/.test(lines[1]), lines[1]);
-      assert(/JV-2026-000002[\s\S]*100\.10[\s\S]*0\.00$/.test(lines[2].trim()), lines[2]);
+      assert(
+        new RegExp(`JV-${YEAR}-000001[\\s\\S]*100\\.10[\\s\\S]*100\\.10\\s*Dr`).test(lines[1]),
+        lines[1],
+      );
+      assert(
+        new RegExp(`JV-${YEAR}-000002[\\s\\S]*100\\.10[\\s\\S]*0\\.00$`).test(lines[2].trim()),
+        lines[2],
+      );
       assert(/Closing balance\s*0\.00/.test(await page.locator('tfoot').innerText()), 'closing');
       await shot('general-ledger-en');
       await Promise.all([
         page.waitForURL(/\/journals\/[0-9a-f-]{36}$/),
-        page.getByRole('link', { name: 'JV-2026-000001' }).click(),
+        page.getByRole('link', { name: `JV-${YEAR}-000001` }).click(),
       ]);
-      await page.getByRole('heading', { name: /JV-2026-000001/ }).waitFor();
+      await page.getByRole('heading', { name: new RegExp(`JV-${YEAR}-000001`) }).waitFor();
     });
 
     await check(
@@ -495,8 +518,8 @@ async function main() {
         const options = await page.locator('#f-account option').allInnerTexts();
         assert(!options.some((o) => /^1 — /.test(o)), `header offered: ${options}`);
         await page.locator('#f-account').selectOption({ label: '3100 — Owner capital' });
-        await page.getByLabel('From').fill('2026-11-01');
-        await page.getByLabel('To').fill('2026-11-30');
+        await page.getByLabel('From').fill(CUR_FROM);
+        await page.getByLabel('To').fill(CUR_TO);
         await Promise.all([page.waitForURL(/account=/), page.getByRole('button', { name: 'Apply' }).click()]);
         await page.getByRole('heading', { name: '3100 — Owner capital' }).waitFor();
         assert(/100\.10\s*Cr/.test(await page.locator('tbody').innerText()), 'credit balance not shown');
@@ -525,9 +548,9 @@ async function main() {
           'account does not open its ledger',
         );
         await shot('search-en');
-        await page.locator('#search-q').fill('JV-2026-000002');
+        await page.locator('#search-q').fill(`JV-${YEAR}-000002`);
         await Promise.all([
-          page.waitForURL(/q=JV-2026-000002/),
+          page.waitForURL(new RegExp(`q=JV-${YEAR}-000002`)),
           page.getByRole('button', { name: 'Search', exact: true }).click(),
         ]);
         const journals = page.locator('#results-journal-title').locator('xpath=../..');
@@ -536,7 +559,7 @@ async function main() {
           page.waitForURL(/\/journals\/[0-9a-f-]{36}$/),
           journals.getByRole('link').first().click(),
         ]);
-        await page.getByRole('heading', { name: /JV-2026-000002/ }).waitFor();
+        await page.getByRole('heading', { name: new RegExp(`JV-${YEAR}-000002`) }).waitFor();
       },
     );
 
@@ -576,7 +599,7 @@ async function main() {
           row.getByRole('link', { name: /^Download/ }).click(),
         ]);
         assert(
-          /^trial-balance_.+_2026-11-01_2026-11-30\.xlsx$/.test(download.suggestedFilename()),
+          new RegExp(`^trial-balance_.+_${CUR_FROM}_${CUR_TO}\\.xlsx$`).test(download.suggestedFilename()),
           download.suggestedFilename(),
         );
         const file = await download.path();
@@ -599,8 +622,8 @@ async function main() {
     await check('Export centre: Arabic CSV of journal lines; the download is audited', async () => {
       await page.goto(`${base()}/exports`);
       await page.locator('#e-kind').selectOption('journal_lines');
-      await page.locator('#e-from').fill('2026-11-01');
-      await page.locator('#e-to').fill('2026-11-30');
+      await page.locator('#e-from').fill(CUR_FROM);
+      await page.locator('#e-to').fill(CUR_TO);
       await page.locator('#e-format').selectOption('csv');
       await page.locator('#e-lang').selectOption('ar');
       await Promise.all([
@@ -617,7 +640,7 @@ async function main() {
       assert(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, 'no UTF-8 BOM');
       const text = buf.subarray(3).toString('utf8');
       assert(text.startsWith('التاريخ,القيد,السطر'), text.slice(0, 60));
-      assert(/JV-2026-000001,1,/.test(text) && /الإجماليات,,200\.20,200\.20/.test(text), text);
+      assert(new RegExp(`JV-${YEAR}-000001,1,`).test(text) && /الإجماليات,,200\.20,200\.20/.test(text), text);
       await page.goto(`${base()}/audit`);
       await page.getByText('export.download', { exact: true }).first().waitFor();
     });
@@ -706,7 +729,7 @@ async function main() {
           page.getByRole('button', { name: 'Open job card' }).click(),
         ]);
         jobUrl = page.url();
-        await page.getByRole('heading', { name: 'JC-2026-000001' }).waitFor();
+        await page.getByRole('heading', { name: `JC-${YEAR}-000001` }).waitFor();
         await page.locator('main').getByText('Draft', { exact: true }).first().waitFor();
         assert((await page.locator('tfoot').innerText()).includes('2.00'), 'estimated total');
         const step = async (name) => {
@@ -787,7 +810,7 @@ async function main() {
         );
         await page.goto(`${base()}/jobs`);
         const banner = page.getByRole('status', { name: 'Working now' });
-        await banner.getByText('JC-2026-000001').waitFor();
+        await banner.getByText(`JC-${YEAR}-000001`).waitFor();
         await shot('labour-banner-en');
         await page.waitForTimeout(1500); // some real work time, so the entry is never rounded to nothing
         await banner.getByRole('button', { name: 'Clock off' }).click();
@@ -861,7 +884,7 @@ async function main() {
         await sheet.getByRole('heading', { name: 'Vehicle check-in sheet' }).waitFor();
         const text = await sheet.innerText();
         for (const s of [
-          'JC-2026-000001',
+          `JC-${YEAR}-000001`,
           '123 456',
           'Khalid Al-Marri',
           'Brakes squeal when cold',
@@ -937,10 +960,14 @@ async function main() {
       const col = page
         .getByRole('listitem')
         .filter({ has: page.getByRole('heading', { name: 'Quality check' }) });
-      await col.locator('a[data-job="JC-2026-000001"]').waitFor();
+      await col.locator(`a[data-job="JC-${YEAR}-000001"]`).waitFor();
       await shot('job-board-en');
       await page.goto(`${base()}/search?q=123456`);
-      await page.locator('#results-job-title').locator('xpath=../..').getByText('JC-2026-000001').waitFor();
+      await page
+        .locator('#results-job-title')
+        .locator('xpath=../..')
+        .getByText(`JC-${YEAR}-000001`)
+        .waitFor();
       await page.locator('#results-vehicle-title').locator('xpath=../..').getByText('123 456').waitFor();
     });
 
@@ -1003,10 +1030,10 @@ async function main() {
           page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
           page.getByRole('button', { name: 'Open job card' }).click(),
         ]);
-        await page.getByRole('heading', { name: 'JC-2026-000002' }).waitFor();
+        await page.getByRole('heading', { name: `JC-${YEAR}-000002` }).waitFor();
         await page.goto(apptUrl);
         await page.locator('main').getByText('Checked in', { exact: true }).waitFor();
-        await page.getByRole('link', { name: 'JC-2026-000002' }).waitFor();
+        await page.getByRole('link', { name: `JC-${YEAR}-000002` }).waitFor();
       },
     );
 
@@ -1106,14 +1133,14 @@ async function main() {
         await card.locator('[data-quote-total]').getByText('403.75 QAR').waitFor(); // (450 − 75 + 50) − 5 %
         await card.getByRole('button', { name: 'Issue quote' }).click();
         await card.getByText('Waiting for the customer', { exact: true }).waitFor();
-        await card.getByText('Q-2026-000001').waitFor();
+        await card.getByText(`Q-${YEAR}-000001`).waitFor();
         await shot('quote-issued-en');
         await Promise.all([
           page.waitForURL(/\/quotes\/[0-9a-f-]{36}\/print$/),
           card.getByRole('link', { name: 'Print quote' }).click(),
         ]);
         const sheet = page.locator('article[data-sheet=quote]');
-        await sheet.getByText('Q-2026-000001', { exact: true }).waitFor();
+        await sheet.getByText(`Q-${YEAR}-000001`, { exact: true }).waitFor();
         await sheet.locator('[data-letterhead]').getByText('1234567').waitFor();
         assert((await sheet.locator('[data-print-totals]').innerText()).includes('403.75'), 'printed total');
         if (shots) {
@@ -1148,21 +1175,21 @@ async function main() {
           await add.getByRole('button', { name: 'Add bay' }).click();
           await page.locator(`li[data-bay="${code.toUpperCase()}"]`).waitFor();
         }
-        const waiting = page.locator('li[data-waiting="JC-2026-000002"]');
-        await page.locator('li[data-waiting="JC-2026-000001"]').waitFor();
+        const waiting = page.locator(`li[data-waiting="JC-${YEAR}-000002"]`);
+        await page.locator(`li[data-waiting="JC-${YEAR}-000001"]`).waitFor();
         await waiting.getByRole('combobox').selectOption({ label: 'B1 · Bay 1' });
         await waiting.getByRole('button', { name: 'Put on bay' }).click();
         const b1 = page.locator('li[data-bay="B1"]');
-        await b1.getByText('JC-2026-000002').waitFor();
+        await b1.getByText(`JC-${YEAR}-000002`).waitFor();
         await b1.getByText('Occupied', { exact: true }).waitFor();
         await shot('bays-en');
         const edit = page.getByRole('form', { name: 'Edit bay B1' });
         await edit.getByLabel('Status').selectOption('false');
         await edit.getByRole('button', { name: 'Save' }).click();
-        await edit.getByText(/has JC-2026-000002 on it; move the car first/).waitFor();
+        await edit.getByText(new RegExp(`has JC-${YEAR}-000002 on it; move the car first`)).waitFor();
         await Promise.all([
           page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
-          b1.getByRole('link', { name: 'JC-2026-000002' }).click(),
+          b1.getByRole('link', { name: `JC-${YEAR}-000002` }).click(),
         ]);
         await page.getByText('B1 — Bay 1').first().waitFor();
         const panel = page.getByRole('form', { name: 'Bay' });
@@ -1424,13 +1451,13 @@ async function main() {
         // Invoice the approved quote; the car may not leave while money is owed.
         await page.goto(jobUrl);
         const bill = page.locator('section[aria-labelledby=billing-title]');
-        await bill.getByRole('button', { name: 'Invoice quote Q-2026-000001 (403.75 QAR)' }).click();
-        const inv = bill.locator('section[data-invoice="INV-2026-000001"]');
+        await bill.getByRole('button', { name: `Invoice quote Q-${YEAR}-000001 (403.75 QAR)` }).click();
+        const inv = bill.locator(`section[data-invoice="INV-${YEAR}-000001"]`);
         await inv.locator('[data-balance]').getByText('403.75 QAR').waitFor();
         const del = page.getByRole('heading', { name: 'Deliver to customer', level: 2 }).locator('xpath=..');
         await del.getByRole('button', { name: 'Deliver to customer' }).click();
-        await del.getByText(/INV-2026-000001 still has 403.75 QAR to pay/).waitFor();
-        const pay = () => page.getByRole('form', { name: 'Record payment INV-2026-000001' });
+        await del.getByText(new RegExp(`INV-${YEAR}-000001 still has 403.75 QAR to pay`)).waitFor();
+        const pay = () => page.getByRole('form', { name: `Record payment INV-${YEAR}-000001` });
         await pay().getByLabel('Method').selectOption('card');
         await pay()
           .getByLabel(/^Amount/)
@@ -1452,7 +1479,7 @@ async function main() {
           inv.getByRole('link', { name: 'Print invoice' }).click(),
         ]);
         const sheet = page.locator('article[data-sheet=invoice]');
-        await sheet.getByText('INV-2026-000001', { exact: true }).waitFor();
+        await sheet.getByText(`INV-${YEAR}-000001`, { exact: true }).waitFor();
         assert((await sheet.locator('[data-print-balance]').innerText()).includes('0.00'), 'printed balance');
         if (shots) {
           await page.emulateMedia({ media: 'print' });
@@ -1572,7 +1599,7 @@ async function main() {
         await page.goto(`${base()}/jobs?view=list`);
         await Promise.all([
           page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
-          page.getByRole('link', { name: 'JC-2026-000002' }).click(),
+          page.getByRole('link', { name: `JC-${YEAR}-000002` }).click(),
         ]);
         const reserve = page.getByRole('form', { name: 'Reserve part' });
         await reserve
@@ -1684,7 +1711,7 @@ async function main() {
         await page.goto(`${base()}/jobs?view=list`);
         await Promise.all([
           page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
-          page.getByRole('link', { name: 'JC-2026-000002' }).click(),
+          page.getByRole('link', { name: `JC-${YEAR}-000002` }).click(),
         ]);
         const job2 = page.url();
         assert(
@@ -1714,7 +1741,7 @@ async function main() {
         await page.goto(`${base()}/special-orders`);
         await page
           .locator('tr[data-special-order="OIL-5W30"][data-status=ordered]')
-          .getByText('JC-2026-000002')
+          .getByText(`JC-${YEAR}-000002`)
           .waitFor();
 
         await page.goto(`${base()}/parts?q=oil`);

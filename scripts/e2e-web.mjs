@@ -2022,6 +2022,163 @@ async function main() {
       ]);
     });
 
+    // E2E_ALL_SCREENS=<dir> (opt-in): a full-page screenshot of every screen in English and Arabic,
+    // using the records this run created. Record pages are found from links on the list pages.
+    if (process.env.E2E_ALL_SCREENS) {
+      await check('All screens: full-page screenshots in English and Arabic', async () => {
+        const dir = process.env.E2E_ALL_SCREENS;
+        const { mkdir, writeFile } = await import('node:fs/promises');
+        await mkdir(dir, { recursive: true });
+        const co = `/c/${companyId}`;
+        const ROUTES = [
+          '',
+          'reports',
+          'alerts',
+          'jobs',
+          'jobs/new',
+          'jobs/[jobId]',
+          'jobs/[jobId]/print',
+          'jobs/[jobId]/quotes/[quoteId]/print',
+          'jobs/[jobId]/invoices/[invoiceId]/print',
+          'appointments',
+          'appointments/new',
+          'appointments/settings',
+          'appointments/[appointmentId]',
+          'bays',
+          'labour-time',
+          'vehicles',
+          'vehicles/[vehicleId]',
+          'customers',
+          'customers/[customerId]',
+          'parts',
+          'parts/[partId]',
+          'stock',
+          'special-orders',
+          'transfers',
+          'transfers/[transferId]',
+          'suppliers',
+          'suppliers/[supplierId]',
+          'supplier-bills',
+          'supplier-bills/[billId]',
+          'journals',
+          'journals/new',
+          'journals/[journalId]',
+          'accounts',
+          'ledger',
+          'trial-balance',
+          'periods',
+          'reports/profit-and-loss',
+          'reports/balance-sheet',
+          'reports/cash-flow',
+          'reports/tax',
+          'reports/receivables',
+          'reports/payables',
+          'reports/sales',
+          'reports/customers',
+          'reports/operations',
+          'reports/stock-movement',
+          'reports/low-stock',
+          'reports/targets',
+          'exports',
+          'notifications',
+          'search?q=oil',
+          'branches',
+          'settings/company',
+          'settings/tax',
+          'settings/posting',
+          'settings/pricing',
+          'users',
+          'users/[userId]',
+          'roles',
+          'roles/[roleId]',
+          'permissions',
+          'audit',
+        ];
+        const links = new Set();
+        const collect = async () => {
+          for (const h of await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href') ?? '')))
+            links.add(h.replace(WEB, '').split('#')[0].split('?')[0]);
+        };
+        const resolve = (r) => {
+          if (!r.includes('[')) return r;
+          const re = new RegExp(`^/en${co}/${r.replace(/\[[^\]]+\]/g, '[0-9a-f-]{36}')}$`);
+          const hit = [...links].find((h) => re.test(h));
+          return hit ? hit.slice(`/en${co}/`.length) : null;
+        };
+        const visit = async (lang, route) => {
+          await page.goto(`${WEB}/${lang}${co}${route ? `/${route}` : ''}`);
+          await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        };
+        // Find records: list pages first, then the record pages they lead to (job → quote/invoice).
+        for (let pass = 0; pass < 3; pass++)
+          for (const r of ROUTES.map(resolve).filter((x) => x !== null)) {
+            await visit('en', r);
+            await collect();
+          }
+        await page.goto(`${WEB}/en${co}/appointments?view=list`).catch(() => {});
+        await collect();
+        const slug = (r) => (r || 'dashboard').replace(/\[([^\]]+)\]/g, '$1').replace(/[/?=]/g, '_');
+        const missing = [];
+        let n = 0;
+        await page.setViewportSize({ width: 1440, height: 900 });
+        for (const lang of ['en', 'ar']) {
+          // Home (company list) and the new-company form are outside the company.
+          for (const [name, path] of [
+            ['home', ''],
+            ['companies_new', '/companies/new'],
+          ]) {
+            await page.goto(`${WEB}/${lang}${path}`);
+            await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+            await page.screenshot({
+              path: join(dir, `${lang}-${name}.jpg`),
+              fullPage: true,
+              type: 'jpeg',
+              quality: 82,
+            });
+            n++;
+          }
+          for (const r of ROUTES) {
+            const real = resolve(r);
+            if (real === null) {
+              if (lang === 'en') missing.push(r);
+              continue;
+            }
+            await visit(lang, real);
+            await page.screenshot({
+              path: join(dir, `${lang}-${slug(r)}.jpg`),
+              fullPage: true,
+              type: 'jpeg',
+              quality: 82,
+            });
+            n++;
+          }
+        }
+        // The sign-in page, in a browser that is not signed in.
+        for (const lang of ['en', 'ar']) {
+          const anon = await browser.newContext({
+            locale: lang === 'ar' ? 'ar' : 'en-GB',
+            viewport: { width: 1440, height: 900 },
+          });
+          const p = await anon.newPage();
+          await p.goto(`${WEB}/${lang}${co}`);
+          await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+          await p.screenshot({
+            path: join(dir, `${lang}-sign_in.jpg`),
+            fullPage: true,
+            type: 'jpeg',
+            quality: 82,
+          });
+          n++;
+          await anon.close();
+        }
+        await writeFile(join(dir, 'MISSING.txt'), missing.length ? `${missing.join('\n')}\n` : 'none\n');
+        console.log(
+          `      ${n} screenshots in ${dir}; record pages without a record in this run: ${missing.join(', ') || 'none'}`,
+        );
+        await page.setViewportSize({ width: 1280, height: 900 });
+      });
+    }
+
     await check('Sign out ends the ERP and the Keycloak session', async () => {
       await page.goto(`${WEB}/en/c/${companyId}`);
       await page.getByRole('button', { name: /^Profile and settings/ }).click();

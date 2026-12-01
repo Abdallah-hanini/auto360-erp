@@ -12,6 +12,22 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-01: Fix: the dated-rate rule uses the company's date (T-68 follow-up)
+
+- **Problem:** the database rule that keeps dated rates as history (`platform.guard_dated_rate()`, on `accounting.tax_rate` and `workshop.labour_rate`) decided "today" with `CURRENT_DATE`, the database's UTC date. The API decides it in the company's time zone. Between 21:00 and 24:00 UTC a rate effective today in Qatar (UTC+3) still looked like a future rate to the database, so the database let it be deleted. The API's own check still refused (409). This was the `settings.int` "rates in effect never change" failure noted under T-76.
+- **Migration** `20261204090000_dated_rate_company_today`: replaces the function only. Today is now `(now() AT TIME ZONE company.timezone)::date` for the rate's company; both tables carry `company_id`, and the company's time zone is required. If the company cannot be found, the rate is treated as in effect (fails closed). Error codes and messages are unchanged (`dated_rate_immutable`, `dated_rate_in_effect`). The applied migration is not edited.
+- **Test fix:** `additions.int` "managers hear of proposals; the proposer hears the decision" now reads the advisor's first proposal notification in creation order (`orderBy: createdAt`). Before, the result depended on the order the database returned.
+
+### Evidence (2026-12-01, Linux, local PostgreSQL 16 and Redis)
+
+- Migration drift check (`pnpm db:migrate:check`): no difference.
+- Fresh database at the real clock (16:02 UTC): full integration suite 275 of 275 passed across 24 suites.
+- Late-evening clock: PostgreSQL and the tests run under `libfaketime` at 22:30 UTC (UTC date 2026-12-01, Qatar date 2026-12-02):
+  - without the new migration: `settings.int` fails as reported (the `DELETE` of today's tax rate resolves instead of throwing `dated_rate_in_effect`);
+  - fresh database with the new migration: settings, labour and additions suites 19 of 19 passed;
+  - the old database upgraded with the new migration: `settings.int` 5 of 5 passed;
+  - directly in SQL (rolled back): deleting a labour rate effective on Qatar's today is refused with `dated_rate_in_effect`, a rate from tomorrow can be removed, and an update is refused with `dated_rate_immutable`.
+
 ## 2026-11-30: Reporting and dashboards R3b1: alert settings, history and notifications
 
 - **Alerts page** (`/alerts`, new sidebar item):

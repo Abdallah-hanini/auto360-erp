@@ -345,6 +345,7 @@ describe('records and notifications', () => {
     expect(await kinds(ids.sam!)).toEqual([]);
     const n = await prisma.notification.findFirstOrThrow({
       where: { userId: ids.advisor, kind: 'job_addition_proposed' },
+      orderBy: { createdAt: 'asc' },
     });
     expect(n).toMatchObject({
       link: `jobs/${ids.job}`,

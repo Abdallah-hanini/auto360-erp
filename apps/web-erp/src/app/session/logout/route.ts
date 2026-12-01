@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { signInConfig } from '@/lib/config';
+import { builtinLogout } from '@/lib/builtin-auth';
 import { oidc, oidcConfiguration } from '@/lib/oidc';
 import { clearSessionCookies, readSession } from '@/lib/session';
 
@@ -19,10 +20,17 @@ export async function POST(req: NextRequest) {
   const switching = form?.get('switch') === '1';
   const locale = form?.get('locale') === 'ar' ? 'ar' : 'en';
   const after = switching
-    ? `${c.publicUrl}/session/login?prompt=login&returnTo=${encodeURIComponent(`/${locale}`)}`
+    ? c.mode === 'builtin'
+      ? `${c.publicUrl}/${locale}/sign-in?returnTo=${encodeURIComponent(`/${locale}`)}`
+      : `${c.publicUrl}/session/login?prompt=login&returnTo=${encodeURIComponent(`/${locale}`)}`
     : `${c.publicUrl}/`;
   const session = await readSession();
   clearSessionCookies(await cookies());
+  if (c.mode === 'builtin') {
+    // End the sign-in at the API too, so its refresh token is useless if it was copied.
+    if (session) await builtinLogout(c, session);
+    return NextResponse.redirect(after, 303);
+  }
   if (!session?.idToken) return NextResponse.redirect(after, 303);
   // Also end the Keycloak session so the next visitor on a shared device must sign in again.
   const url = oidc.buildEndSessionUrl(oidcConfiguration(c), {

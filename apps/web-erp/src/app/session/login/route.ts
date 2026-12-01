@@ -13,6 +13,11 @@ export async function GET(req: NextRequest) {
   const returnTo = safeReturnTo(req.nextUrl.searchParams.get('returnTo'), '/');
   const locale = resolveLocale(returnTo.split('/')[1]);
   if (!c) return new NextResponse('Sign-in is not configured on this server.', { status: 503 });
+  if (c.mode === 'builtin')
+    return NextResponse.redirect(
+      `${c.publicUrl}/${locale}/sign-in?returnTo=${encodeURIComponent(returnTo)}`,
+      303,
+    );
 
   const codeVerifier = oidc.randomPKCECodeVerifier();
   const state = oidc.randomState();

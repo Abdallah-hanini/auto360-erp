@@ -11,6 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { builtinLogin } from '../deploy/scripts/builtin-login.mjs';
 import { keycloakLogin } from '../deploy/scripts/keycloak-login.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,6 +29,10 @@ const fileEnv = Object.fromEntries(
 const env = { ...fileEnv, ...process.env };
 const KC = process.env.KEYCLOAK_URL ?? 'http://localhost:8080';
 const ISSUER = `${KC}/realms/erp`;
+// E2E_AUTH=builtin: the API's own sign-in (cloud deployment) instead of Keycloak.
+const BUILTIN = process.env.E2E_AUTH === 'builtin';
+const signIn = BUILTIN ? builtinLogin : keycloakLogin;
+const atSignIn = (u) => (BUILTIN ? u.startsWith(`${WEB}/`) && u.includes('/sign-in') : u.startsWith(KC));
 const WEB = 'http://localhost:3000';
 // Dates relative to today in the company's time zone (Asia/Qatar, the new-company default), so the
 // suite passes in any month: postings dated today go to the current period (CUR), and the next
@@ -118,37 +123,8 @@ function kc(...args) {
   return `${r.stdout}${r.stderr}`;
 }
 
-async function main() {
-  const sessionSecret = randomBytes(32).toString('base64url');
-  start('api', 'apps/api', ['dist/main.js'], {
-    API_PORT: String(API_PORT),
-    LOG_LEVEL: process.env.E2E_API_LOG_LEVEL ?? 'warn',
-    NODE_ENV: 'development',
-    API_CORS_ORIGINS: WEB,
-    OIDC_ISSUER: ISSUER,
-    OIDC_AUDIENCE: 'erp-api',
-    OIDC_JWKS_URL: `${ISSUER}/protocol/openid-connect/certs`,
-    // Staff onboarding uses the least-privilege erp-api-admin service client (pnpm auth:up).
-    KEYCLOAK_ADMIN_BASE_URL: KC,
-    KEYCLOAK_REALM: 'erp',
-    KEYCLOAK_ADMIN_CLIENT_SECRET: process.env.ERP_API_ADMIN_CLIENT_SECRET ?? 'erp_api_admin_local_dev_only',
-  });
-  const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
-  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
-    API_INTERNAL_URL: `http://localhost:${API_PORT}`,
-    WEB_PUBLIC_URL: WEB,
-    OIDC_ISSUER: ISSUER,
-    OIDC_CLIENT_ID: 'erp-web',
-    OIDC_CLIENT_SECRET: process.env.ERP_WEB_CLIENT_SECRET ?? 'erp_web_local_dev_only',
-    WEB_SESSION_SECRET: sessionSecret,
-    NODE_ENV: 'production',
-  });
-  await waitFor(`http://localhost:${API_PORT}/api/v1/health/live`);
-  await waitFor(`${WEB}/healthz`);
-  await waitFor(`${ISSUER}/.well-known/openid-configuration`);
-
-  // Provision a platform administrator exactly as an operator would.
-  const username = `e2e-${Date.now()}`;
+/** Keycloak account (realm script) + ERP platform administrator (bootstrap CLI). */
+function keycloakOwner(username) {
   const out = kc(
     'bash',
     '/erp-scripts/bootstrap-admin.sh',
@@ -176,6 +152,74 @@ async function main() {
     { cwd: join(root, 'apps/api'), env, encoding: 'utf8' },
   );
   assert(cli.status === 0, cli.stderr);
+  return { tempPassword };
+}
+
+/** Built-in sign-in: the one-time setup endpoint creates the first owner. */
+async function builtinOwner(username, token) {
+  const r = await fetch(`http://localhost:${API_PORT}/api/v1/auth/setup`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      token,
+      username,
+      email: `${username}@shop.invalid`,
+      firstName: 'E2E',
+      lastName: 'Owner',
+    }),
+  });
+  const body = await r.json();
+  assert(r.status === 201, `setup: HTTP ${r.status} ${JSON.stringify(body)}`);
+  return { tempPassword: body.temporaryPassword };
+}
+
+async function main() {
+  const sessionSecret = randomBytes(32).toString('base64url');
+  const setupToken = randomBytes(24).toString('base64url');
+  const apiAuth = BUILTIN
+    ? {
+        AUTH_MODE: 'builtin',
+        AUTH_SECRET: randomBytes(32).toString('base64url'),
+        AUTH_SETUP_TOKEN: setupToken,
+      }
+    : {
+        OIDC_ISSUER: ISSUER,
+        OIDC_AUDIENCE: 'erp-api',
+        OIDC_JWKS_URL: `${ISSUER}/protocol/openid-connect/certs`,
+        // Staff onboarding uses the least-privilege erp-api-admin service client (pnpm auth:up).
+        KEYCLOAK_ADMIN_BASE_URL: KC,
+        KEYCLOAK_REALM: 'erp',
+        KEYCLOAK_ADMIN_CLIENT_SECRET:
+          process.env.ERP_API_ADMIN_CLIENT_SECRET ?? 'erp_api_admin_local_dev_only',
+      };
+  start('api', 'apps/api', ['dist/main.js'], {
+    API_PORT: String(API_PORT),
+    LOG_LEVEL: process.env.E2E_API_LOG_LEVEL ?? 'warn',
+    NODE_ENV: 'development',
+    API_CORS_ORIGINS: WEB,
+    ...apiAuth,
+  });
+  const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
+  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
+    API_INTERNAL_URL: `http://localhost:${API_PORT}`,
+    WEB_PUBLIC_URL: WEB,
+    ...(BUILTIN
+      ? { AUTH_MODE: 'builtin' }
+      : {
+          OIDC_ISSUER: ISSUER,
+          OIDC_CLIENT_ID: 'erp-web',
+          OIDC_CLIENT_SECRET: process.env.ERP_WEB_CLIENT_SECRET ?? 'erp_web_local_dev_only',
+        }),
+    WEB_SESSION_SECRET: sessionSecret,
+    NODE_ENV: 'production',
+  });
+  await waitFor(`http://localhost:${API_PORT}/api/v1/health/live`);
+  await waitFor(`${WEB}/healthz`);
+  if (!BUILTIN) await waitFor(`${ISSUER}/.well-known/openid-configuration`);
+
+  // Provision a platform administrator exactly as an operator would.
+  const username = `e2e-${Date.now()}`;
+  const { tempPassword } = BUILTIN ? await builtinOwner(username, setupToken) : keycloakOwner(username);
 
   const { chromium } = createRequire(join(root, 'package.json'))('playwright');
   const browser = await chromium.launch();
@@ -219,8 +263,17 @@ async function main() {
   const code = `E2E${randomBytes(3).toString('hex').toUpperCase()}`;
 
   try {
-    await check('Protected pages redirect to Keycloak sign-in', async () => {
+    await check('Protected pages redirect to sign-in', async () => {
       await page.goto(`${WEB}/en/c/00000000-0000-4000-8000-000000000000/journals`);
+      if (BUILTIN) {
+        const u = new URL(page.url());
+        assert(u.pathname === '/en/sign-in', page.url());
+        assert(
+          u.searchParams.get('returnTo') === '/en/c/00000000-0000-4000-8000-000000000000/journals',
+          page.url(),
+        );
+        return;
+      }
       assert(page.url().startsWith(`${ISSUER}/protocol/openid-connect/auth`), page.url());
       const u = new URL(page.url());
       assert(u.searchParams.get('code_challenge_method') === 'S256', 'PKCE missing');
@@ -236,10 +289,10 @@ async function main() {
     await check('Sign in from the home page (password change + authenticator enrolment)', async () => {
       await page.goto(`${WEB}/en`);
       await Promise.all([
-        page.waitForURL((u) => u.toString().startsWith(KC)),
+        page.waitForURL((u) => atSignIn(u.toString())),
         page.getByRole('link', { name: 'Sign in' }).first().click(),
       ]);
-      const { completed, newPassword, totpSecret } = await keycloakLogin(page, {
+      const { completed, newPassword, totpSecret } = await signIn(page, {
         username,
         password: tempPassword,
         done: (u) => u.startsWith(`${WEB}/en`),
@@ -1346,7 +1399,7 @@ async function main() {
     staffPage.on('pageerror', (e) => pageErrors.push(`${staffPage.url()} → ${e.message}`));
     await check('The new staff member signs in and sees only what the role allows', async () => {
       await staffPage.goto(`${base()}/journals`);
-      ({ newPassword: staffPassword } = await keycloakLogin(staffPage, {
+      ({ newPassword: staffPassword } = await signIn(staffPage, {
         username: staffUser,
         password: staffPassword,
         done: (u) => u.startsWith(`${WEB}/en/c/${companyId}/journals`),
@@ -2032,14 +2085,22 @@ async function main() {
         const fresh = await browser.newContext();
         const p2 = await fresh.newPage();
         await p2.goto(`${base()}/journals`);
-        await p2.fill('#username', staffUser);
-        // The correct (changed) password: Keycloak refuses because the account is disabled.
-        await p2.fill('#password', staffPassword);
-        await p2.click('#kc-login');
-        await p2
-          .getByText(/disabled/i)
-          .first()
-          .waitFor();
+        if (BUILTIN) {
+          // The correct (changed) password: refused because the account is disabled.
+          await p2.getByLabel('Username').fill(staffUser);
+          await p2.getByLabel('Password', { exact: true }).fill(staffPassword);
+          await p2.getByRole('button', { name: 'Sign in' }).click();
+          await p2.getByText(/Invalid username or password/).waitFor();
+        } else {
+          await p2.fill('#username', staffUser);
+          // The correct (changed) password: Keycloak refuses because the account is disabled.
+          await p2.fill('#password', staffPassword);
+          await p2.click('#kc-login');
+          await p2
+            .getByText(/disabled/i)
+            .first()
+            .waitFor();
+        }
         assert(!p2.url().startsWith(WEB), 'disabled account was signed in');
         await fresh.close();
         await page.goto(`${base()}/audit`);
@@ -2239,16 +2300,19 @@ async function main() {
       await page.goto(`${WEB}/en/c/${companyId}`);
       await page.getByRole('button', { name: /^Profile and settings/ }).click();
       await Promise.all([
-        page.waitForURL((u) => u.toString().startsWith(KC)),
+        page.waitForURL((u) => atSignIn(u.toString())),
         page.getByRole('button', { name: 'Switch user' }).click(),
       ]);
       // A fresh sign-in form (not a silent sign-in back to the same person).
-      await page.waitForSelector('#username', { timeout: 15000 });
-      assert(new URL(page.url()).searchParams.get('prompt') === 'login', page.url());
+      if (BUILTIN) await page.waitForSelector('form[data-signin-step="password"]', { timeout: 15000 });
+      else {
+        await page.waitForSelector('#username', { timeout: 15000 });
+        assert(new URL(page.url()).searchParams.get('prompt') === 'login', page.url());
+      }
       const cookies = await context.cookies(WEB);
       assert(!cookies.some((c) => c.name.startsWith('erp_session.')), 'session cookie still present');
       // The next person signs in normally (here the owner again, with password and code).
-      await keycloakLogin(page, {
+      await signIn(page, {
         username,
         password: ownerPassword,
         totpSecret: ownerTotp,
@@ -2257,7 +2321,7 @@ async function main() {
       await page.getByRole('button', { name: 'Profile and settings: E2E Owner' }).waitFor();
     });
 
-    await check('Sign out ends the ERP and the Keycloak session', async () => {
+    await check('Sign out ends the ERP and the sign-in session', async () => {
       await page.goto(`${WEB}/en/c/${companyId}`);
       await page.getByRole('button', { name: /^Profile and settings/ }).click();
       await Promise.all([
@@ -2268,8 +2332,10 @@ async function main() {
       const cookies = await context.cookies(WEB);
       assert(!cookies.some((c) => c.name.startsWith('erp_session.')), 'session cookie still present');
       await page.goto(`${WEB}/en/c/${companyId}/journals`);
-      // A fresh Keycloak login form (not a silent SSO redirect back) proves the IdP session ended.
-      await page.waitForSelector('#username', { timeout: 15000 });
+      // A fresh login form (not a silent SSO redirect back) proves the sign-in session ended.
+      await page.waitForSelector(BUILTIN ? 'form[data-signin-step="password"]' : '#username', {
+        timeout: 15000,
+      });
     });
 
     await check('Sign-out cannot be triggered cross-site (Origin check)', async () => {
@@ -2286,8 +2352,14 @@ async function main() {
         redirect: 'manual',
       });
       assert(r.status === 303, `HTTP ${r.status}`);
-      // The return path is stored sealed; the only redirect goes to Keycloak.
-      assert(r.headers.get('location').startsWith(`${ISSUER}/`), r.headers.get('location'));
+      const location = r.headers.get('location');
+      if (BUILTIN) {
+        // The unsafe target is replaced by the home page before it reaches the sign-in page.
+        assert(location === `${WEB}/en/sign-in?returnTo=%2F`, location);
+      } else {
+        // The return path is stored sealed; the only redirect goes to Keycloak.
+        assert(location.startsWith(`${ISSUER}/`), location);
+      }
     });
 
     await check('No uncaught page errors', async () => {

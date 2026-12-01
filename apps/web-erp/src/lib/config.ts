@@ -10,6 +10,9 @@ export function webConfig(): WebEnv {
 }
 
 export interface SignInConfig {
+  /** oidc: Keycloak; builtin: the API's own sign-in (issuer and client fields are empty). */
+  mode: 'oidc' | 'builtin';
+  apiUrl: string;
   publicUrl: string;
   issuer: string;
   internalBaseUrl: string;
@@ -21,8 +24,23 @@ export interface SignInConfig {
 /** null when sign-in is not configured (development without Keycloak). */
 export function signInConfig(): SignInConfig | null {
   const c = webConfig();
+  if (c.AUTH_MODE === 'builtin') {
+    if (!c.WEB_PUBLIC_URL || !c.WEB_SESSION_SECRET) return null;
+    return {
+      mode: 'builtin',
+      apiUrl: c.API_INTERNAL_URL.replace(/\/$/, ''),
+      publicUrl: c.WEB_PUBLIC_URL,
+      issuer: '',
+      internalBaseUrl: '',
+      clientId: '',
+      clientSecret: '',
+      sessionSecret: c.WEB_SESSION_SECRET,
+    };
+  }
   if (!c.WEB_PUBLIC_URL || !c.OIDC_ISSUER || !c.OIDC_CLIENT_SECRET || !c.WEB_SESSION_SECRET) return null;
   return {
+    mode: 'oidc',
+    apiUrl: c.API_INTERNAL_URL.replace(/\/$/, ''),
     publicUrl: c.WEB_PUBLIC_URL,
     issuer: c.OIDC_ISSUER,
     internalBaseUrl: (c.OIDC_INTERNAL_BASE_URL ?? c.OIDC_ISSUER).replace(/\/$/, ''),

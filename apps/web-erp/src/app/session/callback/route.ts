@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const c = signInConfig();
   if (!c) return new NextResponse('Sign-in is not configured on this server.', { status: 503 });
+  if (c.mode === 'builtin') return new NextResponse('Not found', { status: 404 });
   const jar = await cookies();
   const login = await takeLoginState(jar, c);
   const fail = (reason: string) => NextResponse.redirect(`${c.publicUrl}/?signin=${reason}`, 303);

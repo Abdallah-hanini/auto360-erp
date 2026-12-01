@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { signInConfig, type SignInConfig } from './config';
+import { builtinRefresh } from './builtin-auth';
 import { oidc, oidcConfiguration } from './oidc';
 import {
   chunk,
@@ -92,6 +93,7 @@ export function sessionFromTokens(
 
 /** Exchanges the refresh token; returns null when the session can no longer be renewed. */
 export async function refreshSession(c: SignInConfig, s: SessionData): Promise<SessionData | null> {
+  if (c.mode === 'builtin') return builtinRefresh(c, s);
   try {
     const tokens = await oidc.refreshTokenGrant(oidcConfiguration(c), s.refreshToken);
     return sessionFromTokens(tokens, s);

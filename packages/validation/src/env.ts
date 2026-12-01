@@ -163,21 +163,26 @@ export const webEnvSchema = z
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     /** Key material for the encrypted session cookie: at least 32 characters of random data. */
     WEB_SESSION_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+    /** oidc: Keycloak (shop PC). builtin: the API's own sign-in (cloud), pages under /<locale>/sign-in. */
+    AUTH_MODE: z.enum(['oidc', 'builtin']).default('oidc'),
   })
   .superRefine((env, ctx) => {
-    const required = ['WEB_PUBLIC_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_SECRET', 'WEB_SESSION_SECRET'] as const;
+    const required =
+      env.AUTH_MODE === 'builtin'
+        ? (['WEB_PUBLIC_URL', 'WEB_SESSION_SECRET'] as const)
+        : (['WEB_PUBLIC_URL', 'OIDC_ISSUER', 'OIDC_CLIENT_SECRET', 'WEB_SESSION_SECRET'] as const);
     const set = required.filter((k) => env[k]).length;
     if (set !== 0 && set !== required.length) {
       ctx.addIssue({
         code: 'custom',
-        path: ['OIDC_ISSUER'],
+        path: [required[1]],
         message: `${required.join(', ')} must be set together`,
       });
     }
     if (env.NODE_ENV === 'production' && set !== required.length) {
       ctx.addIssue({
         code: 'custom',
-        path: ['OIDC_ISSUER'],
+        path: [required[1]],
         message: 'web sign-in settings are required in production',
       });
     }

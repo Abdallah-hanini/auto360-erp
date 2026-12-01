@@ -9,6 +9,8 @@ export interface RateLimitOptions {
   /** Paths never limited (health checks for the proxy and monitoring). */
   exempt: (path: string) => boolean;
   now?: () => number;
+  /** Called once per window when a caller first goes over the limit (for the logs). */
+  onLimited?: (info: { key: string; path: string; limit: number }) => void;
 }
 
 /**
@@ -42,6 +44,7 @@ export function rateLimit(opts: RateLimitOptions) {
     res.setHeader('RateLimit-Limit', String(limit));
     res.setHeader('RateLimit-Remaining', String(Math.max(0, limit - w.count)));
     if (w.count <= limit) return next();
+    if (w.count === limit + 1) opts.onLimited?.({ key: key.slice(0, 10), path: req.path, limit });
     const retry = Math.max(1, Math.ceil((w.start + 60_000 - t) / 1000));
     res.setHeader('Retry-After', String(retry));
     res

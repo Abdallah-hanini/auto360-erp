@@ -32,6 +32,10 @@ export async function createApp(
         perToken: env.RATE_LIMIT_PER_MINUTE,
         perAddress: env.RATE_LIMIT_ANON_PER_MINUTE || Number.MAX_SAFE_INTEGER,
         exempt: (path) => path.startsWith('/api/v1/health/'),
+        onLimited: (i) =>
+          app
+            .get(Logger)
+            .warn(`rate limit: caller ${i.key}… over ${i.limit}/min (at ${i.path})`, 'RateLimit'),
       }),
     );
   app.enableCors({

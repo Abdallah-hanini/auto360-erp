@@ -12,6 +12,11 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-03: Vercel preview builds no longer migrate
+
+- `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.
+- Open (owner): `auto360-api` has not deployed: the build finds no `postgresql://` address in `DATABASE_URL` or `DIRECT_URL`. Preview and Production share those entries; Preview needs its own database.
+
 ## 2026-12-02: Demo mode (Quick Demo Access on the sign-in page)
 
 - Passwordless, **view-only** sign-in as existing users listed in `DEMO_USER_EMAILS`; off unless `ENABLE_DEMO_MODE=true` on both API and web. Details, variables and API: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).

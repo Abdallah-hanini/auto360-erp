@@ -3,7 +3,21 @@
 # non-pooled connection). Takes the postgres URL out of DIRECT_URL, or else out of the pooled
 # Neon DATABASE_URL with "-pooler" and pooler-only parameters removed. Tolerates a value pasted
 # in quotes or as Neon's "psql '…'" command. Never prints either URL.
+# Only production builds migrate: a preview build of an unmerged branch must not change the
+# database. Without VERCEL_ENV the build fails rather than silently leaving migrations out.
 set -eu
+case "${VERCEL_ENV:-}" in
+  production) ;;
+  preview | development)
+    echo "Skipping database migrations: only production builds migrate (VERCEL_ENV=$VERCEL_ENV)"
+    exit 0
+    ;;
+  *)
+    echo "VERCEL_ENV is not production, preview or development; cannot tell whether to migrate." >&2
+    echo "On Vercel, turn on 'Automatically expose System Environment Variables'." >&2
+    exit 1
+    ;;
+esac
 pick() { printf '%s' "$1" | grep -oE "postgres(ql)?://[^[:space:]'\"]+" | head -n 1 || true; }
 url=$(pick "${DIRECT_URL:-}")
 if [ -z "$url" ]; then

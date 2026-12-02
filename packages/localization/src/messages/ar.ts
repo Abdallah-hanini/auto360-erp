@@ -42,6 +42,9 @@ export const ar: Record<MessageKey, string> = {
   'auth.expired': 'انتهت صلاحية صفحة تسجيل الدخول. حاول مرة أخرى.',
   'auth.denied': 'تم إلغاء تسجيل الدخول.',
   'auth.notProvisioned': 'تم تسجيل دخولك، لكن لا يوجد حساب في النظام مرتبط به بعد. تواصل مع المسؤول.',
+  'setup.incompleteTitle': 'لم يكتمل الإعداد',
+  'setup.incompleteBody':
+    'يجري إعداد هذا النظام. بعض إعدادات الخادم غير مكتملة، ويجب على المسؤول إكمالها (راجع docs/DEPLOYMENT.md). يُرجى المحاولة لاحقًا.',
   'auth.prompt': 'سجّل الدخول بحساب المتجر للمتابعة.',
   'signin.title': 'تسجيل الدخول إلى AUTO360',
   'signin.username': 'اسم المستخدم',

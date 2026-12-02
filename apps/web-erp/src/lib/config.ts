@@ -1,7 +1,22 @@
 import 'server-only';
-import { parseEnv, webEnvSchema, type WebEnv } from '@erp/validation';
+import { EnvValidationError, parseEnv, webEnvSchema, type WebEnv } from '@erp/validation';
 
 let cached: WebEnv | undefined;
+
+/**
+ * True when the server settings are complete. When not, the problems (setting names and rules,
+ * never values) are logged and pages show a "set-up not finished" notice instead of crashing.
+ */
+export function configComplete(): boolean {
+  try {
+    webConfig();
+    return true;
+  } catch (err) {
+    if (!(err instanceof EnvValidationError)) throw err;
+    console.error(err.message);
+    return false;
+  }
+}
 
 /** Validated web server settings; throws at first use if they are inconsistent. */
 export function webConfig(): WebEnv {

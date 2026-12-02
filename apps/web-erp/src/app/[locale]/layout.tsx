@@ -2,6 +2,7 @@ import { getDirection, isLocale, SUPPORTED_LOCALES, translate } from '@erp/local
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { configComplete } from '@/lib/config';
 import { themePreference } from '@/lib/preferences';
 
 export function generateStaticParams() {
@@ -41,7 +42,18 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>{theme === 'system' ? <script dangerouslySetInnerHTML={{ __html: themeScript }} /> : null}</head>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        {configComplete() ? (
+          children
+        ) : (
+          <main className="flex min-h-dvh items-center justify-center px-4">
+            <div role="alert" className="max-w-md text-center">
+              <h1 className="mb-2 text-xl font-semibold">{translate(locale, 'setup.incompleteTitle')}</h1>
+              <p className="text-[var(--color-text-muted)]">{translate(locale, 'setup.incompleteBody')}</p>
+            </div>
+          </main>
+        )}
+      </body>
     </html>
   );
 }

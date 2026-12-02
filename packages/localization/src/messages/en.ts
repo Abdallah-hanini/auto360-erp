@@ -40,6 +40,9 @@ export const en = {
   'auth.denied': 'Sign-in was cancelled.',
   'auth.notProvisioned':
     'You are signed in, but no ERP account is linked to your sign-in yet. Ask the administrator.',
+  'setup.incompleteTitle': 'Set-up is not finished',
+  'setup.incompleteBody':
+    'This system is being set up. Some server settings are missing; the administrator must complete them (see docs/DEPLOYMENT.md). Please try again later.',
   'auth.prompt': 'Sign in with your shop account to continue.',
   'signin.title': 'Sign in to AUTO360',
   'signin.username': 'Username',

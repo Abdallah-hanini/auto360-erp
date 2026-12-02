@@ -245,12 +245,7 @@ export function CustomerAuthProvider({ children }: { children: React.ReactNode }
   }, [discovery, status]);
 
   useEffect(() => {
-    if (
-      status !== 'signedOut' ||
-      !request ||
-      !discovery ||
-      silentLoginAttempted.current
-    ) {
+    if (status !== 'signedOut' || !request || !discovery || silentLoginAttempted.current) {
       return;
     }
 

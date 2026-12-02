@@ -105,11 +105,18 @@ export const apiEnvSchema = z
         message: 'OIDC_ISSUER, OIDC_AUDIENCE and OIDC_JWKS_URL must be set together',
       });
     }
-    if (env.NODE_ENV === 'production' && set !== 3) {
+    if (env.NODE_ENV === 'production' && env.AUTH_MODE === 'oidc' && set !== 3) {
       ctx.addIssue({
         code: 'custom',
         path: ['OIDC_ISSUER'],
         message: 'OIDC settings are required in production',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.API_RUNTIME === 'serverless' && !env.CRON_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CRON_SECRET'],
+        message: 'CRON_SECRET is required for the serverless runtime in production (daily alert check)',
       });
     }
     if (env.NODE_ENV === 'production' && env.OIDC_JWKS_URL && !isSecureJwksUrl(env.OIDC_JWKS_URL)) {

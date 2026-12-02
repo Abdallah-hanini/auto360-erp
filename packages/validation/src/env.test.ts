@@ -153,3 +153,40 @@ describe('Keycloak admin settings', () => {
     expect(ok.KEYCLOAK_ADMIN_CLIENT_ID).toBe('erp-api-admin');
   });
 });
+
+describe('cloud (Vercel) settings', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { webEnvSchema } = require('./env') as typeof import('./env');
+  const api = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://erp:secret@db.example.test:5432/erp?sslmode=require',
+    API_RUNTIME: 'serverless',
+    AUTH_MODE: 'builtin',
+    AUTH_SECRET: 'a'.repeat(43),
+    CRON_SECRET: 'c'.repeat(32),
+  };
+
+  it('built-in sign-in in production needs no OIDC settings and no Redis', () => {
+    const env = parseEnv(apiEnvSchema, api);
+    expect(env.AUTH_MODE).toBe('builtin');
+    expect(env.REDIS_CACHE_URL).toBeUndefined();
+  });
+
+  it('requires AUTH_SECRET for built-in sign-in and CRON_SECRET for serverless production', () => {
+    expect(() => parseEnv(apiEnvSchema, { ...api, AUTH_SECRET: undefined })).toThrow(/AUTH_SECRET/);
+    expect(() => parseEnv(apiEnvSchema, { ...api, CRON_SECRET: undefined })).toThrow(/CRON_SECRET/);
+  });
+
+  it('web: built-in sign-in needs only the public URL and session secret', () => {
+    const env = parseEnv(webEnvSchema, {
+      NODE_ENV: 'production',
+      AUTH_MODE: 'builtin',
+      WEB_PUBLIC_URL: 'https://shop.example.test',
+      WEB_SESSION_SECRET: 'x'.repeat(43),
+    });
+    expect(env.AUTH_MODE).toBe('builtin');
+    expect(() => parseEnv(webEnvSchema, { NODE_ENV: 'production', AUTH_MODE: 'builtin' })).toThrow(
+      /required in production/,
+    );
+  });
+});

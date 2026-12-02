@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "description": "Manager native app (Expo). Separate package id, navigation and release pipeline from the customer app.",
   "scripts": {
-    "dev": "expo start",
+    "dev": "expo start --port 8083",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "build": "expo export --platform android --platform ios --output-dir dist",

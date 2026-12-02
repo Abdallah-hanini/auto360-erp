@@ -34,6 +34,16 @@ export const en = {
   'auth.signOut': 'Sign out',
   'auth.switchUser': 'Switch user',
   'auth.signedInAs': 'Signed in as',
+  'auth.customerPrompt': 'Sign in to your customer account.',
+  'auth.customerHint':
+    'Use your local Keycloak account. If you need one, ask the administrator to create it.',
+  'auth.signingIn': 'Signing in…',
+  'auth.signingOut': 'Signing out…',
+  'auth.cancelled': 'Sign-in was cancelled.',
+  'auth.logoutFailed':
+    'You are signed out here, but the identity provider did not confirm logout. Sign in again to continue.',
+  'auth.sessionExpired': 'Your session expired. Please sign in again.',
+  'auth.unavailable': 'The local sign-in service is unavailable. Check Keycloak and try again.',
   'auth.notConfigured': 'Sign-in is not configured on this server.',
   'auth.failed': 'Sign-in did not complete. Please try again.',
   'auth.expired': 'The sign-in page expired. Please try again.',

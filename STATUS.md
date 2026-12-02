@@ -5,12 +5,21 @@
 | Phase | Status |
 |---|---|
 | 0 Foundation | **Approved by the owner on 2026-11-25.** |
-| 1 Identity/org/accounting | **In progress.** API (P1-01 to P1-09) and web ERP screens with staff sign-in (P1-10, web part) are implemented and verified. Still to do: manager app sign-in and screens, maker-checker (P1-12, needs D-11) and opening balances (P1-13, needs D-14). Gate not yet claimed. |
+| 1 Identity/org/accounting | **In progress.** API (P1-01 to P1-09) and web ERP screens with staff sign-in (P1-10, web part) are implemented and verified. Customer app has a development-only Keycloak login foundation; customer registration/OTP is not enabled. Still to do: manager app sign-in and screens, maker-checker (P1-12, needs D-11) and opening balances (P1-13, needs D-14). Gate not yet claimed. |
 | AUTO360 UI/UX | **Increment 1 done:** audit, catalog (380 views), design system, app shell, executive dashboard (WEB-001). **Increment 2 done:** users, roles and permission matrix (WEB-224/225/226). **Increment 3 done:** trial balance and general ledger (WEB-122/100). **Increment 4 done:** global search (WEB-237). **Increment 5 done:** export centre (WEB-205). **Increment 6 done:** notification inbox with the outbox dispatcher (P1-11). |
 | Shop server (L-01 to L-05) | **Implemented and verified on Linux Docker.** Not yet installed on the real Windows PC. |
 | 3 Sales/POS/workshop | **In progress:** workshop job cards (check-in, inspection, photos, tasks, assignment, QC and rework, additional work, labour time, bays, appointments, printouts, delivery). D-05 decided (tax configured by the accountant); tax, labour-rate and letterhead settings, priced quotes, invoices, payments and paid handover done. Parts on jobs, quotes and invoices done (D-06). |
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
+
+## 2026-12-01: Customer app local sign-in and user switching
+
+- Added customer-app authorization-code OIDC sign-in with PKCE/S256 against the local Keycloak realm; launch now attempts silent SSO for any provisioned Keycloak user and falls back to explicit sign-in when no SSO session exists.
+- Native refresh and ID tokens are stored in SecureStore; browser-preview tokens are memory-only.
+- “Switch user” clears the local session and ends the Keycloak session before another user signs in.
+- `pnpm auth:up` ensures a development-only public client. No customer accounts are created automatically.
+- Production customer registration/OTP remains unconfigured (D-09); the owner’s postponement of the customer app is unchanged.
+- Evidence: customer app tests (7), localization tests (19), typecheck, lint, Android/iOS Expo export, and local OIDC client setup.
 
 ## 2026-12-01: Cloud phase 3: built-in sign-in (replaces Keycloak on Vercel)
 

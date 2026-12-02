@@ -29,6 +29,8 @@ export type {
   LabourReport,
   LivenessReport,
   Me,
+  DemoSession,
+  DemoUser,
   Notification,
   PostingSettings,
   Pricing,

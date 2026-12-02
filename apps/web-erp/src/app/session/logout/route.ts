@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
     : `${c.publicUrl}/`;
   const session = await readSession();
   clearSessionCookies(await cookies());
+  // A demo session exists only in our cookie: sign out and switch both return to the account chooser.
+  if (session?.demo) return NextResponse.redirect(`${c.publicUrl}/${locale}/sign-in`, 303);
   if (c.mode === 'builtin') {
     // End the sign-in at the API too, so its refresh token is useless if it was copied.
     if (session) await builtinLogout(c, session);

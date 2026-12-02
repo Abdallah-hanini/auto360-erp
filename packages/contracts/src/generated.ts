@@ -378,6 +378,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo mode: accounts that can be entered */
+        get: operations["listDemoUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo mode: a read-only session for a listed account */
+        post: operations["demoSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/accounts": {
         parameters: {
             query?: never;
@@ -2604,6 +2638,8 @@ export interface components {
         MeAssignmentDto: {
             assignmentId: string;
             roleCode: string;
+            roleName: string;
+            roleNameAr?: string | null;
             /** @description null = all branches */
             branchId?: string | null;
         };
@@ -2618,6 +2654,8 @@ export interface components {
         };
         MeDto: {
             user: components["schemas"]["UserDto"];
+            /** @description A read-only demo-mode session */
+            demo: boolean;
             companies: components["schemas"]["MeCompanyDto"][];
         };
         CreateUserDto: {
@@ -2786,6 +2824,41 @@ export interface components {
             username: string;
             /** @description Shown once; the owner must change it at first sign-in */
             temporaryPassword: string;
+        };
+        DemoRoleDto: {
+            name: string;
+            nameAr?: string | null;
+            companyName: string;
+            companyNameAr?: string | null;
+            /** @description null = all branches */
+            branchName?: string | null;
+            branchNameAr?: string | null;
+        };
+        DemoUserDto: {
+            id: string;
+            displayName: string;
+            isPlatformAdmin: boolean;
+            roles: components["schemas"]["DemoRoleDto"][];
+            /** @description Permission groups the roles give access to */
+            areas: string[];
+        };
+        DemoUsersDto: {
+            users: components["schemas"]["DemoUserDto"][];
+        };
+        DemoLoginBodyDto: {
+            /** Format: uuid */
+            userId: string;
+        };
+        DemoSessionDto: {
+            accessToken: string;
+            /** @description Seconds; demo sessions are not renewed */
+            expiresIn: number;
+            /** @description The user id */
+            subject: string;
+            /** @description Companies the user holds a role in */
+            companyIds: string[];
+            /** @enum {string} */
+            locale: "en" | "ar";
         };
         CreateAccountDto: {
             /** @example 1100 */
@@ -5998,6 +6071,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupResultDto"];
+                };
+            };
+        };
+    };
+    listDemoUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUsersDto"];
+                };
+            };
+        };
+    };
+    demoSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLoginBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSessionDto"];
                 };
             };
         };

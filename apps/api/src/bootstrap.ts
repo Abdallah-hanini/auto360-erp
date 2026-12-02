@@ -38,6 +38,17 @@ export async function createApp(
             .warn(`rate limit: caller ${i.key}… over ${i.limit}/min (at ${i.path})`, 'RateLimit'),
       }),
     );
+  if (env.ENABLE_DEMO_MODE)
+    // By address only: a made-up Authorization header must not buy a fresh allowance.
+    app.use(
+      '/api/v1/auth/demo/login',
+      rateLimit({
+        perToken: env.DEMO_LOGIN_PER_MINUTE,
+        perAddress: env.DEMO_LOGIN_PER_MINUTE,
+        byAddressOnly: true,
+        exempt: () => false,
+      }),
+    );
   app.enableCors({
     origin: env.API_CORS_ORIGINS,
     credentials: true,

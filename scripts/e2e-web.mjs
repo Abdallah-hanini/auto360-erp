@@ -33,7 +33,9 @@ const ISSUER = `${KC}/realms/erp`;
 const BUILTIN = process.env.E2E_AUTH === 'builtin';
 const signIn = BUILTIN ? builtinLogin : keycloakLogin;
 const atSignIn = (u) => (BUILTIN ? u.startsWith(`${WEB}/`) && u.includes('/sign-in') : u.startsWith(KC));
-const WEB = 'http://localhost:3000';
+// E2E_WEB_PORT: another port when 3000 is taken (Keycloak mode needs a registered redirect address).
+const WEB_PORT = process.env.E2E_WEB_PORT ?? '3000';
+const WEB = `http://localhost:${WEB_PORT}`;
 // Dates relative to today in the company's time zone (Asia/Qatar, the new-company default), so the
 // suite passes in any month: postings dated today go to the current period (CUR), and the next
 // month (NEXT) is the one the suite closes. Document numbers carry the year of today.
@@ -200,7 +202,7 @@ async function main() {
     ...apiAuth,
   });
   const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
-  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
+  start('web', 'apps/web-erp', [nextBin, 'start', '--port', WEB_PORT], {
     API_INTERNAL_URL: `http://localhost:${API_PORT}`,
     WEB_PUBLIC_URL: WEB,
     ...(BUILTIN

@@ -49,7 +49,7 @@ export async function mutate(
     return null;
   } catch (err) {
     if (err instanceof ApiProblemError) {
-      if (err.status === 403) return { error: t('error.forbidden'), values };
+      if (err.status === 403) return { error: t(session.demo ? 'demo.readOnly' : 'error.forbidden'), values };
       return { error: err.problem?.detail ?? err.problem?.title ?? t('error.title'), values };
     }
     console.error('server action failed:', err instanceof Error ? err.message : err);

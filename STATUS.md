@@ -12,6 +12,16 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-02: Demo mode (Quick Demo Access on the sign-in page)
+
+- Passwordless, **view-only** sign-in as existing users listed in `DEMO_USER_EMAILS`; off unless `ENABLE_DEMO_MODE=true` on both API and web. Details, variables and API: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
+- Same guard, permission checks and session cookie as ordinary sign-in; short-lived demo tokens with their own secret. No migration.
+- `GET /me` adds `demo`, and role names on each assignment.
+- Evidence: demo integration tests (21), all API integration tests on a separate test database, existing browser suite 55/55 with Keycloak and 55/55 with built-in sign-in (demo off), demo browser check 17/17 (seven roles, mobile English and Arabic).
+- Not covered: a customer role (the ERP has no customer sign-in); departments (no such field).
+- Assumption: demo sessions are view-only with no opt-out, which also blocks new exports and marking notifications read.
+- Open: on Windows, `localhost` can exceed the 1.5 s health-check limit on first connection (two integration tests need `127.0.0.1`); one notification test in `additions.int.test.ts` picks a record without ordering and can fail by chance; the general rate limit counts any `Authorization` header as a signed-in caller, so public sign-in routes can avoid the per-address limit.
+
 ## 2026-12-01: Customer app local sign-in and user switching
 
 - Added customer-app authorization-code OIDC sign-in with PKCE/S256 against the local Keycloak realm; launch now attempts silent SSO for any provisioned Keycloak user and falls back to explicit sign-in when no SSO session exists.

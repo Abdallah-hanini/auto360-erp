@@ -16,6 +16,8 @@ export interface SessionData {
   /** Epoch seconds; the session ends here at the latest. */
   refreshTokenExpiresAt: number;
   idToken: string;
+  /** A read-only demo-mode session: never renewed, no identity-server session behind it. */
+  demo?: boolean;
 }
 
 export interface LoginState {

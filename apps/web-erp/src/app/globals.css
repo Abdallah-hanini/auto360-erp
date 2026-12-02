@@ -217,3 +217,28 @@ html[dir='rtl'] body {
   size: A4;
   margin: 12mm;
 }
+
+/* Demo-mode surfaces (account chooser and header strip): warm ivory, champagne and taupe, scoped so
+   the rest of the product keeps its palette. */
+.demo-warm {
+  --demo-bg: #fbf7f0;
+  --demo-card: #fffdf9;
+  --demo-selected: #f4ead8;
+  --demo-avatar: #eadcc2;
+  --demo-border: #e3d5bd;
+  --demo-text: #2f2820;
+  --demo-muted: #6a5d4c;
+  --demo-accent: #6f5736;
+  --demo-on-accent: #fffaf1;
+}
+:root[data-theme='dark'] .demo-warm {
+  --demo-bg: #1d1914;
+  --demo-card: #25201a;
+  --demo-selected: #332b20;
+  --demo-avatar: #463b2b;
+  --demo-border: #463c2e;
+  --demo-text: #f3ecdf;
+  --demo-muted: #bfb09a;
+  --demo-accent: #d9bd8c;
+  --demo-on-accent: #231c12;
+}

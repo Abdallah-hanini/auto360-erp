@@ -142,6 +142,7 @@ export function ProfileMenu({
             </button>
           </form>
           <form action="/session/logout" method="post">
+            <input type="hidden" name="locale" value={locale} />
             <button type="submit" className={`${item} w-full text-[var(--color-danger)]`}>
               <LogOut aria-hidden size={16} />
               {t('auth.signOut')}

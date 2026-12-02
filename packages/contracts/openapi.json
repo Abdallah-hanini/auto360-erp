@@ -1038,6 +1038,60 @@
         ]
       }
     },
+    "/api/v1/auth/demo/users": {
+      "get": {
+        "operationId": "listDemoUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoUsersDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Demo mode: accounts that can be entered",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/auth/demo/login": {
+      "post": {
+        "operationId": "demoSignIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoginBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Demo mode: a read-only session for a listed account",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/accounts": {
       "post": {
         "operationId": "createAccount",
@@ -9138,6 +9192,13 @@
           "roleCode": {
             "type": "string"
           },
+          "roleName": {
+            "type": "string"
+          },
+          "roleNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "branchId": {
             "type": "string",
             "nullable": true,
@@ -9146,7 +9207,8 @@
         },
         "required": [
           "assignmentId",
-          "roleCode"
+          "roleCode",
+          "roleName"
         ]
       },
       "MeCompanyDto": {
@@ -9193,6 +9255,10 @@
           "user": {
             "$ref": "#/components/schemas/UserDto"
           },
+          "demo": {
+            "type": "boolean",
+            "description": "A read-only demo-mode session"
+          },
           "companies": {
             "type": "array",
             "items": {
@@ -9202,6 +9268,7 @@
         },
         "required": [
           "user",
+          "demo",
           "companies"
         ]
       },
@@ -9756,6 +9823,135 @@
         "required": [
           "username",
           "temporaryPassword"
+        ]
+      },
+      "DemoRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "companyNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true,
+            "description": "null = all branches"
+          },
+          "branchNameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "companyName"
+        ]
+      },
+      "DemoUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isPlatformAdmin": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemoRoleDto"
+            }
+          },
+          "areas": {
+            "description": "Permission groups the roles give access to",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "isPlatformAdmin",
+          "roles",
+          "areas"
+        ]
+      },
+      "DemoUsersDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemoUserDto"
+            }
+          }
+        },
+        "required": [
+          "users"
+        ]
+      },
+      "DemoLoginBodyDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "DemoSessionDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds; demo sessions are not renewed"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The user id"
+          },
+          "companyIds": {
+            "description": "Companies the user holds a role in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "subject",
+          "companyIds",
+          "locale"
         ]
       },
       "CreateAccountDto": {

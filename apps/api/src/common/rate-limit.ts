@@ -8,6 +8,8 @@ export interface RateLimitOptions {
   perAddress: number;
   /** Paths never limited (health checks for the proxy and monitoring). */
   exempt: (path: string) => boolean;
+  /** Count every caller by address, whatever headers it sends (sign-in endpoints). */
+  byAddressOnly?: boolean;
   now?: () => number;
   /** Called once per window when a caller first goes over the limit (for the logs). */
   onLimited?: (info: { key: string; path: string; limit: number }) => void;
@@ -30,7 +32,7 @@ export function rateLimit(opts: RateLimitOptions) {
       for (const [k, w] of windows) if (t - w.start >= 60_000) windows.delete(k);
       lastSweep = t;
     }
-    const auth = req.headers.authorization;
+    const auth = opts.byAddressOnly ? undefined : req.headers.authorization;
     const key = auth
       ? `t:${createHash('sha256').update(auth).digest('base64url').slice(0, 22)}`
       : `a:${req.ip ?? 'unknown'}`;

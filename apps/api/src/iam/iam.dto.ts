@@ -21,6 +21,8 @@ export class UserDto {
 export class MeAssignmentDto {
   @ApiProperty() assignmentId!: string;
   @ApiProperty() roleCode!: string;
+  @ApiProperty() roleName!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) roleNameAr!: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, description: 'null = all branches' }) branchId!:
     | string
     | null;
@@ -38,6 +40,7 @@ export class MeCompanyDto {
 
 export class MeDto {
   @ApiProperty({ type: UserDto }) user!: UserDto;
+  @ApiProperty({ description: 'A read-only demo-mode session' }) demo!: boolean;
   @ApiProperty({ type: [MeCompanyDto] }) companies!: MeCompanyDto[];
 }
 

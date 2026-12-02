@@ -7,6 +7,7 @@ import { Breadcrumbs, LanguageSwitch, type Crumb } from './shell/HeaderLinks';
 import { QuickJump } from './shell/CommandPalette';
 import { HeaderSearch } from './shell/HeaderSearch';
 import { NotificationBell } from './shell/NotificationBell';
+import { DemoBar } from './shell/DemoBar';
 import { CompanySwitcher, ProfileMenu } from './shell/Menus';
 import { DesktopSidebar, MobileNav, type SidebarGroup } from './shell/Sidebar';
 
@@ -73,73 +74,76 @@ export async function AppShell({
         />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 px-4 backdrop-blur-md backdrop-saturate-150 sm:px-7 print:hidden">
-          {hasNav ? <MobileNav locale={locale} groups={groups} companyName={currentCompany?.name} /> : null}
-          {!hasNav ? (
-            <Link href={`/${locale}`} className="flex items-center gap-2 font-bold" dir="ltr">
-              <span className="rounded-md bg-[var(--color-primary)] px-2 py-1 text-xs tracking-wide text-[var(--color-on-primary)]">
-                AUTO360
-              </span>
-            </Link>
-          ) : null}
-          <Breadcrumbs locale={locale} trail={trail} sectionBase={sectionBase} groups={groups} />
-          <div className="min-w-0 flex-1 truncate font-semibold md:hidden">
-            <Link href={titleHref}>{title}</Link>
-          </div>
-          <div className="ms-auto flex items-center gap-1">
-            {searchHref ? (
-              <Suspense fallback={null}>
-                <HeaderSearch locale={locale} action={searchHref} />
+        <div className="sticky top-0 z-30 print:hidden">
+          <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 px-4 backdrop-blur-md backdrop-saturate-150 sm:px-7">
+            {hasNav ? <MobileNav locale={locale} groups={groups} companyName={currentCompany?.name} /> : null}
+            {!hasNav ? (
+              <Link href={`/${locale}`} className="flex items-center gap-2 font-bold" dir="ltr">
+                <span className="rounded-md bg-[var(--color-primary)] px-2 py-1 text-xs tracking-wide text-[var(--color-on-primary)]">
+                  AUTO360
+                </span>
+              </Link>
+            ) : null}
+            <Breadcrumbs locale={locale} trail={trail} sectionBase={sectionBase} groups={groups} />
+            <div className="min-w-0 flex-1 truncate font-semibold md:hidden">
+              <Link href={titleHref}>{title}</Link>
+            </div>
+            <div className="ms-auto flex items-center gap-1">
+              {searchHref ? (
+                <Suspense fallback={null}>
+                  <HeaderSearch locale={locale} action={searchHref} />
+                </Suspense>
+              ) : null}
+              {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
+              {user && companies.length > 1 ? (
+                <span className="hidden sm:block">
+                  <CompanySwitcher
+                    locale={locale}
+                    current={currentCompany}
+                    companies={companies}
+                    canCreate={canCreateCompany}
+                  />
+                </span>
+              ) : null}
+              <Suspense
+                fallback={
+                  <Link
+                    href={switchHref}
+                    hrefLang={other}
+                    lang={other}
+                    className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 text-sm font-semibold"
+                  >
+                    {t('common.switchLanguage')}
+                  </Link>
+                }
+              >
+                <LanguageSwitch locale={locale} />
               </Suspense>
-            ) : null}
-            {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
-            {user && companies.length > 1 ? (
-              <span className="hidden sm:block">
-                <CompanySwitcher
+              {notifications ? (
+                <NotificationBell
                   locale={locale}
-                  current={currentCompany}
-                  companies={companies}
-                  canCreate={canCreateCompany}
+                  inboxHref={notifications.inboxHref}
+                  countHref={notifications.countHref}
                 />
-              </span>
-            ) : null}
-            <Suspense
-              fallback={
-                <Link
-                  href={switchHref}
-                  hrefLang={other}
-                  lang={other}
-                  className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 text-sm font-semibold"
-                >
-                  {t('common.switchLanguage')}
-                </Link>
-              }
-            >
-              <LanguageSwitch locale={locale} />
-            </Suspense>
-            {notifications ? (
-              <NotificationBell
-                locale={locale}
-                inboxHref={notifications.inboxHref}
-                countHref={notifications.countHref}
-              />
-            ) : null}
-            {user ? (
-              <>
-                <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-[var(--color-border)] sm:block" />
-                <ProfileMenu
-                  locale={locale}
-                  name={user.name}
-                  email={user.email}
-                  theme={theme}
-                  newCompanyHref={
-                    canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
-                  }
-                />
-              </>
-            ) : null}
-          </div>
-        </header>
+              ) : null}
+              {user ? (
+                <>
+                  <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-[var(--color-border)] sm:block" />
+                  <ProfileMenu
+                    locale={locale}
+                    name={user.name}
+                    email={user.email}
+                    theme={theme}
+                    newCompanyHref={
+                      canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
+                    }
+                  />
+                </>
+              ) : null}
+            </div>
+          </header>
+          {user ? <DemoBar locale={locale} companyId={currentCompany?.id} /> : null}
+        </div>
         <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {/* On paper the header is hidden, so the company is named here instead. */}
           <p className="mb-2 hidden text-sm font-semibold print:block">{title}</p>

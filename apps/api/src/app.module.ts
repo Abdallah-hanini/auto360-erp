@@ -29,6 +29,7 @@ import { QuoteModule } from './quotes/quote.module';
 import { BillingModule } from './billing/billing.module';
 import { PlanningModule } from './planning/planning.module';
 import { CronModule } from './platform/cron.controller';
+import { DemoModule } from './demo/demo.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 
@@ -67,6 +68,7 @@ export class AppModule {
         OrgModule,
         IamModule,
         IdentityModule,
+        DemoModule,
         AccountingModule,
         PlatformModule,
         ReportingModule,

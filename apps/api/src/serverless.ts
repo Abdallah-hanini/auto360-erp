@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createApp } from './bootstrap';
+import { normalizeDatabaseUrl } from './config/database-url';
 import { loadApiEnv } from './config/env';
 
 /**
@@ -12,6 +13,7 @@ import { loadApiEnv } from './config/env';
 let ready: Promise<INestApplication> | undefined;
 
 async function boot(): Promise<INestApplication> {
+  normalizeDatabaseUrl();
   const env = loadApiEnv({
     ...process.env,
     API_RUNTIME: 'serverless',

@@ -29,6 +29,6 @@ The owner chose to move AUTO360 from the shop PC to the cloud: **Vercel only** f
 | 1 | Neon project `auto360-erp` (branch `production`, database `erp`), connectivity and extensions checked (btree_gist, pg_trgm, pgcrypto) | ✅ 2026-12-01 |
 | 2 | API as a Vercel function; inline notifications and exports; alerts on demand + daily cron; no Redis | ✅ 2026-12-01: serverless.int 5/5; full browser suite 55/55 with API_RUNTIME=serverless, no Redis, no timers |
 | 3 | Built-in sign-in (AUTH_MODE=builtin): hashed passwords, authenticator codes, lock-out, rotating sessions, staff onboarding, one-time first-owner setup; English/Arabic sign-in pages | ✅ 2026-12-01: sign-in.int 6/6 (288/288 overall); browser suite 55/55 built-in and 55/55 Keycloak |
-| 4 | Vercel project from GitHub, environment variables, `prisma migrate deploy` in the build (DIRECT_URL), deploy, smoke tests; DEPLOYMENT.md, PRODUCTION_CHECKLIST.md, .env.example, DATABASE_SETUP.md, ROLLBACK.md | ☐ |
+| 4 | Vercel projects `auto360-api` / `auto360-erp` from GitHub (Frankfurt, Node 22), non-secret settings, docs (DEPLOYMENT, DATABASE_SETUP, ROLLBACK, PRODUCTION_CHECKLIST, .env.example) | ◐ waiting for the owner to enter the secret settings (they cannot pass through this session), then redeploy, first owner, smoke test |
 
 No production data exists yet (the shop PC installation was never completed), so nothing has to be moved.

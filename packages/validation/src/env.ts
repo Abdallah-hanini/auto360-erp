@@ -119,13 +119,6 @@ export const apiEnvSchema = z
         message: 'OIDC settings are required in production',
       });
     }
-    if (env.NODE_ENV === 'production' && env.API_RUNTIME === 'serverless' && !env.CRON_SECRET) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['CRON_SECRET'],
-        message: 'CRON_SECRET is required for the serverless runtime in production (daily alert check)',
-      });
-    }
     if (env.NODE_ENV === 'production' && env.OIDC_JWKS_URL && !isSecureJwksUrl(env.OIDC_JWKS_URL)) {
       ctx.addIssue({
         code: 'custom',

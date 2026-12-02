@@ -172,9 +172,10 @@ describe('cloud (Vercel) settings', () => {
     expect(env.REDIS_CACHE_URL).toBeUndefined();
   });
 
-  it('requires AUTH_SECRET for built-in sign-in and CRON_SECRET for serverless production', () => {
+  it('requires AUTH_SECRET for built-in sign-in; CRON_SECRET is optional', () => {
     expect(() => parseEnv(apiEnvSchema, { ...api, AUTH_SECRET: undefined })).toThrow(/AUTH_SECRET/);
-    expect(() => parseEnv(apiEnvSchema, { ...api, CRON_SECRET: undefined })).toThrow(/CRON_SECRET/);
+    // Without CRON_SECRET the daily cron endpoint refuses every call; alerts are still checked on demand.
+    expect(parseEnv(apiEnvSchema, { ...api, CRON_SECRET: undefined }).CRON_SECRET).toBeUndefined();
   });
 
   it('web: built-in sign-in needs only the public URL and session secret', () => {

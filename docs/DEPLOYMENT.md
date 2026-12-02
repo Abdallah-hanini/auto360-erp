@@ -28,7 +28,7 @@ environment *Production*, tick *Sensitive*). They are never written to the repos
 | auto360-api | `DIRECT_URL` (optional) | Neon → Connect → *Connection pooling* off → that string, with `&channel_binding=require` removed. If unset (or not a `postgresql://` URL) the build derives it from `DATABASE_URL` (`scripts/migrate-deploy.sh`) |
 | auto360-api | `AUTH_SECRET` | a new random value (below) |
 | auto360-api | `AUTH_SETUP_TOKEN` | a new random value (below); removed again after the first owner is created |
-| auto360-api | `CRON_SECRET` | a new random value (below) |
+| auto360-api | `CRON_SECRET` (optional) | a new random value (below); without it the daily alert check does not run (alerts are still checked whenever someone opens the dashboard) |
 | auto360-erp | `WEB_SESSION_SECRET` | a new random value (below) |
 
 A random value in PowerShell (run once per secret; 64 characters):

@@ -25,7 +25,7 @@ environment *Production*, tick *Sensitive*). They are never written to the repos
 | Project | Name | Value |
 |---|---|---|
 | auto360-api | `DATABASE_URL` | Neon → Connect → *Pooled connection* string, with `&channel_binding=require` removed and `&pgbouncer=true&connection_limit=1` added at the end |
-| auto360-api | `DIRECT_URL` | Neon → Connect → turn *Connection pooling* off → that string, with `&channel_binding=require` removed |
+| auto360-api | `DIRECT_URL` (optional) | Neon → Connect → *Connection pooling* off → that string, with `&channel_binding=require` removed. If unset (or not a `postgresql://` URL) the build derives it from `DATABASE_URL` (`scripts/migrate-deploy.sh`) |
 | auto360-api | `AUTH_SECRET` | a new random value (below) |
 | auto360-api | `AUTH_SETUP_TOKEN` | a new random value (below); removed again after the first owner is created |
 | auto360-api | `CRON_SECRET` | a new random value (below) |
@@ -37,7 +37,7 @@ A random value in PowerShell (run once per secret; 64 characters):
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ([BitConverter]::ToString($b) -replace '-').ToLower()
 ```
 
-Changing `AUTH_SECRET` later signs everyone out and makes enrolled authenticator apps unusable
+Secrets must be random text without spaces or `< >`; the server refuses example text. Changing `AUTH_SECRET` later signs everyone out and makes enrolled authenticator apps unusable
 (everyone would have to be reset), so keep it safe. `WEB_SESSION_SECRET` may be changed at any
 time (everyone signs in again).
 

@@ -189,4 +189,10 @@ describe('cloud (Vercel) settings', () => {
       /required in production/,
     );
   });
+
+  it('refuses example text pasted as a secret', () => {
+    expect(() =>
+      parseEnv(apiEnvSchema, { ...api, AUTH_SECRET: '<any long random text, 40+ letters/digits>' }),
+    ).toThrow(/example text/);
+  });
 });

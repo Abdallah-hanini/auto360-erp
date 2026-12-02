@@ -14,6 +14,13 @@ const redisUrl = z
 
 const nodeEnv = z.enum(['development', 'test', 'production']).default('development');
 
+/** A real secret: no spaces or < > (catches example text pasted in place of a value). */
+const secret = (min: number) =>
+  z
+    .string()
+    .min(min, `must be at least ${min} characters`)
+    .refine((v) => !/[\s<>]/.test(v), 'looks like example text: use a random value without spaces or < >');
+
 export const apiEnvSchema = z
   .object({
     NODE_ENV: nodeEnv,
@@ -43,11 +50,11 @@ export const apiEnvSchema = z
      */
     AUTH_MODE: z.enum(['oidc', 'builtin']).default('oidc'),
     /** builtin: at least 32 random characters; token-signing and secret-encryption keys derive from it. */
-    AUTH_SECRET: z.string().min(32).optional(),
+    AUTH_SECRET: secret(32).optional(),
     /** builtin: one-time token for creating the first owner (POST /api/v1/auth/setup); remove after use. */
-    AUTH_SETUP_TOKEN: z.string().min(24).optional(),
+    AUTH_SETUP_TOKEN: secret(24).optional(),
     /** Shared secret Vercel Cron sends (Authorization: Bearer …) to /api/v1/cron/daily. */
-    CRON_SECRET: z.string().min(16).optional(),
+    CRON_SECRET: secret(16).optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     /**
      * OIDC resource-server settings. Any standards-compliant provider works (decision D-03 pending).
@@ -169,7 +176,7 @@ export const webEnvSchema = z
     OIDC_CLIENT_ID: z.string().min(1).default('erp-web'),
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     /** Key material for the encrypted session cookie: at least 32 characters of random data. */
-    WEB_SESSION_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
+    WEB_SESSION_SECRET: secret(32).optional(),
     /** oidc: Keycloak (shop PC). builtin: the API's own sign-in (cloud), pages under /<locale>/sign-in. */
     AUTH_MODE: z.enum(['oidc', 'builtin']).default('oidc'),
   })

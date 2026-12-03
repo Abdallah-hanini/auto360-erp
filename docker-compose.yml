@@ -3,6 +3,8 @@ name: automotive-erp
 services:
   postgres:
     image: postgres:16-alpine
+    # Parallel report queries use shared memory; Docker's 64 MB default runs out under load.
+    shm_size: 256mb
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-erp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erp_local_dev_only}

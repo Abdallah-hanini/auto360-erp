@@ -156,13 +156,19 @@ export class PlanningService {
           where: { companyId: scope.companyId, ...branchWhere, part: { active: true } },
           include: { part: true, branch: { select: { code: true } } },
         });
-        const pairs = levels.map((l) => ({ branchId: l.branchId, partId: l.partId }));
-        if (pairs.length === 0) return { levels, stock: [], reserved: [] };
+        if (levels.length === 0) return { levels, stock: [], reserved: [] };
+        // The branches and parts that have levels (extra pairs are never looked up below): one
+        // condition per (branch, part) pair does not scale to thousands of reorder points.
+        const where = {
+          companyId: scope.companyId,
+          branchId: { in: [...new Set(levels.map((l) => l.branchId))] },
+          partId: { in: [...new Set(levels.map((l) => l.partId))] },
+        };
         const [stock, reserved] = await Promise.all([
-          tx.stock.findMany({ where: { companyId: scope.companyId, OR: pairs } }),
+          tx.stock.findMany({ where }),
           tx.jobPart.groupBy({
             by: ['branchId', 'partId'],
-            where: { companyId: scope.companyId, status: 'reserved', OR: pairs },
+            where: { ...where, status: 'reserved' },
             _sum: { quantity: true },
           }),
         ]);
@@ -172,11 +178,13 @@ export class PlanningService {
     );
     const lines: LowStockDto['lines'] = [];
     let suggestedValue = new D(0);
+    const pair = (x: { branchId: string; partId: string }) => `${x.branchId}:${x.partId}`;
+    const stockOf = new Map(r.stock.map((x) => [pair(x), x]));
+    const reservedOf = new Map(r.reserved.map((x) => [pair(x), x._sum.quantity]));
     for (const l of r.levels) {
-      const s = r.stock.find((x) => x.branchId === l.branchId && x.partId === l.partId);
+      const s = stockOf.get(pair(l));
       const onHand = s?.onHand ?? new D(0);
-      const res =
-        r.reserved.find((x) => x.branchId === l.branchId && x.partId === l.partId)?._sum.quantity ?? new D(0);
+      const res = reservedOf.get(pair(l)) ?? new D(0);
       const pos = stockPosition(onHand, res, l.minQuantity, l.reorderQuantity);
       if (pos.status === 'ok') continue;
       const avg = s && s.onHand.greaterThan(0) ? s.value.dividedBy(s.onHand) : null;
@@ -308,8 +316,8 @@ export class PlanningService {
       throw unprocessable('Choose one of your branches: company targets cover branches outside your scope');
     const from = `${q.year}-01-01`;
     const to = `${q.year}-12-31`;
-    const [sales, all, today, manage] = await Promise.all([
-      this.analytics.sales(scope, { from, to, branchId: q.branchId }),
+    const [byMonth, all, today, manage] = await Promise.all([
+      this.analytics.salesByMonth(scope, { from, to, branchId: q.branchId }),
       this.prisma.salesTarget.findMany({
         where: {
           companyId: scope.companyId,
@@ -332,7 +340,7 @@ export class PlanningService {
     const months = Array.from({ length: 12 }, (_, i) => {
       const month = `${q.year}-${String(i + 1).padStart(2, '0')}`;
       const target = mine.find((t) => monthKey(t.month) === month)?.amount ?? null;
-      const actual = new D(sales.byMonth.find((m) => m.month === month)?.sales ?? 0);
+      const actual = new D(byMonth.find((m) => m.month === month)?.sales ?? 0);
       if (target) {
         targetTotal = targetTotal.plus(target);
         actualOfTargeted = actualOfTargeted.plus(actual);

@@ -12,6 +12,14 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-03: API read performance, first increment
+
+- Measured at volume (synthetic, 172,000 journals), then fixed: the stock movement report failing with 500, and slow search, dashboard, alerts, targets, low stock, aging and statements. Before and after figures, causes and what was not measured: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- New migration `20261207090000_search_trigram_indexes` (run `pnpm db:migrate`); `shm_size: 256mb` for PostgreSQL in both compose files (takes effect when the container is recreated).
+- Evidence: API and web build, typecheck, lint and unit tests; API integration tests 309/309 on a fresh database; no schema drift; 23 endpoint responses identical before and after.
+- Not run: browser end-to-end and smoke tests.
+- Open: dashboard, alerts, several reports and all latency under 50 and 100 users are still above target.
+
 ## 2026-12-03: Vercel preview builds no longer migrate
 
 - `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.

@@ -17,6 +17,8 @@ x-app: &app
 services:
   postgres:
     image: postgres:16-alpine
+    # Parallel report queries use shared memory; Docker's 64 MB default runs out under load.
+    shm_size: 256mb
     restart: unless-stopped
     environment:
       POSTGRES_USER: erp

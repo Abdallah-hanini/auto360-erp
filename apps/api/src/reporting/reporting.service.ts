@@ -38,36 +38,42 @@ export class ReportingService {
       coalesce(sum(debit - credit) FILTER (WHERE account_type = 'expense' AND reporting_class IS DISTINCT FROM 'cogs'), 0) AS opex`;
     type SumRow = { revenue: Prisma.Decimal; cogs: Prisma.Decimal; opex: Prisma.Decimal };
 
-    const [totalsRows, monthRows, cashRows, countRows, branchRows, cashConfigured, openPeriods, reversals] =
+    type GroupRow = SumRow & {
+      grouping: 'total' | 'month' | 'branch';
+      month: string | null;
+      branch_id: string | null;
+      code: string | null;
+      name: string | null;
+      name_ar: string | null;
+    };
+
+    const [groupRows, cashRows, countRows, cashConfigured, openPeriods, reversals] =
       await this.prisma.$transaction(
         [
-          this.prisma.$queryRaw<SumRow[]>`
-            SELECT ${sums} FROM reporting.ledger_line
-             WHERE company_id = ${scope.companyId}::uuid AND posting_date BETWEEN ${fromDate}::date AND ${toDate}::date ${branchFilter}`,
-          this.prisma.$queryRaw<(SumRow & { month: string })[]>`
-            SELECT to_char(posting_date, 'YYYY-MM') AS month, ${sums} FROM reporting.ledger_line
+          // One pass over the range: totals, months and branches are roll-ups of the same rows.
+          this.prisma.$queryRaw<GroupRow[]>`
+          WITH g AS (
+            SELECT to_char(posting_date, 'YYYY-MM') AS month, branch_id, ${sums}
+              FROM reporting.ledger_line
              WHERE company_id = ${scope.companyId}::uuid AND posting_date BETWEEN ${fromDate}::date AND ${toDate}::date ${branchFilter}
-             GROUP BY 1`,
+             GROUP BY 1, 2),
+          r AS (
+            SELECT CASE WHEN grouping(month) = 0 THEN 'month' WHEN grouping(branch_id) = 0 THEN 'branch' ELSE 'total' END AS grouping,
+                   month, branch_id, coalesce(sum(revenue), 0) AS revenue, coalesce(sum(cogs), 0) AS cogs,
+                   coalesce(sum(opex), 0) AS opex
+              FROM g GROUP BY GROUPING SETS ((), (month), (branch_id)))
+          SELECT r.*, b.code, b.name, b.name_ar FROM r
+            LEFT JOIN org.branch b ON r.grouping = 'branch' AND b.id = r.branch_id AND b.company_id = ${scope.companyId}::uuid
+           ORDER BY b.code NULLS FIRST`,
           this.prisma.$queryRaw<{ balance: Prisma.Decimal }[]>`
-            SELECT coalesce(sum(debit - credit), 0) AS balance FROM reporting.ledger_line
-             WHERE company_id = ${scope.companyId}::uuid AND posting_date <= ${toDate}::date
-               AND reporting_class IN ('cash', 'bank') ${branchFilter}`,
+          SELECT coalesce(sum(debit - credit), 0) AS balance FROM reporting.ledger_line
+           WHERE company_id = ${scope.companyId}::uuid AND posting_date <= ${toDate}::date
+             AND reporting_class IN ('cash', 'bank') ${branchFilter}`,
+          // Every posted journal has lines (accounting.check_journal_balanced), so the journals are
+          // counted directly instead of de-duplicating their lines.
           this.prisma.$queryRaw<{ n: bigint }[]>`
-            SELECT count(DISTINCT journal_id) AS n FROM reporting.ledger_line
-             WHERE company_id = ${scope.companyId}::uuid AND posting_date BETWEEN ${fromDate}::date AND ${toDate}::date ${branchFilter}`,
-          this.prisma.$queryRaw<
-            (SumRow & {
-              branch_id: string | null;
-              code: string | null;
-              name: string | null;
-              name_ar: string | null;
-            })[]
-          >`
-            SELECT l.branch_id, b.code, b.name, b.name_ar, ${sums} FROM reporting.ledger_line l
-              LEFT JOIN org.branch b ON b.id = l.branch_id AND b.company_id = l.company_id
-             WHERE l.company_id = ${scope.companyId}::uuid AND l.posting_date BETWEEN ${fromDate}::date AND ${toDate}::date ${branchFilter}
-             GROUP BY l.branch_id, b.code, b.name, b.name_ar
-             ORDER BY b.code NULLS FIRST`,
+          SELECT count(*) AS n FROM accounting.journal
+           WHERE company_id = ${scope.companyId}::uuid AND posting_date BETWEEN ${fromDate}::date AND ${toDate}::date ${branchFilter}`,
           this.prisma.$queryRaw<{ n: bigint }[]>`
             SELECT count(*) AS n FROM accounting.account
              WHERE company_id = ${scope.companyId}::uuid AND reporting_class IN ('cash', 'bank')`,
@@ -91,8 +97,12 @@ export class ReportingService {
       cogs: dec(r?.cogs),
       operatingExpenses: dec(r?.opex),
     });
-    const totals = toSums(totalsRows[0]);
-    const byMonth = new Map(monthRows.map((r) => [r.month, toSums(r)]));
+    const totalRow = groupRows.find((r) => r.grouping === 'total');
+    const totals = toSums(totalRow);
+    const byMonth = new Map(
+      groupRows.filter((r) => r.grouping === 'month').map((r) => [r.month!, toSums(r)]),
+    );
+    const branchRows = groupRows.filter((r) => r.grouping === 'branch');
     const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
     return {

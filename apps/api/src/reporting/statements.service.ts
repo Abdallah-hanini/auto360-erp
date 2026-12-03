@@ -57,16 +57,20 @@ export class StatementsService {
     from: string | null,
     to: string,
   ) {
+    // Summed per account id first, named afterwards: grouping the lines by the names as well
+    // sorts every line of the range.
     return tx.$queryRaw<AccountSum[]>`
-      SELECT l.account_id, a.code, a.name, a.name_ar, a.type::text AS type, a.reporting_class::text AS reporting_class,
-             coalesce(sum(l.debit), 0) AS debit, coalesce(sum(l.credit), 0) AS credit
-        FROM reporting.ledger_line l
-        JOIN accounting.account a ON a.id = l.account_id AND a.company_id = l.company_id
-       WHERE l.company_id = ${companyId}::uuid
-         AND l.posting_date <= ${to}::date
-         ${from ? Prisma.sql`AND l.posting_date >= ${from}::date` : Prisma.empty}
-         ${branchFilter}
-       GROUP BY l.account_id, a.code, a.name, a.name_ar, a.type, a.reporting_class
+      WITH s AS (
+        SELECT l.account_id, sum(l.debit) AS debit, sum(l.credit) AS credit
+          FROM reporting.ledger_line l
+         WHERE l.company_id = ${companyId}::uuid
+           AND l.posting_date <= ${to}::date
+           ${from ? Prisma.sql`AND l.posting_date >= ${from}::date` : Prisma.empty}
+           ${branchFilter}
+         GROUP BY l.account_id)
+      SELECT s.account_id, a.code, a.name, a.name_ar, a.type::text AS type, a.reporting_class::text AS reporting_class,
+             s.debit, s.credit
+        FROM s JOIN accounting.account a ON a.id = s.account_id AND a.company_id = ${companyId}::uuid
        ORDER BY a.code`;
   }
 
@@ -261,16 +265,21 @@ export class StatementsService {
             paid: Dec;
           }[]
         >`
+          WITH paid AS (
+            SELECT p.invoice_id, sum(p.amount) AS amount
+              FROM workshop.payment p JOIN accounting.journal pj ON pj.id = p.journal_id
+             WHERE p.company_id = ${scope.companyId}::uuid AND pj.posting_date <= ${q.asOf}::date
+             GROUP BY p.invoice_id)
           SELECT i.id, i.number, i.customer_id AS party_id, i.customer_name AS party, i.invoice_date AS doc_date, NULL::date AS due,
-                 i.total,
-                 coalesce((SELECT sum(p.amount) FROM workshop.payment p JOIN accounting.journal pj ON pj.id = p.journal_id
-                            WHERE p.invoice_id = i.id AND pj.posting_date <= ${q.asOf}::date), 0) AS paid
+                 i.total, coalesce(paid.amount, 0) AS paid
             FROM workshop.invoice i
             JOIN accounting.journal j ON j.id = i.journal_id
+            LEFT JOIN paid ON paid.invoice_id = i.id
            WHERE i.company_id = ${scope.companyId}::uuid AND i.kind = 'invoice'
              AND j.posting_date <= ${q.asOf}::date
              AND NOT EXISTS (SELECT 1 FROM workshop.invoice c JOIN accounting.journal cj ON cj.id = c.journal_id
                               WHERE c.credit_of_id = i.id AND cj.posting_date <= ${q.asOf}::date)
+             AND i.total > coalesce(paid.amount, 0) -- settled documents are not part of the aging
              ${docFilter}
            ORDER BY i.invoice_date, i.number`;
         const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });
@@ -327,17 +336,22 @@ export class StatementsService {
             paid: Dec;
           }[]
         >`
+          WITH paid AS (
+            SELECT p.bill_id, sum(p.amount) AS amount
+              FROM purchasing.supplier_payment p JOIN accounting.journal pj ON pj.id = p.journal_id
+             WHERE p.company_id = ${scope.companyId}::uuid AND pj.posting_date <= ${q.asOf}::date
+             GROUP BY p.bill_id)
           SELECT b.id, b.number, b.supplier_id AS party_id, s.name AS party, b.bill_date AS doc_date, b.due_date AS due,
-                 b.total,
-                 coalesce((SELECT sum(p.amount) FROM purchasing.supplier_payment p JOIN accounting.journal pj ON pj.id = p.journal_id
-                            WHERE p.bill_id = b.id AND pj.posting_date <= ${q.asOf}::date), 0) AS paid
+                 b.total, coalesce(paid.amount, 0) AS paid
             FROM purchasing.supplier_bill b
             JOIN purchasing.supplier s ON s.id = b.supplier_id
             JOIN accounting.journal j ON j.id = b.journal_id
+            LEFT JOIN paid ON paid.bill_id = b.id
            WHERE b.company_id = ${scope.companyId}::uuid
              AND j.posting_date <= ${q.asOf}::date
              AND NOT (b.cancelled AND EXISTS (SELECT 1 FROM accounting.journal cj
                                                 WHERE cj.id = b.cancel_journal_id AND cj.posting_date <= ${q.asOf}::date))
+             AND b.total > coalesce(paid.amount, 0) -- settled documents are not part of the aging
              ${docFilter}
            ORDER BY b.due_date, b.number`;
         const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });

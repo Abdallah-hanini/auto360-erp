@@ -12,7 +12,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TrendChart } from '@/components/dashboard/charts';
-import { AlertsCard } from '@/components/dashboard/AlertsCard';
+import { StreamedAlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
@@ -73,7 +73,7 @@ export default async function ExecutiveDashboard({
         base={base}
         can={can}
         title={companyName(company, locale)}
-        alerts={<AlertsCard api={api} companyId={companyId} locale={locale} base={base} />}
+        alerts={<StreamedAlertsCard api={api} companyId={companyId} locale={locale} base={base} />}
       />
     );
 
@@ -184,7 +184,7 @@ export default async function ExecutiveDashboard({
         </form>
       </div>
 
-      <AlertsCard api={api} companyId={companyId} locale={locale} base={base} />
+      <StreamedAlertsCard api={api} companyId={companyId} locale={locale} base={base} />
 
       {!summary.ok ? (
         <ProblemNotice result={summary} locale={locale} />

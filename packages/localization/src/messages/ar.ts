@@ -225,6 +225,8 @@ export const ar: Record<MessageKey, string> = {
   'dash.vsPrevMonth': 'مقارنة بالشهر السابق',
   'dash.marginNA': 'لا توجد إيرادات في هذه الفترة',
   'dash.trend': 'الاتجاه الشهري',
+  'dash.trendPartial': 'باهت: هذا الشهر لم ينتهِ بعد.',
+  'dash.trendLegend': 'إظهار السلاسل أو إخفاؤها',
   'dash.branches': 'مقارنة الفروع',
   'dash.exceptions': 'يتطلب الانتباه',
   'dash.noExceptions': 'لا شيء يتطلب الانتباه.',

@@ -226,6 +226,8 @@ export const en = {
   'dash.vsPrevMonth': 'vs previous month',
   'dash.marginNA': 'No revenue in this period',
   'dash.trend': 'Monthly trend',
+  'dash.trendPartial': 'Faded: this month is still in progress.',
+  'dash.trendLegend': 'Show or hide series',
   'dash.branches': 'Branch comparison',
   'dash.exceptions': 'Needs attention',
   'dash.noExceptions': 'Nothing needs attention.',

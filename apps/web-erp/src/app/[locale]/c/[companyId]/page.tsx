@@ -12,6 +12,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TrendChart } from '@/components/dashboard/charts';
+import { MonthlyTrend } from '@/components/dashboard/MonthlyTrend';
 import { StreamedAlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { ProblemNotice } from '@/components/ProblemNotice';
@@ -189,7 +190,7 @@ export default async function ExecutiveDashboard({
       {!summary.ok ? (
         <ProblemNotice result={summary} locale={locale} />
       ) : (
-        <DashboardBody locale={locale} base={base} data={summary.data} />
+        <DashboardBody partialMonth={now} locale={locale} base={base} data={summary.data} />
       )}
     </>
   );
@@ -197,12 +198,22 @@ export default async function ExecutiveDashboard({
 
 type Summary = FinancialSummary;
 
-function DashboardBody({ locale, base, data }: { locale: Locale; base: string; data: Summary }) {
+function DashboardBody({
+  locale,
+  base,
+  data,
+  partialMonth,
+}: {
+  locale: Locale;
+  base: string;
+  data: Summary;
+  /** The current month in the company's time zone: not over yet. */
+  partialMonth: string;
+}) {
   const t = createTranslator(locale);
   const k = data.totals;
   const neg = (v: string) => v.startsWith('-');
   const noCash = data.exceptions.some((e) => e.kind === 'no_cash_accounts');
-  const months = data.months.map((m) => m.month);
   const rtl = locale === 'ar';
   // Trend lines and the change against the previous month (when the range has two months or more).
   const series = {
@@ -290,30 +301,34 @@ function DashboardBody({ locale, base, data }: { locale: Locale; base: string; d
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <Card title={t('dash.trend')} id="trend">
-            <TrendChart
+            <MonthlyTrend
               label={t('dash.trend')}
-              rtl={rtl}
-              categories={months}
-              series={[
-                {
-                  name: t('dash.revenue'),
-                  type: 'bar',
-                  color: 'primary',
-                  values: data.months.map((m) => num(m.revenue)),
-                },
-                {
-                  name: t('dash.expenses'),
-                  type: 'bar',
-                  color: 'muted',
-                  values: data.months.map((m) => num(m.cogs) + num(m.operatingExpenses)),
-                },
-                {
-                  name: t('dash.netProfit'),
-                  type: 'line',
-                  color: 'success',
-                  values: data.months.map((m) => num(m.netProfit)),
-                },
-              ]}
+              legendLabel={t('dash.trendLegend')}
+              partialNote={t('dash.trendPartial')}
+              partialMonth={partialMonth}
+              locale={locale}
+              currency={data.currency}
+              names={{
+                revenue: t('dash.revenue'),
+                expenses: t('dash.expenses'),
+                netProfit: t('dash.netProfit'),
+              }}
+              months={data.months.map((m) => ({
+                month: m.month,
+                revenue: num(m.revenue),
+                expenses: num(m.cogs) + num(m.operatingExpenses),
+                netProfit: num(m.netProfit),
+                details: [
+                  { key: 'revenue', label: t('dash.revenue'), value: groupDigits(m.revenue) },
+                  { key: 'expenses', label: t('dash.cogs'), value: groupDigits(m.cogs) },
+                  {
+                    key: 'expenses',
+                    label: t('dash.operatingExpenses'),
+                    value: groupDigits(m.operatingExpenses),
+                  },
+                  { key: 'netProfit', label: t('dash.netProfit'), value: groupDigits(m.netProfit) },
+                ],
+              }))}
             />
             <details className="mt-3">
               <summary className="cursor-pointer text-sm font-medium text-[var(--color-primary)]">

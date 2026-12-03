@@ -242,3 +242,15 @@ html[dir='rtl'] body {
   --demo-accent: #d9bd8c;
   --demo-on-accent: #231c12;
 }
+
+/* Monthly trend chart: series colours checked for colour-vision separation on both surfaces. */
+.erp-trend {
+  --trend-revenue: #2a78d6;
+  --trend-expenses: #eb6834;
+  --trend-profit: #1baf7a;
+}
+:root[data-theme='dark'] .erp-trend {
+  --trend-revenue: #3987e5;
+  --trend-expenses: #d95926;
+  --trend-profit: #199e70;
+}

@@ -32,6 +32,11 @@
 - `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.
 - Open (owner): `auto360-api` has not deployed: the build finds no `postgresql://` address in `DATABASE_URL` or `DIRECT_URL`. Preview and Production share those entries; Preview needs its own database.
 
+## 2026-12-04: Monthly trend chart (executive dashboard)
+
+- Redrawn: show/hide legend, month names (Latin digits in Arabic), compact axis, tooltip with exact figures, in-progress month faded, redraws on theme change. Web only; same data, no API change. Other charts unchanged.
+- Checked: web typecheck, lint and unit tests, localization tests, headless render (English light, Arabic dark, 390 px) with no page errors or horizontal overflow. Browser suites not rerun.
+
 ## 2026-12-02: Demo mode (Quick Demo Access on the sign-in page)
 
 - Passwordless, **view-only** sign-in as existing users listed in `DEMO_USER_EMAILS`; off unless `ENABLE_DEMO_MODE=true` on both API and web. Details, variables and API: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).

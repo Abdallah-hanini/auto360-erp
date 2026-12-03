@@ -10,7 +10,7 @@
     "test": "jest",
     "test:integration": "jest -c jest.integration.config.cjs --runInBand",
     "start": "node dist/main.js",
-    "dev": "tsc -p tsconfig.build.json && node --watch dist/main.js"
+    "dev": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env --watch dist/main.js"
   },
   "dependencies": {
     "@erp/validation": "workspace:*",

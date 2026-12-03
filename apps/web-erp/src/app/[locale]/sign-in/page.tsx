@@ -10,6 +10,7 @@ import { safeReturnTo } from '@/lib/session-crypto';
 import { signInStep } from './actions';
 import { demoLogin } from './demo-actions';
 import { DemoAccess } from './DemoAccess';
+import { DemoSwitch } from './DemoSwitch';
 import { SignInForm } from './SignInForm';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +73,9 @@ export default async function SignInPage({
                 </a>
               </div>
             )}
+            {accounts?.ok && accounts.data.length ? (
+              <DemoSwitch locale={locale} users={accounts.data} action={demoLogin.bind(null, locale)} />
+            ) : null}
           </div>
           {showDemo ? (
             <DemoAccess

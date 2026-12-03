@@ -22,7 +22,7 @@ Demo mode creates no users. To show a role, create the person on the **Users** p
 
 1. With demo mode on, `/session/login` opens `/<locale>/sign-in`. It shows the ordinary sign-in (built-in form, or a button on to Keycloak) beside **Quick Demo Access**.
 2. The web server asks the API for the listed accounts.
-3. **Login as this user** runs a server action, which posts the user id to the API.
+3. **Login as this user**, under a selected card or under the **Switch user** dropdown in the sign-in box, runs a server action, which posts the user id to the API.
 4. The API checks that demo mode is on and that the user is listed and active (a disabled built-in account is also refused), writes the audit event `iam.demo.sign-in` and returns a short-lived token.
 5. The web server stores it in the usual encrypted, HTTP-only session cookie. The browser never sees the token.
 6. The person lands on their company's dashboard (or the company list when they belong to several).

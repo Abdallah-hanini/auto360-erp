@@ -37,6 +37,7 @@
 - Passwordless, **view-only** sign-in as existing users listed in `DEMO_USER_EMAILS`; off unless `ENABLE_DEMO_MODE=true` on both API and web. Details, variables and API: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
 - Same guard, permission checks and session cookie as ordinary sign-in; short-lived demo tokens with their own secret. No migration.
 - `GET /me` adds `demo`, and role names on each assignment.
+- 2026-12-03: a **Switch user** dropdown in the sign-in box offers the same accounts as the cards (web only; no API change). Checked: web typecheck, lint, 46 unit tests, and a headless cashier sign-in through the dropdown in English and Arabic (desktop width). The browser suites were not rerun.
 - Evidence: demo integration tests (21), all API integration tests on a separate test database, existing browser suite 55/55 with Keycloak and 55/55 with built-in sign-in (demo off), demo browser check 17/17 (seven roles, mobile English and Arabic).
 - Not covered: a customer role (the ERP has no customer sign-in); departments (no such field).
 - Assumption: demo sessions are view-only with no opt-out, which also blocks new exports and marking notifications read.

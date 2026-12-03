@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, type AlertSettings } from '@prisma/client';
 import {
   OVERDUE_ALERT_DAYS,
@@ -12,6 +12,8 @@ import type { CompanyScope, Principal } from '../auth/principal';
 import { AuthzService } from '../authz/authz.service';
 import { resolveScope } from '../authz/scope';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors';
+import { TtlCache } from '../common/ttl-cache';
+import { API_ENV, type ApiEnv } from '../config/env';
 import { PrismaService } from '../infra/prisma.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import { percent, AnalyticsService } from '../reporting/analytics.service';
@@ -41,12 +43,17 @@ const inScope = (s: CompanyScope, branchId: string) => s.allBranches || s.branch
  */
 @Injectable()
 export class PlanningService {
+  private readonly liveAlerts: TtlCache<AlertsDto>;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly authz: AuthzService,
     private readonly analytics: AnalyticsService,
     private readonly statements: StatementsService,
-  ) {}
+    @Inject(API_ENV) env: ApiEnv,
+  ) {
+    this.liveAlerts = new TtlCache(env.ALERTS_CACHE_SECONDS * 1000);
+  }
 
   private async branchOf(companyId: string, branchId: string) {
     const b = await this.prisma.branch.findUnique({ where: { companyId_id: { companyId, id: branchId } } });
@@ -490,7 +497,11 @@ export class PlanningService {
     return out;
   }
 
-  /** Alerts the caller may see now, each from the report that explains it (any member may ask). */
+  /**
+   * Alerts the caller may see now, each from the report that explains it (any member may ask).
+   * Permissions and settings are read on every request; the figures may be reused for
+   * ALERTS_CACHE_SECONDS, and `asOf` says when they were computed.
+   */
   async alerts(companyId: string, p: Principal): Promise<AlertsDto> {
     const grants = await this.authz.grants(p.userId, companyId);
     if (grants.length === 0) throw notFound('Company');
@@ -500,6 +511,18 @@ export class PlanningService {
       this.today(companyId),
       this.alertSettings(companyId),
     ]);
+    // A changed permission, setting or date makes a new key, so it applies at once.
+    const key = JSON.stringify([companyId, p.userId, inv, fin, settings.version, date, currency]);
+    return this.liveAlerts.get(key, () => this.computeAlerts(inv, fin, settings, date, currency));
+  }
+
+  private async computeAlerts(
+    inv: CompanyScope | null | undefined,
+    fin: CompanyScope | null | undefined,
+    settings: SettingsRow,
+    date: string,
+    currency: string,
+  ): Promise<AlertsDto> {
     const drafts: AlertDraft[] = [];
     if (inv && settings.stockEnabled) drafts.push(...(await this.stockAlerts(inv)));
     if (fin)

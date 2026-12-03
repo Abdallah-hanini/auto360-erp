@@ -22,6 +22,7 @@ import {
   CalendarRange,
   Car,
   CarFront,
+  ChevronDown,
   Contact,
   FileDown,
   Grid3x3,
@@ -33,6 +34,7 @@ import {
   PanelLeftOpen,
   Scale,
   ShieldCheck,
+  Star,
   Users,
   Wrench,
   X,
@@ -41,6 +43,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
+import { navKey } from '@/lib/nav-preferences';
+import { useStoredList } from './useStoredList';
 
 export interface SidebarItem {
   href: string;
@@ -83,78 +87,164 @@ const icons = {
   ReceiptText,
 } as const;
 
+const groupHeading =
+  'mb-1.5 px-3 text-[10.5px] font-semibold tracking-[0.09em] text-[var(--color-sidebar-muted)] uppercase';
+
 function isActive(path: string, href: string, exact: boolean) {
   return exact ? path === href : path === href || path.startsWith(`${href}/`);
 }
 
+function NavLink({
+  item,
+  active,
+  current,
+  collapsed,
+  starred,
+  onNavigate,
+}: {
+  item: SidebarItem;
+  active: boolean;
+  /** Marks the link as the current page (once per menu, not on its favourite copy). */
+  current: boolean;
+  collapsed: boolean;
+  starred: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = icons[item.icon];
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active && current ? 'page' : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      title={collapsed ? item.label : undefined}
+      className={cn(
+        'group relative flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[13.5px] text-[var(--color-sidebar-text)]/90 transition-colors hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-sidebar-text)]',
+        active &&
+          'bg-[var(--color-sidebar-active)] font-medium text-[var(--color-sidebar-text)] hover:bg-[var(--color-sidebar-active)]',
+        collapsed && 'justify-center px-0',
+        // Room for the star only while it is shown, so long names are not cut short.
+        !collapsed && 'pointer-coarse:pe-10 group-focus-within/item:pe-10 group-hover/item:pe-10',
+        !collapsed && starred && 'pe-10',
+      )}
+    >
+      {active ? (
+        <span
+          aria-hidden
+          className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--color-sidebar-accent)]"
+        />
+      ) : null}
+      <Icon
+        aria-hidden
+        size={17}
+        strokeWidth={active ? 2.2 : 1.8}
+        className={cn(
+          'shrink-0',
+          active
+            ? 'text-[var(--color-sidebar-accent)]'
+            : 'text-[var(--color-sidebar-muted)] group-hover:text-[var(--color-sidebar-text)]',
+        )}
+      />
+      {collapsed ? null : <span className="truncate">{item.label}</span>}
+    </Link>
+  );
+}
+
 function NavList({
+  locale,
   groups,
   collapsed,
   label,
   onNavigate,
 }: {
+  locale: Locale;
   groups: SidebarGroup[];
   collapsed: boolean;
   label: string;
   onNavigate?: () => void;
 }) {
+  const t = createTranslator(locale);
   const path = usePathname() ?? '';
   const first = groups[0]?.items[0]?.href;
+  const [closed, toggleGroup] = useStoredList('erp.nav.closed');
+  const [favourites, toggleFavourite] = useStoredList('erp.nav.favourites');
+  const all = groups.flatMap((g) => g.items);
+  // Only pages this menu still offers: a favourite never outlives the permission for it.
+  const starred = favourites.flatMap((k) => all.filter((i) => navKey(i.href) === k));
+  const sections = [
+    ...(starred.length ? [{ label: t('nav.favourites'), items: starred, favourite: true }] : []),
+    ...groups.map((g) => ({ ...g, favourite: false })),
+  ];
   return (
     <nav aria-label={label} className="scroll-quiet flex-1 overflow-y-auto px-3 py-4">
-      {groups.map((g, gi) => (
-        <div key={gi} className="mb-5 last:mb-0">
-          {g.label && !collapsed ? (
-            <p className="mb-1.5 px-3 text-[10.5px] font-semibold tracking-[0.09em] text-[var(--color-sidebar-muted)] uppercase">
-              {g.label}
-            </p>
-          ) : collapsed && gi > 0 ? (
-            <hr className="mx-3 mb-3 border-[var(--color-sidebar-border)]" />
-          ) : null}
-          <ul className="flex flex-col gap-px">
-            {g.items.map((i) => {
-              const Icon = icons[i.icon];
-              const active = isActive(path, i.href, i.href === first);
-              return (
-                <li key={i.href}>
-                  <Link
-                    href={i.href}
-                    onClick={onNavigate}
-                    aria-current={active ? 'page' : undefined}
-                    aria-label={collapsed ? i.label : undefined}
-                    title={collapsed ? i.label : undefined}
-                    className={cn(
-                      'group relative flex min-h-9 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[13.5px] text-[var(--color-sidebar-text)]/90 transition-colors hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-sidebar-text)]',
-                      active &&
-                        'bg-[var(--color-sidebar-active)] font-medium text-[var(--color-sidebar-text)] hover:bg-[var(--color-sidebar-active)]',
-                      collapsed && 'justify-center px-0',
-                    )}
-                  >
-                    {active ? (
-                      <span
-                        aria-hidden
-                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--color-sidebar-accent)]"
+      {sections.map((g, gi) => {
+        const lead = g.items[0];
+        const groupKey = lead ? navKey(lead.href) : String(gi);
+        const holdsCurrent = g.items.some((i) => isActive(path, i.href, i.href === first));
+        const open = collapsed || g.favourite || !g.label || holdsCurrent || !closed.includes(groupKey);
+        return (
+          <div key={g.favourite ? 'favourites' : groupKey} className="mb-5 last:mb-0">
+            {g.label && !collapsed ? (
+              g.favourite ? (
+                <p className={groupHeading}>{g.label}</p>
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  // The group holding the page on screen stays open.
+                  disabled={holdsCurrent}
+                  onClick={() => toggleGroup(groupKey)}
+                  className={cn(groupHeading, 'flex w-full items-center justify-between gap-2')}
+                >
+                  {g.label}
+                  {holdsCurrent ? null : (
+                    <ChevronDown aria-hidden size={13} className={cn(!open && '-rotate-90 rtl:rotate-90')} />
+                  )}
+                </button>
+              )
+            ) : collapsed && gi > 0 ? (
+              <hr className="mx-3 mb-3 border-[var(--color-sidebar-border)]" />
+            ) : null}
+            {open ? (
+              <ul className="flex flex-col gap-px">
+                {g.items.map((i) => {
+                  const key = navKey(i.href);
+                  const isStarred = favourites.includes(key);
+                  return (
+                    <li key={i.href} className="group/item relative flex items-center">
+                      <NavLink
+                        item={i}
+                        active={isActive(path, i.href, i.href === first)}
+                        current={!g.favourite}
+                        collapsed={collapsed}
+                        starred={isStarred}
+                        onNavigate={onNavigate}
                       />
-                    ) : null}
-                    <Icon
-                      aria-hidden
-                      size={17}
-                      strokeWidth={active ? 2.2 : 1.8}
-                      className={cn(
-                        'shrink-0',
-                        active
-                          ? 'text-[var(--color-sidebar-accent)]'
-                          : 'text-[var(--color-sidebar-muted)] group-hover:text-[var(--color-sidebar-text)]',
+                      {collapsed ? null : (
+                        <button
+                          type="button"
+                          aria-pressed={isStarred}
+                          aria-label={`${t(isStarred ? 'nav.unfavourite' : 'nav.favourite')}: ${i.label}`}
+                          title={t(isStarred ? 'nav.unfavourite' : 'nav.favourite')}
+                          onClick={() => toggleFavourite(key)}
+                          className={cn(
+                            'absolute end-0.5 flex size-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-sidebar-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-sidebar-text)] focus-visible:opacity-100',
+                            // With a mouse the star appears on hover; touch screens always show it.
+                            !isStarred && 'pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100',
+                            isStarred && 'text-[var(--color-sidebar-accent)]',
+                          )}
+                        >
+                          <Star aria-hidden size={14} fill={isStarred ? 'currentColor' : 'none'} />
+                        </button>
                       )}
-                    />
-                    {collapsed ? null : <span className="truncate">{i.label}</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -217,7 +307,7 @@ export function DesktopSidebar({
       )}
     >
       <Brand collapsed={collapsed} companyName={companyName} />
-      <NavList groups={groups} collapsed={collapsed} label={t('nav.mainLabel')} />
+      <NavList locale={locale} groups={groups} collapsed={collapsed} label={t('nav.mainLabel')} />
       <button
         type="button"
         onClick={toggle}
@@ -270,6 +360,7 @@ export function MobileNav({
             </Dialog.Close>
           </div>
           <NavList
+            locale={locale}
             groups={groups}
             collapsed={false}
             label={t('nav.mainLabel')}

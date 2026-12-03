@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TrendChart } from '@/components/dashboard/charts';
 import { MonthlyTrend } from '@/components/dashboard/MonthlyTrend';
+import { QuickActions } from '@/components/dashboard/QuickActions';
 import { StreamedAlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { ProblemNotice } from '@/components/ProblemNotice';
@@ -120,6 +121,8 @@ export default async function ExecutiveDashboard({
           </span>
         ) : null}
       </PageHeader>
+
+      <QuickActions locale={locale} base={base} can={can} />
 
       <div className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('dash.filters')}>
@@ -510,6 +513,7 @@ function CompanyLinks({
   return (
     <>
       <PageHeader title={title}>{t('overview.intro')}</PageHeader>
+      <QuickActions locale={locale} base={base} can={can} />
       {alerts}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {areas.map((a) => (

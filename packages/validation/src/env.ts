@@ -111,6 +111,8 @@ export const apiEnvSchema = z
     /** Check every company's alerts in the background (off in tests that drive the sweep). */
     ALERT_SWEEP: z.enum(['on', 'off']).default('on'),
     ALERT_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** How long a caller's live alerts are reused before they are computed again (0 = never). */
+    ALERTS_CACHE_SECONDS: z.coerce.number().int().min(0).max(300).default(30),
     EXPORT_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     /** Largest file kept in the database; bigger exports fail with "narrow the range". */
     EXPORT_MAX_BYTES: z.coerce

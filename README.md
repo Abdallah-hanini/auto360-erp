@@ -53,6 +53,14 @@ pnpm dev                        # api :4000, worker health :4100, web :3000, Exp
 
 For local customer-app sign-in, run `pnpm auth:up`. This creates the development-only public Keycloak client `erp-customer-mobile` with PKCE; there are no bundled customer accounts. On launch, the app silently reuses an existing Keycloak SSO session for any provisioned user, then falls back to the sign-in screen if no session is available. API authorization and customer ownership checks still apply. Create test identities in the `erp` realm through Keycloak before signing in, for example with `docker compose exec keycloak bash /erp-scripts/bootstrap-admin.sh <username> <email> <first> <last> --no-otp` (the command prints a temporary password; create another username to test switching). The native app stores refresh credentials in SecureStore; the browser preview keeps tokens in memory only. Production customer registration/OTP remains unconfigured (D-09).
 
+## Faster local run (one command)
+
+```bash
+pnpm start:local                # or double-click scripts/start-local.cmd on Windows
+```
+
+Starts the database, Redis and sign-in server, applies migrations, builds, runs the API, worker and web (http://localhost:3001) and opens the browser. Pages are built beforehand, so nothing compiles while you click. `--skip-build` reuses the last build; `--no-open` leaves the browser alone. It needs the setup below done once, and refuses a database that is not on this PC. Use `pnpm dev` while editing code.
+
 ## Demo mode
 
 Passwordless, view-only sign-in for demonstrations, off by default: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).

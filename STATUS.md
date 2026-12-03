@@ -32,6 +32,14 @@
 - `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.
 - Open (owner): `auto360-api` has not deployed: the build finds no `postgresql://` address in `DATABASE_URL` or `DIRECT_URL`. Preview and Production share those entries; Preview needs its own database.
 
+## 2026-12-04: Faster and easier local use
+
+- `pnpm start:local` (Windows: `scripts/start-local.cmd`) builds and runs the system in one step; local database only.
+- Live alerts are reused per caller for `ALERTS_CACHE_SECONDS` (default 30, 0 = off). Permissions and settings are still read on every request; `asOf` shows when figures were computed. Stock or payment changes can take up to that long to show in alerts.
+- Web: loading placeholder inside a company, dashboard shortcuts by permission, collapsible sidebar groups and favourites (kept in the browser).
+- Effect of the loading placeholder: a missing record inside a company still shows the not-found page, but with HTTP status 200 because the response has started.
+- Checked: API unit tests (including the cache), analytics, serverless and notification integration tests on a throwaway database, web and localization checks, headless run of the production build. The full integration and browser suites were not rerun.
+
 ## 2026-12-04: Monthly trend chart (executive dashboard)
 
 - Redrawn: show/hide legend, month names (Latin digits in Arabic), compact axis, tooltip with exact figures, in-progress month faded, redraws on theme change. Web only; same data, no API change. Other charts unchanged.

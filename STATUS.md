@@ -20,6 +20,13 @@
 - Not run: browser end-to-end and smoke tests.
 - Open: dashboard, alerts, several reports and all latency under 50 and 100 users are still above target.
 
+## 2026-12-03: CI smoke test and sample sales seed repaired
+
+- CI `verify` had failed at the smoke test, on `main` too: the API starts there in production mode and refused the plain-http Keycloak address copied from `.env.example`. The smoke test now sets its own; `SMOKE_WEB_PORT` is optional. The browser test step in CI uses port 3001, which the dev Keycloak registers.
+- `demo:seed` broke database rules (vehicle numbers, part units, opening stock, job and quote order, dated labour rate). It now creates labour-only quotes and invoices: two delivered and paid jobs, one approved job.
+- Evidence: smoke 11/11 locally; seed run twice on a fresh database with balanced journals; API typecheck, lint and unit tests.
+- Open: the CI browser test step has not run in CI since the smoke test began failing.
+
 ## 2026-12-03: Vercel preview builds no longer migrate
 
 - `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.

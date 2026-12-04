@@ -74,7 +74,11 @@ export default async function SignInPage({
               </div>
             )}
             {accounts?.ok && accounts.data.length ? (
-              <DemoSwitch locale={locale} users={accounts.data} action={demoLogin.bind(null, locale)} />
+              <DemoSwitch
+                locale={locale}
+                users={accounts.data}
+                action={demoLogin.bind(null, locale, returnTo)}
+              />
             ) : null}
           </div>
           {showDemo ? (
@@ -82,7 +86,7 @@ export default async function SignInPage({
               locale={locale}
               users={accounts.ok ? accounts.data : []}
               failed={!accounts.ok}
-              action={demoLogin.bind(null, locale)}
+              action={demoLogin.bind(null, locale, returnTo)}
             />
           ) : null}
         </div>

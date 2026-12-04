@@ -1,0 +1,446 @@
+{
+  "capturedFrom": "Gulf Auto Care (demo data)",
+  "capturedOn": "2026-12-04",
+  "shots": {
+    "dashboard.en.wide": {
+      "src": "/campaign/shots/en/dashboard-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.126,
+          "y": 0.087
+        }
+      }
+    },
+    "reports.en.wide": {
+      "src": "/campaign/shots/en/reports-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.651,
+          "y": 0.268
+        }
+      }
+    },
+    "trial.en.wide": {
+      "src": "/campaign/shots/en/trial-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.224,
+          "y": 0.065
+        }
+      }
+    },
+    "jobs.en.wide": {
+      "src": "/campaign/shots/en/jobs-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.223,
+          "y": 0.743
+        }
+      }
+    },
+    "job.en.wide": {
+      "src": "/campaign/shots/en/job-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.126,
+          "y": 0.682
+        }
+      }
+    },
+    "jobParts.en.wide": {
+      "src": "/campaign/shots/en/jobParts-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.118,
+          "y": 0.052
+        }
+      }
+    },
+    "appointments.en.wide": {
+      "src": "/campaign/shots/en/appointments-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.967,
+          "y": 0.418
+        }
+      }
+    },
+    "parts.en.wide": {
+      "src": "/campaign/shots/en/parts-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.118,
+          "y": 0.646
+        }
+      }
+    },
+    "stock.en.wide": {
+      "src": "/campaign/shots/en/stock-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.207,
+          "y": 0.284
+        }
+      }
+    },
+    "bills.en.wide": {
+      "src": "/campaign/shots/en/bills-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.254,
+          "y": 0.239
+        }
+      }
+    },
+    "dashboard.ar.wide": {
+      "src": "/campaign/shots/ar/dashboard-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.886,
+          "y": 0.087
+        }
+      }
+    },
+    "reports.ar.wide": {
+      "src": "/campaign/shots/ar/reports-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.349,
+          "y": 0.238
+        }
+      }
+    },
+    "trial.ar.wide": {
+      "src": "/campaign/shots/ar/trial-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.783,
+          "y": 0.064
+        }
+      }
+    },
+    "jobs.ar.wide": {
+      "src": "/campaign/shots/ar/jobs-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.802,
+          "y": 0.632
+        }
+      }
+    },
+    "job.ar.wide": {
+      "src": "/campaign/shots/ar/job-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.881,
+          "y": 0.681
+        }
+      }
+    },
+    "jobParts.ar.wide": {
+      "src": "/campaign/shots/ar/jobParts-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.884,
+          "y": 0.052
+        }
+      }
+    },
+    "appointments.ar.wide": {
+      "src": "/campaign/shots/ar/appointments-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.033,
+          "y": 0.418
+        }
+      }
+    },
+    "parts.ar.wide": {
+      "src": "/campaign/shots/ar/parts-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.884,
+          "y": 0.582
+        }
+      }
+    },
+    "stock.ar.wide": {
+      "src": "/campaign/shots/ar/stock-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.815,
+          "y": 0.285
+        }
+      }
+    },
+    "bills.ar.wide": {
+      "src": "/campaign/shots/ar/bills-wide.jpg",
+      "width": 1036,
+      "height": 800,
+      "pins": {
+        "main": {
+          "x": 0.811,
+          "y": 0.24
+        }
+      }
+    },
+    "dashboard.en.tall": {
+      "src": "/campaign/shots/en/dashboard-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.267,
+          "y": 0.132
+        }
+      }
+    },
+    "reports.en.tall": {
+      "src": "/campaign/shots/en/reports-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.958,
+          "y": 0.445
+        }
+      }
+    },
+    "trial.en.tall": {
+      "src": "/campaign/shots/en/trial-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.502,
+          "y": 0.058
+        }
+      }
+    },
+    "jobs.en.tall": {
+      "src": "/campaign/shots/en/jobs-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.5,
+          "y": 0.184
+        }
+      }
+    },
+    "job.en.tall": {
+      "src": "/campaign/shots/en/job-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.248,
+          "y": 0.991
+        }
+      }
+    },
+    "jobParts.en.tall": {
+      "src": "/campaign/shots/en/jobParts-tall.jpg",
+      "width": 600,
+      "height": 1060,
+      "pins": {
+        "main": {
+          "x": 0.164,
+          "y": 0.039
+        }
+      }
+    },
+    "appointments.en.tall": {
+      "src": "/campaign/shots/en/appointments-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.722,
+          "y": 0.205
+        }
+      }
+    },
+    "parts.en.tall": {
+      "src": "/campaign/shots/en/parts-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.228,
+          "y": 0.118
+        }
+      }
+    },
+    "stock.en.tall": {
+      "src": "/campaign/shots/en/stock-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.442,
+          "y": 0.368
+        }
+      }
+    },
+    "bills.en.tall": {
+      "src": "/campaign/shots/en/bills-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.555,
+          "y": 0.268
+        }
+      }
+    },
+    "dashboard.ar.tall": {
+      "src": "/campaign/shots/ar/dashboard-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.763,
+          "y": 0.131
+        }
+      }
+    },
+    "reports.ar.tall": {
+      "src": "/campaign/shots/ar/reports-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.042,
+          "y": 0.388
+        }
+      }
+    },
+    "trial.ar.tall": {
+      "src": "/campaign/shots/ar/trial-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.515,
+          "y": 0.057
+        }
+      }
+    },
+    "jobs.ar.tall": {
+      "src": "/campaign/shots/ar/jobs-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.56,
+          "y": 0.184
+        }
+      }
+    },
+    "job.ar.tall": {
+      "src": "/campaign/shots/ar/job-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.769,
+          "y": 0.938
+        }
+      }
+    },
+    "jobParts.ar.tall": {
+      "src": "/campaign/shots/ar/jobParts-tall.jpg",
+      "width": 600,
+      "height": 1060,
+      "pins": {
+        "main": {
+          "x": 0.84,
+          "y": 0.04
+        }
+      }
+    },
+    "appointments.ar.tall": {
+      "src": "/campaign/shots/ar/appointments-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.278,
+          "y": 0.205
+        }
+      }
+    },
+    "parts.ar.tall": {
+      "src": "/campaign/shots/ar/parts-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.777,
+          "y": 0.119
+        }
+      }
+    },
+    "stock.ar.tall": {
+      "src": "/campaign/shots/ar/stock-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.609,
+          "y": 0.326
+        }
+      }
+    },
+    "bills.ar.tall": {
+      "src": "/campaign/shots/ar/bills-tall.jpg",
+      "width": 430,
+      "height": 760,
+      "pins": {
+        "main": {
+          "x": 0.599,
+          "y": 0.268
+        }
+      }
+    }
+  }
+}

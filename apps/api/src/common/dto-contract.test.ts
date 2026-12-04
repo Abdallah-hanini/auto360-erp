@@ -12,7 +12,7 @@ import {
   postJournalSchema,
   reverseJournalSchema,
 } from '@erp/validation';
-import type { ZodTypeAny } from 'zod';
+import { z } from 'zod';
 import {
   CloseFiscalPeriodDto,
   CreateAccountDto,
@@ -32,10 +32,12 @@ function dtoKeys(dto: new () => unknown): string[] {
   return props.map((p) => p.replace(/^:/, '')).sort();
 }
 
-function zodKeys(schema: ZodTypeAny): string[] {
-  let s: ZodTypeAny = schema;
-  while (s._def.typeName === 'ZodEffects') s = s._def.schema;
-  return Object.keys(s._def.shape()).sort();
+function zodKeys(schema: z.ZodType): string[] {
+  let s: z.ZodType = schema;
+  // A transform wraps the object in a pipe; the request shape is what goes in.
+  while (s instanceof z.ZodPipe) s = s.in as z.ZodType;
+  if (!(s instanceof z.ZodObject)) throw new Error('expected an object schema');
+  return Object.keys(s.shape).sort();
 }
 
 describe('request DTOs match validation schemas', () => {
@@ -52,6 +54,6 @@ describe('request DTOs match validation schemas', () => {
     ['JournalLineInputDto', JournalLineInputDto, journalLineSchema],
     ['ReverseJournalDto', ReverseJournalDto, reverseJournalSchema],
   ] as const)('%s', (_name, dto, schema) => {
-    expect(dtoKeys(dto as new () => unknown)).toEqual(zodKeys(schema as ZodTypeAny));
+    expect(dtoKeys(dto as new () => unknown)).toEqual(zodKeys(schema as z.ZodType));
   });
 });

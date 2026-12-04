@@ -11,7 +11,7 @@ const code = (max: number) =>
     .regex(new RegExp(`^[A-Za-z0-9_-]{1,${max}}$`), `letters, digits, "_" or "-" (max ${max})`);
 const name = z.string().trim().min(1).max(200);
 const optionalArabicName = z.string().trim().min(1).max(200).optional();
-const uuid = z.string().uuid();
+const uuid = z.guid();
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')

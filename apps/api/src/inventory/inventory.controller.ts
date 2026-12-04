@@ -41,7 +41,7 @@ import { InventoryService } from './inventory.service';
 
 const id404 = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 const ctxOf = (p: Principal, requestId?: string) => ({ actorUserId: p.userId, requestId });
-const valuationQuery = z.object({ branchId: z.string().uuid().optional() });
+const valuationQuery = z.object({ branchId: z.guid().optional() });
 
 /**
  * Parts and stock (T-74). Reading: inventory.read (branch scope). Catalogue: inventory.manage for

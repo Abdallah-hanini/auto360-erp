@@ -31,7 +31,7 @@ const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'a month, e.g. 2026-11
 /** Monthly sales target (sales excluding tax), for a branch or (no branch) the whole company. */
 export const salesTargetSchema = z.object({
   month,
-  branchId: z.string().uuid().nullable().default(null),
+  branchId: z.guid().nullable().default(null),
   amount: moneySchema,
   version: z.number().int().min(1).optional(),
 });
@@ -39,11 +39,11 @@ export type SalesTargetInput = z.infer<typeof salesTargetSchema>;
 
 export const targetsQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
-  branchId: z.string().uuid().optional(),
+  branchId: z.guid().optional(),
 });
 export type TargetsQuery = z.infer<typeof targetsQuerySchema>;
 
-export const lowStockQuerySchema = z.object({ branchId: z.string().uuid().optional() });
+export const lowStockQuerySchema = z.object({ branchId: z.guid().optional() });
 export type LowStockQuery = z.infer<typeof lowStockQuerySchema>;
 
 /** Default: receivables older than this many days past the invoice date raise an alert. */

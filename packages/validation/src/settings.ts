@@ -37,7 +37,7 @@ export const createTaxCodeSchema = z.object({
   name: z.string().trim().min(1).max(100),
   nameAr: optionalText(100),
   /** Liability posting account the tax is owed to (used by invoices). */
-  outputAccountId: z.string().uuid().optional().nullable(),
+  outputAccountId: z.guid().optional().nullable(),
 });
 export type CreateTaxCodeInput = z.infer<typeof createTaxCodeSchema>;
 
@@ -55,7 +55,7 @@ export const taxSettingsSchema = z.object({
   /** Whether prices typed in (labour rates, parts) already include the tax. */
   pricesIncludeTax: z.boolean(),
   /** The tax code applied to sales unless chosen otherwise; null = no tax. */
-  defaultTaxCodeId: z.string().uuid().nullable(),
+  defaultTaxCodeId: z.guid().nullable(),
   taxRegistrationNo: optionalText(40),
 });
 export type TaxSettingsInput = z.infer<typeof taxSettingsSchema>;
@@ -100,7 +100,7 @@ export const updateQuoteSchema = z
       .array(
         z.object({
           /** A labour line's task, or a parts line's job part. */
-          taskId: z.string().uuid(),
+          taskId: z.guid(),
           overrideAmount: z
             .string()
             .trim()
@@ -148,28 +148,28 @@ export type QuoteDecisionInput = z.infer<typeof quoteDecisionSchema>;
 /** The accountant's posting accounts for workshop invoices and payments. */
 export const postingSettingsSchema = z.object({
   version,
-  labourRevenueAccountId: z.string().uuid().nullable(),
-  receivableAccountId: z.string().uuid().nullable(),
-  cashAccountId: z.string().uuid().nullable(),
-  cardAccountId: z.string().uuid().nullable(),
-  bankAccountId: z.string().uuid().nullable(),
+  labourRevenueAccountId: z.guid().nullable(),
+  receivableAccountId: z.guid().nullable(),
+  cashAccountId: z.guid().nullable(),
+  cardAccountId: z.guid().nullable(),
+  bankAccountId: z.guid().nullable(),
   /** Stock (T-74): inventory asset, goods received not yet invoiced, stock adjustments. */
-  inventoryAccountId: z.string().uuid().nullable().optional(),
-  goodsReceivedAccountId: z.string().uuid().nullable().optional(),
-  stockAdjustmentAccountId: z.string().uuid().nullable().optional(),
+  inventoryAccountId: z.guid().nullable().optional(),
+  goodsReceivedAccountId: z.guid().nullable().optional(),
+  stockAdjustmentAccountId: z.guid().nullable().optional(),
   /** Parts on jobs (T-75): cost of parts sold, parts revenue. */
-  cogsAccountId: z.string().uuid().nullable().optional(),
-  partsRevenueAccountId: z.string().uuid().nullable().optional(),
+  cogsAccountId: z.guid().nullable().optional(),
+  partsRevenueAccountId: z.guid().nullable().optional(),
   /** Supplier bills (T-76): payables, recoverable input tax, purchase price differences. */
-  payablesAccountId: z.string().uuid().nullable().optional(),
-  inputTaxAccountId: z.string().uuid().nullable().optional(),
-  priceVarianceAccountId: z.string().uuid().nullable().optional(),
+  payablesAccountId: z.guid().nullable().optional(),
+  inputTaxAccountId: z.guid().nullable().optional(),
+  priceVarianceAccountId: z.guid().nullable().optional(),
   /** Stock transfers (T-78): stock in transit between branches. */
-  transitAccountId: z.string().uuid().nullable().optional(),
+  transitAccountId: z.guid().nullable().optional(),
 });
 export type PostingSettingsInput = z.infer<typeof postingSettingsSchema>;
 
-export const createInvoiceSchema = z.object({ quoteId: z.string().uuid() });
+export const createInvoiceSchema = z.object({ quoteId: z.guid() });
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
 
 export const PAYMENT_METHODS = ['cash', 'card', 'bank'] as const;
@@ -179,7 +179,7 @@ export const recordPaymentSchema = z
     amount: moneySchema,
     reference: optionalText(80),
     /** One per submitted form, so a double click records one payment. */
-    idempotencyKey: z.string().uuid(),
+    idempotencyKey: z.guid(),
   })
   .refine((v) => v.method === 'cash' || !!v.reference, {
     message: 'give the card slip or transfer reference',

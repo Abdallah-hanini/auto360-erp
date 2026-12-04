@@ -37,20 +37,20 @@ export type UpdateSupplierInput = z.infer<typeof updateSupplierSchema>;
 
 /** A supplier's invoice for receipts already in stock; each line is what they charge before tax. */
 export const createSupplierBillSchema = z.object({
-  supplierId: z.string().uuid(),
-  branchId: z.string().uuid(),
+  supplierId: z.guid(),
+  branchId: z.guid(),
   supplierInvoiceNo: z.string().trim().min(1, "the supplier's invoice number").max(60),
   billDate: date,
   /** Tax charged on the bill (a code from the tax set-up); null = no tax. */
-  taxCodeId: z.string().uuid().nullable(),
+  taxCodeId: z.guid().nullable(),
   lines: z
-    .array(z.object({ movementId: z.string().uuid(), amount: moneySchema }))
+    .array(z.object({ movementId: z.guid(), amount: moneySchema }))
     .min(1, 'choose at least one receipt')
     .max(200)
     .refine((l) => new Set(l.map((x) => x.movementId)).size === l.length, 'a receipt is listed twice'),
   /** Required when what is billed differs from the receipts' value. */
   varianceReason: optionalText(300),
-  idempotencyKey: z.string().uuid(),
+  idempotencyKey: z.guid(),
 });
 export type CreateSupplierBillInput = z.infer<typeof createSupplierBillSchema>;
 
@@ -60,7 +60,7 @@ export const supplierPaymentSchema = z
     method: z.enum(SUPPLIER_PAYMENT_METHODS),
     amount: moneySchema,
     reference: optionalText(80),
-    idempotencyKey: z.string().uuid(),
+    idempotencyKey: z.guid(),
   })
   .refine((v) => v.method === 'cash' || !!v.reference, {
     message: 'give the transfer reference',
@@ -72,7 +72,7 @@ export const cancelSupplierBillSchema = z.object({ reason: z.string().trim().min
 export type CancelSupplierBillInput = z.infer<typeof cancelSupplierBillSchema>;
 
 export const supplierBillListQuerySchema = z.object({
-  supplierId: z.string().uuid().optional(),
+  supplierId: z.guid().optional(),
   status: z.enum(['open', 'all']).optional(),
 });
 export type SupplierBillListQuery = z.infer<typeof supplierBillListQuerySchema>;

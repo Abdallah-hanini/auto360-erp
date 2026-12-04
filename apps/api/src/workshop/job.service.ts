@@ -10,7 +10,9 @@ import type {
   ProposeAdditionInput,
   WithdrawAdditionInput,
   DeliverJobInput,
+  JobBoardQuery,
   JobListQuery,
+  SetJobCategoryInput,
   JobNoteInput,
   JobStatus,
   JobVersionInput,
@@ -29,7 +31,7 @@ import { PrismaService } from '../infra/prisma.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import { enqueueOutbox } from '../platform/outbox';
 import { formatDocumentNumber, nextDocumentNumber } from '../platform/sequence';
-import type { JobCardDto, JobListItemDto, TechnicianDto } from './job.dto';
+import type { JobBoardDto, JobCardDto, JobListItemDto, TechnicianDto } from './job.dto';
 import { spanSeconds, toHours, toMinutes } from './labour';
 import { processPhoto, type ProcessedPhoto } from './photo-processing';
 import {
@@ -58,6 +60,7 @@ const jobInclude = {
   customer: { select: { id: true, name: true, nameAr: true, phone: true } },
   vehicle: { select: { id: true, plate: true, make: true, model: true, year: true } },
   tasks: { orderBy: { lineNo: 'asc' } },
+  category: { select: { name: true, nameAr: true } },
 } satisfies Prisma.JobCardInclude;
 type JobRow = Prisma.JobCardGetPayload<{ include: typeof jobInclude }>;
 
@@ -106,6 +109,10 @@ export class JobService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: q.limit,
     });
+    return this.listItems(rows);
+  }
+
+  private async listItems(rows: JobRow[]): Promise<JobListItemDto[]> {
     const names = await this.userNames(rows.flatMap((r) => r.tasks.map((t) => t.technicianId)));
     return rows.map((r) => ({
       id: r.id,
@@ -124,7 +131,203 @@ export class JobService {
       tasksDone: r.tasks.filter((t) => t.status === 'done').length,
       tasksTotal: r.tasks.length,
       createdAt: r.createdAt.toISOString(),
+      categoryId: r.categoryId,
+      categoryName: r.category?.name ?? null,
+      categoryNameAr: r.category?.nameAr ?? null,
+      unassigned:
+        (OPEN_STATUSES as readonly string[]).includes(r.status) &&
+        r.tasks.some((t) => t.status === 'open' && !t.technicianId),
     }));
+  }
+
+  /**
+   * The job cards screen: the filtered jobs and, for each filter, how many jobs every choice would
+   * give with the other filters kept. Everything is within the caller's branches.
+   */
+  async board(scope: CompanyScope, p: Principal, q: JobBoardQuery): Promise<JobBoardDto> {
+    if (q.branchId && !scope.allBranches && !scope.branchIds.includes(q.branchId)) {
+      throw forbidden('Branch is outside your scope');
+    }
+    const open: Prisma.JobCardWhereInput = { status: { in: [...OPEN_STATUSES] } };
+    const shows: Record<JobBoardQuery['show'], Prisma.JobCardWhereInput> = {
+      open,
+      delivered: { status: 'delivered' },
+      cancelled: { status: 'cancelled' },
+      all: {},
+    };
+    const flags: Record<'overdue' | 'unassigned', Prisma.JobCardWhereInput> = {
+      // The same rule as isOverdue.
+      overdue: {
+        status: { in: OPEN_STATUSES.filter((s) => s !== 'ready') },
+        promisedAt: { lt: new Date() },
+      },
+      unassigned: { AND: [open, { tasks: { some: { status: 'open', technicianId: null } } }] },
+    };
+    const like = { contains: q.q ?? '', mode: 'insensitive' as const };
+    const base: Prisma.JobCardWhereInput = {
+      companyId: scope.companyId,
+      AND: [
+        this.branchWhere(scope),
+        q.branchId ? { branchId: q.branchId } : {},
+        q.q
+          ? {
+              OR: [
+                { number: like },
+                { vehicle: { OR: [{ plate: like }, { make: like }, { model: like }] } },
+                { customer: { OR: [{ name: like }, { nameAr: like }] } },
+              ],
+            }
+          : {},
+      ],
+    };
+    const chosen = {
+      show: shows[q.show],
+      status: q.status ? { status: q.status } : {},
+      flag: q.flag ? flags[q.flag] : {},
+      category: q.categoryId ? { categoryId: q.categoryId === 'none' ? null : q.categoryId } : {},
+      technician: q.technicianId
+        ? { tasks: { some: { technicianId: q.technicianId === 'me' ? p.userId : q.technicianId } } }
+        : {},
+    };
+    type Filter = keyof typeof chosen;
+    const where = (without: Filter[] = [], extra: Prisma.JobCardWhereInput[] = []) => ({
+      AND: [
+        base,
+        ...(Object.keys(chosen) as Filter[]).filter((k) => !without.includes(k)).map((k) => chosen[k]),
+        ...extra,
+      ],
+    });
+    const db = this.prisma;
+    const count = (w: Prisma.JobCardWhereInput) => db.jobCard.count({ where: w });
+    const byShow = (s: JobBoardQuery['show']) => count(where(['show', 'status', 'flag'], [shows[s]]));
+    const byFlag = (f: 'overdue' | 'unassigned') => count(where(['status', 'flag'], [flags[f]]));
+    // One connection and one snapshot: the counts agree with the list, and one screen does not take
+    // a dozen connections from the pool at once.
+    const [
+      rows,
+      total,
+      openCount,
+      delivered,
+      cancelled,
+      all,
+      overdue,
+      unassigned,
+      statuses,
+      categories,
+      assigned,
+      branches,
+    ] = await db.$transaction(
+      [
+        db.jobCard.findMany({
+          where: where(),
+          include: jobInclude,
+          // Open work: the earliest promise first. History: the newest first.
+          orderBy:
+            q.show === 'open'
+              ? [{ promisedAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' }]
+              : [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: q.limit,
+        }),
+        count(where()),
+        byShow('open'),
+        byShow('delivered'),
+        byShow('cancelled'),
+        byShow('all'),
+        byFlag('overdue'),
+        byFlag('unassigned'),
+        db.jobCard.groupBy({
+          by: ['status'],
+          where: where(['status']),
+          orderBy: { status: 'asc' },
+          _count: true,
+        }),
+        db.jobCard.groupBy({
+          by: ['categoryId'],
+          where: where(['category']),
+          orderBy: { categoryId: 'asc' },
+          _count: true,
+        }),
+        db.jobTask.groupBy({
+          by: ['technicianId', 'jobId'],
+          where: { companyId: scope.companyId, technicianId: { not: null }, job: where(['technician']) },
+          orderBy: [{ technicianId: 'asc' }, { jobId: 'asc' }],
+        }),
+        db.branch.findMany({
+          where: {
+            companyId: scope.companyId,
+            status: 'active',
+            ...(scope.allBranches ? {} : { id: { in: scope.branchIds } }),
+          },
+          orderBy: { code: 'asc' },
+          select: { id: true, code: true, name: true, nameAr: true },
+        }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    const perTechnician = new Map<string, number>();
+    for (const a of assigned)
+      perTechnician.set(a.technicianId!, (perTechnician.get(a.technicianId!) ?? 0) + 1);
+    const names = await this.userNames([...perTechnician.keys()]);
+    return {
+      jobs: await this.listItems(rows),
+      total,
+      facets: {
+        shows: { open: openCount, delivered, cancelled, all },
+        flags: { overdue, unassigned },
+        statuses: statuses.map((s) => ({ status: s.status, count: Number(s._count) })),
+        categories: categories.map((c) => ({ categoryId: c.categoryId, count: Number(c._count) })),
+        technicians: [...perTechnician]
+          .map(([id, n]) => ({ id, name: names.get(id) ?? '—', count: n }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      },
+      branches,
+    };
+  }
+
+  /** Setting the category changes nothing else, so it is possible in every status. */
+  async setCategory(
+    scope: CompanyScope,
+    p: Principal,
+    id: string,
+    input: SetJobCategoryInput,
+    ctx: AuditContext,
+  ): Promise<JobCardDto> {
+    await this.prisma.$transaction(async (tx) => {
+      const job = await this.load(tx, scope, id);
+      if (!(await this.actorFor(p, job)).manage) throw forbidden('Only workshop managers set the category');
+      if (job.version !== input.version)
+        throw conflict('This job was changed by someone else; reload and try again');
+      if (job.categoryId === input.categoryId) return;
+      const category = input.categoryId
+        ? await this.activeCategory(tx, job.companyId, input.categoryId)
+        : null;
+      const changed = await tx.jobCard.updateMany({
+        where: { id, version: input.version },
+        data: { categoryId: input.categoryId, version: { increment: 1 } },
+      });
+      if (changed.count === 0) throw conflict('This job was changed by someone else; reload and try again');
+      await this.event(tx, job, p.userId, {
+        kind: 'updated',
+        note: category?.name,
+        data: { categoryId: input.categoryId },
+      });
+      await writeAudit(tx, ctx, {
+        action: 'workshop.job.categorize',
+        entityType: 'job_card',
+        entityId: id,
+        companyId: job.companyId,
+        branchId: job.branchId,
+        before: { categoryId: job.categoryId },
+        after: { categoryId: input.categoryId },
+      });
+    });
+    return this.get(scope, p, id);
+  }
+
+  private async activeCategory(tx: Tx, companyId: string, id: string) {
+    const category = await tx.jobCategory.findFirst({ where: { id, companyId, active: true } });
+    if (!category) throw unprocessable('categoryId is not an active job category of this company');
+    return category;
   }
 
   /** Every job of one vehicle the caller may see, newest first (service history). */
@@ -170,6 +373,7 @@ export class JobService {
       new Date(),
     );
     const id = await this.prisma.$transaction(async (tx) => {
+      if (input.categoryId) await this.activeCategory(tx, scope.companyId, input.categoryId);
       const n = await nextDocumentNumber(tx, scope.companyId, 'job_card', year);
       const job = await tx.jobCard.create({
         data: {
@@ -179,6 +383,7 @@ export class JobService {
           customerId: vehicle.customerId,
           vehicleId: vehicle.id,
           complaint: input.complaint,
+          categoryId: input.categoryId ?? null,
           odometerIn: input.odometerIn,
           fuelLevel: input.fuelLevel,
           promisedAt: input.promisedAt ? new Date(input.promisedAt) : null,
@@ -1096,6 +1301,10 @@ export class JobService {
       branchCode: job.branch.code,
       bayId: job.bayId,
       bayLabel: job.bay ? `${job.bay.code} — ${job.bay.name}` : null,
+      categoryId: job.categoryId,
+      categoryName: job.category?.name ?? null,
+      categoryNameAr: job.category?.nameAr ?? null,
+      canCategorize: actor.manage,
       customer: job.customer,
       vehicle: job.vehicle,
       complaint: job.complaint,

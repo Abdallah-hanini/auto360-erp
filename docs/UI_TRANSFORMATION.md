@@ -180,3 +180,9 @@ Parts → Categories: add, rename (English and Arabic), switch off. A part takes
 - Stock value: value by category above the table; choosing a category narrows the table and its total. The ledger reconciliation always covers all stock.
 - "Needs reorder" is the low-stock report rule at any branch looked at. "No stock" is nothing on hand in all branches looked at. Counts and values cover only the caller's branches.
 - The parts list shows at most 500 parts and says how many match; it has no server-side paging yet.
+
+## 13. Job cards (2026-12-04)
+
+- Filters live in the URL and are applied by the API (`GET job-board`): which jobs (open, delivered, cancelled, all), attention (overdue, no technician), search, technician, branch, category, status. Each choice shows how many jobs it gives with the other filters kept.
+- Board: four stages (waiting to start, in the workshop, quality check, ready for delivery); every card names its status. Only open work is on the board; everything else is the list.
+- Overdue is marked in words as well as colour. Job page: progress through the lifecycle and the category.

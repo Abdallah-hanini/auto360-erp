@@ -216,6 +216,15 @@ const SERVICES = [
   [3, 'Harsh gear changes', 'Transmission fluid service', 2, [['OIL-ATF', 6]]],
   [1, 'Battery warning light', 'Replace alternator', 2, [['ELE-ALT', 1]]],
 ];
+/** Kinds of work for the job cards; the first rule that matches the first task wins. */
+const JOB_KINDS = [
+  ['Brakes', 'الفرامل', /brake|pads/i],
+  ['Air conditioning and cooling', 'التكييف والتبريد', /air conditioning|cooling|water pump|radiator/i],
+  ['Electrical', 'الكهرباء', /battery|alternator|bulb/i],
+  ['Suspension and steering', 'التعليق والتوجيه', /shock|bush|alignment/i],
+  ['Engine and transmission', 'المحرك وناقل الحركة', /diagnostic|belt|transmission/i],
+  ['Periodic service', 'الصيانة الدورية', /service/i],
+];
 const FIRST = [
   ['Ahmed', 'أحمد'],
   ['Fatima', 'فاطمة'],
@@ -570,6 +579,12 @@ async function main() {
       categories[key] = (await post('/part-categories', { name, nameAr })).categories.find(
         (c) => c.name === name,
       ).id;
+    const kinds = [];
+    for (const [name, nameAr, rule] of JOB_KINDS)
+      kinds.push({
+        rule,
+        id: (await post('/job-categories', { name, nameAr })).categories.find((c) => c.name === name).id,
+      });
     const parts = new Map();
     for (const [sku, cat, name, nameAr, brand, unit, cost, price, doh, wak, supplier] of PARTS) {
       const p = await post('/parts', { sku, name, nameAr, brand, unit, categoryId: categories[cat] });
@@ -765,6 +780,7 @@ async function main() {
         vehicleId: car.id,
         appointmentId: appointment?.id ?? null,
         complaint: c2,
+        categoryId: kinds.find((k) => k.rule.test(t2))?.id ?? null,
         odometerIn: car.km,
         fuelLevel: pick(['quarter', 'half', 'three_quarters']),
         promisedAt: new RealDate(at(addDays(day, lag + (chance(0.12) ? -0 : 0)), 17)).toISOString(),

@@ -4,7 +4,7 @@ import { Boxes } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DataTable } from '@/components/DataTable';
-import { FilterChip } from '@/components/inventory/FilterChip';
+import { FilterChip } from '@/components/FilterChip';
 import { ShareBar } from '@/components/inventory/ShareBar';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Badge, Card, EmptyState, Ltr, PageHeader, td } from '@/components/ui';

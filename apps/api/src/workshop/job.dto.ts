@@ -175,6 +175,54 @@ export class JobListItemDto {
   @ApiProperty() tasksDone!: number;
   @ApiProperty() tasksTotal!: number;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryId!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryName!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryNameAr!: string | null;
+  @ApiProperty({ description: 'An open job with an unfinished task nobody is assigned to' })
+  unassigned!: boolean;
+}
+
+export class JobShowCountsDto {
+  @ApiProperty() open!: number;
+  @ApiProperty() delivered!: number;
+  @ApiProperty() cancelled!: number;
+  @ApiProperty() all!: number;
+}
+export class JobFlagCountsDto {
+  @ApiProperty() overdue!: number;
+  @ApiProperty() unassigned!: number;
+}
+export class JobStatusCountDto {
+  @ApiProperty({ enum: STATUS }) status!: string;
+  @ApiProperty() count!: number;
+}
+export class JobCategoryCountDto {
+  @ApiProperty({ nullable: true, type: String }) categoryId!: string | null;
+  @ApiProperty() count!: number;
+}
+export class JobTechnicianCountDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() count!: number;
+}
+export class JobBoardFacetsDto {
+  @ApiProperty({ type: JobShowCountsDto }) shows!: JobShowCountsDto;
+  @ApiProperty({ type: JobFlagCountsDto }) flags!: JobFlagCountsDto;
+  @ApiProperty({ type: [JobStatusCountDto] }) statuses!: JobStatusCountDto[];
+  @ApiProperty({ type: [JobCategoryCountDto] }) categories!: JobCategoryCountDto[];
+  @ApiProperty({ type: [JobTechnicianCountDto] }) technicians!: JobTechnicianCountDto[];
+}
+export class JobBranchDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() code!: string;
+  @ApiProperty() name!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) nameAr!: string | null;
+}
+export class JobBoardDto {
+  @ApiProperty({ type: [JobListItemDto] }) jobs!: JobListItemDto[];
+  @ApiProperty({ description: 'How many jobs match; jobs holds at most the limit' }) total!: number;
+  @ApiProperty({ type: JobBoardFacetsDto }) facets!: JobBoardFacetsDto;
+  @ApiProperty({ type: [JobBranchDto] }) branches!: JobBranchDto[];
 }
 
 export class InspectionItemDto {
@@ -219,6 +267,10 @@ export class JobCardDto {
   @ApiPropertyOptional({ nullable: true, type: String, description: 'The bay the car is on' })
   bayId!: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, example: 'B1 — Bay 1' }) bayLabel!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryId!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryName!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryNameAr!: string | null;
+  @ApiProperty({ description: 'The caller may set the category (in any status)' }) canCategorize!: boolean;
   @ApiProperty({ type: JobPartyDto }) customer!: JobPartyDto;
   @ApiProperty({ type: JobVehicleDto }) vehicle!: JobVehicleDto;
   @ApiProperty() complaint!: string;
@@ -285,6 +337,7 @@ export class CreateJobDto {
   @ApiProperty({ enum: ['empty', 'quarter', 'half', 'three_quarters', 'full'] }) fuelLevel!: string;
   @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' }) promisedAt?: string | null;
   @ApiProperty({ type: [JobTaskInputDto] }) tasks!: JobTaskInputDto[];
+  @ApiPropertyOptional({ nullable: true, type: String }) categoryId?: string | null;
 }
 export class UpdateJobDraftDto {
   @ApiProperty() complaint!: string;

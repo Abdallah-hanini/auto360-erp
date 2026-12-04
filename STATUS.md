@@ -12,6 +12,15 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-04: Job cards screen, job categories and filters (T-73)
+
+- Job categories (kind of work): add, rename (English and Arabic), switch off; a job takes one or none, at check-in or later. Migration `20261209090000_job_categories`.
+- Decision (owner, 2026-12-04): the category alone may be set or changed on delivered and cancelled jobs. The database guard allows exactly that; every other change is still refused. Each change is audited and shown on the timeline.
+- Job cards screen: open, delivered, cancelled or all; overdue and no-technician filters; search, technician, branch, category and status, each choice with its count; board grouped into four stages; clearer cards and list. The job page shows its progress and category.
+- Scope: jobs, counts and filter choices are limited to the caller's branches on the server. Setting a category needs workshop.job.manage on the branch; keeping the category list needs it company-wide.
+- Checks: type-check, lint, format, unit tests, build, 317 API integration tests (including migration drift), 56 browser checks twice in a row. Earlier runs had intermittent failures: the staff deactivation check twice, the billing check once, one report export API test once. Causes not established.
+- Limits: at most 200 jobs per view, no server-side paging. The manager and customer apps do not show categories.
+
 ## 2026-12-04: Inventory filters and category views (T-74)
 
 - Parts list filters by search, brand, branch, stock state and category, with counts from the API; the categories page shows stock figures per category; stock value is broken down by category. English and Arabic. No migration.

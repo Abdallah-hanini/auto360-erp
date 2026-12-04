@@ -5,7 +5,7 @@ import { Package, X } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DataTable } from '@/components/DataTable';
-import { FilterChip } from '@/components/inventory/FilterChip';
+import { FilterChip } from '@/components/FilterChip';
 import { PartSearch } from '@/components/inventory/PartSearch';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {

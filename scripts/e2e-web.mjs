@@ -1034,6 +1034,39 @@ async function main() {
     });
 
     await check(
+      'Job cards: add a category, set it on a job, filter the board and the history by it',
+      async () => {
+        await page.goto(`${base()}/jobs/categories`);
+        const add = page.getByRole('form', { name: 'Add category' });
+        await add.getByLabel('Name', { exact: true }).fill('Brake work');
+        await add.getByRole('button', { name: 'Add category' }).click();
+        await page.locator('[data-job-category="Brake work"]').waitFor();
+        await page.goto(`${base()}/jobs`);
+        await Promise.all([
+          page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
+          page.locator(`a[data-job="JC-${YEAR}-000001"]`).click(),
+        ]);
+        const set = page.getByRole('form', { name: 'Set category' });
+        await set.getByLabel('Category').selectOption({ label: 'Brake work' });
+        await set.getByRole('button', { name: 'Set category' }).click();
+        await page.locator('[data-job-category-value]', { hasText: 'Brake work' }).waitFor();
+        await page.goto(`${base()}/jobs`);
+        await page.getByRole('link', { name: /^Brake work/ }).click();
+        await page.waitForURL(/category=/);
+        await page.locator(`[data-stage=qc] a[data-job="JC-${YEAR}-000001"]`).waitFor();
+        await shot('job-board-category-en');
+        // Nothing cancelled in that category: the empty screen says how to go back.
+        await page.locator('[data-job-show=cancelled]').click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.waitForURL((u) => !u.searchParams.has('category'));
+        await page.goto(`${base()}/jobs?q=zzzz`);
+        await page.locator('[data-active-filter=q]').waitFor();
+        await page.getByText('No rows match this filter.').waitFor();
+      },
+    );
+
+    await check(
       'Appointments: set workshop hours, book a free slot, refuse a double booking, check in to a job card',
       async () => {
         await page.goto(`${base()}/appointments`);

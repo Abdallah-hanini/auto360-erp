@@ -21,6 +21,7 @@ export function JobForm({
   mode,
   vehicles = [],
   branches = [],
+  categories = [],
   defaults,
 }: {
   locale: Locale;
@@ -28,6 +29,7 @@ export function JobForm({
   mode: 'create' | 'edit';
   vehicles?: { id: string; label: string }[];
   branches?: { id: string; label: string }[];
+  categories?: { id: string; label: string }[];
   defaults: {
     appointmentId?: string;
     vehicleId?: string;
@@ -104,6 +106,27 @@ export function JobForm({
               </select>
             </Field>
           </>
+        ) : null}
+        {mode === 'create' && categories.length > 0 ? (
+          <Field
+            id="job-category"
+            label={`${t('inv.category')} (${t('common.optional')})`}
+            error={err.categoryId}
+          >
+            <select
+              id="job-category"
+              name="categoryId"
+              defaultValue={v.categoryId ?? ''}
+              className={inputClass}
+            >
+              <option value="">{t('inv.noCategory')}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
         ) : null}
         <Field id="job-odometer" label={t('job.odometerIn')} error={err.odometerIn}>
           <input

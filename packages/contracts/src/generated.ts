@@ -968,6 +968,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/job-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filtered job cards with the number of jobs behind each filter choice */
+        get: operations["getJobBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/jobs/{jobId}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set or remove the category (workshop.job.manage on the branch; any status) */
+        post: operations["setJobCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/vehicles/{vehicleId}/jobs": {
         parameters: {
             query?: never;
@@ -1305,6 +1339,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/job-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listJobCategories"];
+        put?: never;
+        post: operations["createJobCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/job-categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateJobCategory"];
         trace?: never;
     };
     "/api/v1/companies/{companyId}/branches/{branchId}/workshop-schedule": {
@@ -3740,24 +3806,60 @@ export interface components {
             tasksTotal: number;
             /** Format: date-time */
             createdAt: string;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
+            /** @description An open job with an unfinished task nobody is assigned to */
+            unassigned: boolean;
         };
-        JobTaskInputDto: {
-            description: string;
-            /** @example 1.5 */
-            estimatedHours: string;
+        JobShowCountsDto: {
+            open: number;
+            delivered: number;
+            cancelled: number;
+            all: number;
         };
-        CreateJobDto: {
-            branchId: string;
-            vehicleId: string;
-            /** @description Check-in of this booked appointment */
-            appointmentId?: string | null;
-            complaint: string;
-            odometerIn: number;
+        JobFlagCountsDto: {
+            overdue: number;
+            unassigned: number;
+        };
+        JobStatusCountDto: {
             /** @enum {string} */
-            fuelLevel: "empty" | "quarter" | "half" | "three_quarters" | "full";
-            /** Format: date-time */
-            promisedAt?: string | null;
-            tasks: components["schemas"]["JobTaskInputDto"][];
+            status: "draft" | "approved" | "assigned" | "in_progress" | "rework" | "qc" | "ready" | "delivered" | "cancelled";
+            count: number;
+        };
+        JobCategoryCountDto: {
+            categoryId: string | null;
+            count: number;
+        };
+        JobTechnicianCountDto: {
+            id: string;
+            name: string;
+            count: number;
+        };
+        JobBoardFacetsDto: {
+            shows: components["schemas"]["JobShowCountsDto"];
+            flags: components["schemas"]["JobFlagCountsDto"];
+            statuses: components["schemas"]["JobStatusCountDto"][];
+            categories: components["schemas"]["JobCategoryCountDto"][];
+            technicians: components["schemas"]["JobTechnicianCountDto"][];
+        };
+        JobBranchDto: {
+            id: string;
+            code: string;
+            name: string;
+            nameAr?: string | null;
+        };
+        JobBoardDto: {
+            jobs: components["schemas"]["JobListItemDto"][];
+            /** @description How many jobs match; jobs holds at most the limit */
+            total: number;
+            facets: components["schemas"]["JobBoardFacetsDto"];
+            branches: components["schemas"]["JobBranchDto"][];
+        };
+        SetJobCategoryDto: {
+            version: number;
+            /** @description null removes the category */
+            categoryId: string | null;
         };
         JobPartyDto: {
             id: string;
@@ -3915,6 +4017,11 @@ export interface components {
             bayId?: string | null;
             /** @example B1 — Bay 1 */
             bayLabel?: string | null;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
+            /** @description The caller may set the category (in any status) */
+            canCategorize: boolean;
             customer: components["schemas"]["JobPartyDto"];
             vehicle: components["schemas"]["JobVehicleDto"];
             complaint: string;
@@ -3961,6 +4068,25 @@ export interface components {
             canRecordTime: boolean;
             /** @description Additional work, oldest first */
             additions: components["schemas"]["JobAdditionDto"][];
+        };
+        JobTaskInputDto: {
+            description: string;
+            /** @example 1.5 */
+            estimatedHours: string;
+        };
+        CreateJobDto: {
+            branchId: string;
+            vehicleId: string;
+            /** @description Check-in of this booked appointment */
+            appointmentId?: string | null;
+            complaint: string;
+            odometerIn: number;
+            /** @enum {string} */
+            fuelLevel: "empty" | "quarter" | "half" | "three_quarters" | "full";
+            /** Format: date-time */
+            promisedAt?: string | null;
+            tasks: components["schemas"]["JobTaskInputDto"][];
+            categoryId?: string | null;
         };
         TechnicianDto: {
             id: string;
@@ -4042,6 +4168,37 @@ export interface components {
             version: number;
             /** @description Every checklist item once; "attention" needs a note */
             items: components["schemas"]["InspectionItemDto"][];
+        };
+        JobCategoryDto: {
+            /** @description Jobs not yet delivered or cancelled */
+            openCount: number;
+            totalCount: number;
+            id: string;
+            name: string;
+            nameAr?: string | null;
+            active: boolean;
+            version: number;
+        };
+        JobCategoryCountsDto: {
+            /** @description Jobs not yet delivered or cancelled */
+            openCount: number;
+            totalCount: number;
+        };
+        JobCategoryListDto: {
+            categories: components["schemas"]["JobCategoryDto"][];
+            /** @description Jobs without a category */
+            uncategorised: components["schemas"]["JobCategoryCountsDto"];
+            canManage: boolean;
+        };
+        CreateJobCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+        };
+        UpdateJobCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+            version: number;
+            active: boolean;
         };
         WorkshopHoursDto: {
             /** @description 0 = Sunday … 6 = Saturday */
@@ -7328,6 +7485,66 @@ export interface operations {
             };
         };
     };
+    getJobBoard: {
+        parameters: {
+            query?: {
+                /** @description 1–200, default 200 */
+                limit?: unknown;
+                /** @description Job number, plate, customer, make or model */
+                q?: unknown;
+                branchId?: unknown;
+                /** @description A user id, or me */
+                technicianId?: unknown;
+                /** @description A category id, or none */
+                categoryId?: unknown;
+                flag?: "overdue" | "unassigned";
+                status?: "draft" | "approved" | "assigned" | "in_progress" | "rework" | "qc" | "ready" | "delivered" | "cancelled";
+                show?: "open" | "delivered" | "cancelled" | "all";
+            };
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobBoardDto"];
+                };
+            };
+        };
+    };
+    setJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetJobCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCardDto"];
+                };
+            };
+        };
+    };
     listVehicleJobs: {
         parameters: {
             query?: never;
@@ -7888,6 +8105,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobCardDto"];
+                };
+            };
+        };
+    };
+    listJobCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
+                };
+            };
+        };
+    };
+    createJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
+                };
+            };
+        };
+    };
+    updateJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJobCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
                 };
             };
         };

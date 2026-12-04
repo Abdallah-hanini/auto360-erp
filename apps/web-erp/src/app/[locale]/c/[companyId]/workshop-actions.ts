@@ -8,6 +8,9 @@ import {
   cancelJobSchema,
   createCustomerSchema,
   createJobSchema,
+  createJobCategorySchema,
+  setJobCategorySchema,
+  updateJobCategorySchema,
   createVehicleSchema,
   decideAdditionSchema,
   proposeAdditionSchema,
@@ -174,6 +177,74 @@ function keepTasks(form: FormData) {
     .join('\n');
 }
 
+export async function jobCategoryAction(
+  localeRaw: string,
+  companyId: string,
+  categoryId: string | null,
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const locale = resolveLocale(localeRaw);
+  const values = formValues(form);
+  const input = { name: values.name ?? '', nameAr: values.nameAr };
+  const failed = await (async () => {
+    if (!categoryId) {
+      const v = validate(createJobCategorySchema, input);
+      if (!v.ok) return { fieldErrors: v.fieldErrors, values };
+      return mutate(locale, values, async (api) => {
+        unwrap(
+          await api.POST('/api/v1/companies/{companyId}/job-categories', {
+            params: { path: { companyId } },
+            body: v.data,
+          }),
+        );
+      });
+    }
+    const v = validate(updateJobCategorySchema, {
+      ...input,
+      version: Number(values.version),
+      active: values.active === 'true',
+    });
+    if (!v.ok) return { fieldErrors: v.fieldErrors, values };
+    return mutate(locale, values, async (api) => {
+      unwrap(
+        await api.PATCH('/api/v1/companies/{companyId}/job-categories/{categoryId}', {
+          params: { path: { companyId, categoryId } },
+          body: v.data,
+        }),
+      );
+    });
+  })();
+  if (failed) return failed;
+  redirect(`/${locale}/c/${companyId}/jobs/categories`);
+}
+
+export async function setJobCategoryAction(
+  localeRaw: string,
+  companyId: string,
+  jobId: string,
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const locale = resolveLocale(localeRaw);
+  const values = formValues(form);
+  const v = validate(setJobCategorySchema, {
+    version: Number(values.version),
+    categoryId: values.categoryId || null,
+  });
+  if (!v.ok) return { fieldErrors: v.fieldErrors, values };
+  const failed = await mutate(locale, values, async (api) => {
+    unwrap(
+      await api.POST('/api/v1/companies/{companyId}/jobs/{jobId}/category', {
+        params: { path: { companyId, jobId } },
+        body: v.data,
+      }),
+    );
+  });
+  if (failed) return failed;
+  redirect(`/${locale}/c/${companyId}/jobs/${jobId}`);
+}
+
 export async function createJobAction(
   localeRaw: string,
   companyId: string,
@@ -187,6 +258,7 @@ export async function createJobAction(
     branchId: values.branchId,
     vehicleId: values.vehicleId,
     appointmentId: blank(values.appointmentId) ?? null,
+    categoryId: blank(values.categoryId) ?? null,
     ...jobInput(form, values, timeZone),
   });
   if (!v.ok) return { fieldErrors: v.fieldErrors, values };

@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:04,000
+A busy automotive business has a lot to keep moving.
+
+2
+00:00:04,000 --> 00:00:08,000
+One system for the work behind every repair and every part.
+
+3
+00:00:08,000 --> 00:00:13,000
+Bookings and job cards for the workshop.
+
+4
+00:00:13,000 --> 00:00:18,000
+Parts and stock value for the store.
+
+5
+00:00:18,000 --> 00:00:23,000
+Dashboard and reports for the owner.
+
+6
+00:00:23,000 --> 00:00:26,000
+Parts issued to a job are recorded as stock movements.
+
+7
+00:00:26,000 --> 00:00:30,000
+Auto360. Every part. Every job. One clear view.

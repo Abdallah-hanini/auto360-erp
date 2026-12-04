@@ -1,0 +1,16 @@
+[
+  {
+    "file": "marketing/interactive-video/outputs/videos/auto360-main-30s-vertical-en.mp4",
+    "seconds": 30,
+    "megabytes": 4.79,
+    "video": "h264 1080x1920 30/1 yuv420p",
+    "audio": "aac (silent)"
+  },
+  {
+    "file": "marketing/interactive-video/outputs/videos/auto360-main-30s-vertical-ar.mp4",
+    "seconds": 30,
+    "megabytes": 4.4,
+    "video": "h264 1080x1920 30/1 yuv420p",
+    "audio": "aac (silent)"
+  }
+]

@@ -12,6 +12,17 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-04: Interactive product film (campaign)
+
+Requested by the owner's campaign brief; chosen scope: interactive film first, one 30-second video, no Remotion, real app screens without sound, English and Arabic. Details in `marketing/interactive-video/README.md`.
+
+- Public page `/{locale}/experience`: introduction, a question that waits, three paths (workshop, stock and purchasing, business overview), full film, controls, captions, transcript, pins and links to real screens through sign-in. Demo sign-in returns to a film link.
+- Videos: 1080×1920, 30 fps, 30 s, silent, English and Arabic, with captions and posters.
+- Checks: type-check, lint, unit tests, build, 56 ERP browser checks, 33 film browser checks (desktop and 360 px phone, both languages, accessibility scan). API integration tests not re-run: the API is unchanged.
+- Security: the page calls no API; its pictures are of synthetic demo data but are public in any deployment of this build. Product screens still require sign-in and permissions.
+- Open: owner approval to publish, native review of the Arabic copy, a destination for visitors without accounts, rights to the name, licensed sound and footage; the 15 s, 6 s and landscape cuts.
+- Assumption: no point of sale is claimed (D-08 open).
+
 ## 2026-12-04: Appointments screen (WEB-010)
 
 - A week strip with each day's bookings, day figures (waiting to arrive, checked in, free times, bay time booked), filters by status, search and free times, a day view with clearer booking cards and bay marks, and a list view. A closed day offers the next open one; bookings on a day without hours are no longer hidden.

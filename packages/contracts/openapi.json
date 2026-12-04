@@ -1038,6 +1038,60 @@
         ]
       }
     },
+    "/api/v1/auth/demo/users": {
+      "get": {
+        "operationId": "listDemoUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoUsersDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Demo mode: accounts that can be entered",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/auth/demo/login": {
+      "post": {
+        "operationId": "demoSignIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoginBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Demo mode: a read-only session for a listed account",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/accounts": {
       "post": {
         "operationId": "createAccount",
@@ -3209,6 +3263,176 @@
         ]
       }
     },
+    "/api/v1/companies/{companyId}/job-board": {
+      "get": {
+        "operationId": "getJobBoard",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1–200, default 200",
+            "schema": {}
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Job number, plate, customer, make or model",
+            "schema": {}
+          },
+          {
+            "name": "branchId",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "technicianId",
+            "required": false,
+            "in": "query",
+            "description": "A user id, or me",
+            "schema": {}
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "A category id, or none",
+            "schema": {}
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "overdue",
+                "unassigned"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "approved",
+                "assigned",
+                "in_progress",
+                "rework",
+                "qc",
+                "ready",
+                "delivered",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "open",
+                "delivered",
+                "cancelled",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobBoardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Filtered job cards with the number of jobs behind each filter choice",
+        "tags": [
+          "workshop"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/jobs/{jobId}/category": {
+      "post": {
+        "operationId": "setJobCategory",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetJobCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set or remove the category (workshop.job.manage on the branch; any status)",
+        "tags": [
+          "workshop"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/vehicles/{vehicleId}/jobs": {
       "get": {
         "operationId": "listVehicleJobs",
@@ -4450,6 +4674,141 @@
           }
         ],
         "summary": "Remove a photo (draft only; managers)",
+        "tags": [
+          "workshop"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/job-categories": {
+      "get": {
+        "operationId": "listJobCategories",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "workshop"
+        ]
+      },
+      "post": {
+        "operationId": "createJobCategory",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "workshop"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/job-categories/{categoryId}": {
+      "patch": {
+        "operationId": "updateJobCategory",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
         "tags": [
           "workshop"
         ]
@@ -7222,6 +7581,32 @@
             }
           },
           {
+            "name": "stock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "in",
+                "none",
+                "reorder"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "A category id, or \"none\"",
+            "schema": {}
+          },
+          {
             "name": "branchId",
             "required": false,
             "in": "query",
@@ -7609,6 +7994,141 @@
           }
         ],
         "summary": "Stock value by part, reconciled to the inventory account",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/part-categories": {
+      "get": {
+        "operationId": "listPartCategories",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "operationId": "createPartCategory",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePartCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/part-categories/{categoryId}": {
+      "patch": {
+        "operationId": "updatePartCategory",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePartCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
         "tags": [
           "inventory"
         ]
@@ -9138,6 +9658,13 @@
           "roleCode": {
             "type": "string"
           },
+          "roleName": {
+            "type": "string"
+          },
+          "roleNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "branchId": {
             "type": "string",
             "nullable": true,
@@ -9146,7 +9673,8 @@
         },
         "required": [
           "assignmentId",
-          "roleCode"
+          "roleCode",
+          "roleName"
         ]
       },
       "MeCompanyDto": {
@@ -9193,6 +9721,10 @@
           "user": {
             "$ref": "#/components/schemas/UserDto"
           },
+          "demo": {
+            "type": "boolean",
+            "description": "A read-only demo-mode session"
+          },
           "companies": {
             "type": "array",
             "items": {
@@ -9202,6 +9734,7 @@
         },
         "required": [
           "user",
+          "demo",
           "companies"
         ]
       },
@@ -9756,6 +10289,135 @@
         "required": [
           "username",
           "temporaryPassword"
+        ]
+      },
+      "DemoRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "companyNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true,
+            "description": "null = all branches"
+          },
+          "branchNameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "companyName"
+        ]
+      },
+      "DemoUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isPlatformAdmin": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemoRoleDto"
+            }
+          },
+          "areas": {
+            "description": "Permission groups the roles give access to",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "isPlatformAdmin",
+          "roles",
+          "areas"
+        ]
+      },
+      "DemoUsersDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemoUserDto"
+            }
+          }
+        },
+        "required": [
+          "users"
+        ]
+      },
+      "DemoLoginBodyDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "DemoSessionDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Seconds; demo sessions are not renewed"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The user id"
+          },
+          "companyIds": {
+            "description": "Companies the user holds a role in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "subject",
+          "companyIds",
+          "locale"
         ]
       },
       "CreateAccountDto": {
@@ -12564,6 +13226,22 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "unassigned": {
+            "type": "boolean",
+            "description": "An open job with an unfinished task nobody is assigned to"
           }
         },
         "required": [
@@ -12579,74 +13257,213 @@
           "technicianNames",
           "tasksDone",
           "tasksTotal",
-          "createdAt"
+          "createdAt",
+          "unassigned"
         ]
       },
-      "JobTaskInputDto": {
+      "JobShowCountsDto": {
         "type": "object",
         "properties": {
-          "description": {
-            "type": "string"
+          "open": {
+            "type": "number"
           },
-          "estimatedHours": {
-            "type": "string",
-            "example": "1.5"
+          "delivered": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
           }
         },
         "required": [
-          "description",
-          "estimatedHours"
+          "open",
+          "delivered",
+          "cancelled",
+          "all"
         ]
       },
-      "CreateJobDto": {
+      "JobFlagCountsDto": {
         "type": "object",
         "properties": {
-          "branchId": {
-            "type": "string"
-          },
-          "vehicleId": {
-            "type": "string"
-          },
-          "appointmentId": {
-            "type": "string",
-            "nullable": true,
-            "description": "Check-in of this booked appointment"
-          },
-          "complaint": {
-            "type": "string"
-          },
-          "odometerIn": {
+          "overdue": {
             "type": "number"
           },
-          "fuelLevel": {
+          "unassigned": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "overdue",
+          "unassigned"
+        ]
+      },
+      "JobStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
             "type": "string",
             "enum": [
-              "empty",
-              "quarter",
-              "half",
-              "three_quarters",
-              "full"
+              "draft",
+              "approved",
+              "assigned",
+              "in_progress",
+              "rework",
+              "qc",
+              "ready",
+              "delivered",
+              "cancelled"
             ]
           },
-          "promisedAt": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
+      "JobCategoryCountDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
             "type": "string",
-            "nullable": true,
-            "format": "date-time"
+            "nullable": true
           },
-          "tasks": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "categoryId",
+          "count"
+        ]
+      },
+      "JobTechnicianCountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ]
+      },
+      "JobBoardFacetsDto": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "$ref": "#/components/schemas/JobShowCountsDto"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/JobFlagCountsDto"
+          },
+          "statuses": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/JobTaskInputDto"
+              "$ref": "#/components/schemas/JobStatusCountDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobCategoryCountDto"
+            }
+          },
+          "technicians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobTechnicianCountDto"
             }
           }
         },
         "required": [
-          "branchId",
-          "vehicleId",
-          "complaint",
-          "odometerIn",
-          "fuelLevel",
-          "tasks"
+          "shows",
+          "flags",
+          "statuses",
+          "categories",
+          "technicians"
+        ]
+      },
+      "JobBranchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "JobBoardDto": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobListItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "How many jobs match; jobs holds at most the limit"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/JobBoardFacetsDto"
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBranchDto"
+            }
+          }
+        },
+        "required": [
+          "jobs",
+          "total",
+          "facets",
+          "branches"
+        ]
+      },
+      "SetJobCategoryDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "description": "null removes the category"
+          }
+        },
+        "required": [
+          "version",
+          "categoryId"
         ]
       },
       "JobPartyDto": {
@@ -13196,6 +14013,22 @@
             "nullable": true,
             "example": "B1 — Bay 1"
           },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCategorize": {
+            "type": "boolean",
+            "description": "The caller may set the category (in any status)"
+          },
           "customer": {
             "$ref": "#/components/schemas/JobPartyDto"
           },
@@ -13345,6 +14178,7 @@
           "status",
           "branchId",
           "branchCode",
+          "canCategorize",
           "customer",
           "vehicle",
           "complaint",
@@ -13364,6 +14198,77 @@
           "timeEntries",
           "canRecordTime",
           "additions"
+        ]
+      },
+      "JobTaskInputDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "estimatedHours": {
+            "type": "string",
+            "example": "1.5"
+          }
+        },
+        "required": [
+          "description",
+          "estimatedHours"
+        ]
+      },
+      "CreateJobDto": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "appointmentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Check-in of this booked appointment"
+          },
+          "complaint": {
+            "type": "string"
+          },
+          "odometerIn": {
+            "type": "number"
+          },
+          "fuelLevel": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "quarter",
+              "half",
+              "three_quarters",
+              "full"
+            ]
+          },
+          "promisedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobTaskInputDto"
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "complaint",
+          "odometerIn",
+          "fuelLevel",
+          "tasks"
         ]
       },
       "TechnicianDto": {
@@ -13653,6 +14558,123 @@
           "items"
         ]
       },
+      "JobCategoryDto": {
+        "type": "object",
+        "properties": {
+          "openCount": {
+            "type": "number",
+            "description": "Jobs not yet delivered or cancelled"
+          },
+          "totalCount": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "openCount",
+          "totalCount",
+          "id",
+          "name",
+          "active",
+          "version"
+        ]
+      },
+      "JobCategoryCountsDto": {
+        "type": "object",
+        "properties": {
+          "openCount": {
+            "type": "number",
+            "description": "Jobs not yet delivered or cancelled"
+          },
+          "totalCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "openCount",
+          "totalCount"
+        ]
+      },
+      "JobCategoryListDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobCategoryDto"
+            }
+          },
+          "uncategorised": {
+            "description": "Jobs without a category",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobCategoryCountsDto"
+              }
+            ]
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "categories",
+          "uncategorised",
+          "canManage"
+        ]
+      },
+      "CreateJobCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateJobCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "active"
+        ]
+      },
       "WorkshopHoursDto": {
         "type": "object",
         "properties": {
@@ -13862,6 +14884,39 @@
           "actions"
         ]
       },
+      "AppointmentWeekDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-05"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "The workshop has hours on this weekday"
+          },
+          "booked": {
+            "type": "number"
+          },
+          "checkedIn": {
+            "type": "number"
+          },
+          "noShow": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "open",
+          "booked",
+          "checkedIn",
+          "noShow",
+          "cancelled"
+        ]
+      },
       "AppointmentDayDto": {
         "type": "object",
         "properties": {
@@ -13892,6 +14947,13 @@
             "items": {
               "$ref": "#/components/schemas/AppointmentDto"
             }
+          },
+          "week": {
+            "description": "The week of the date, Sunday first: appointments starting each day, by status",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentWeekDayDto"
+            }
           }
         },
         "required": [
@@ -13900,7 +14962,8 @@
           "timeZone",
           "schedule",
           "slots",
-          "appointments"
+          "appointments",
+          "week"
         ]
       },
       "CreateAppointmentDto": {
@@ -16114,6 +17177,18 @@
               "set"
             ]
           },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "active": {
             "type": "boolean"
           },
@@ -16136,6 +17211,10 @@
             "nullable": true,
             "example": "45.00",
             "description": "Selling price per unit"
+          },
+          "needsReorder": {
+            "type": "boolean",
+            "description": "In the list: at or below a reorder point at a branch looked at (the low-stock rule)"
           }
         },
         "required": [
@@ -16148,6 +17227,108 @@
           "value"
         ]
       },
+      "PartCategoryCountDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: parts without a category"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "PartBrandCountDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "brand",
+          "count"
+        ]
+      },
+      "PartStockCountsDto": {
+        "type": "object",
+        "properties": {
+          "all": {
+            "type": "number"
+          },
+          "in": {
+            "type": "number"
+          },
+          "none": {
+            "type": "number"
+          },
+          "reorder": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "all",
+          "in",
+          "none",
+          "reorder"
+        ]
+      },
+      "PartFacetsDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCategoryCountDto"
+            }
+          },
+          "brands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartBrandCountDto"
+            }
+          },
+          "stock": {
+            "$ref": "#/components/schemas/PartStockCountsDto"
+          }
+        },
+        "required": [
+          "categories",
+          "brands",
+          "stock"
+        ]
+      },
+      "PartBranchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
       "PartListDto": {
         "type": "object",
         "properties": {
@@ -16157,6 +17338,25 @@
               "$ref": "#/components/schemas/PartListItemDto"
             }
           },
+          "total": {
+            "type": "number",
+            "description": "Parts matching the filters; the list holds at most 500"
+          },
+          "facets": {
+            "description": "Each count applies every other filter",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartFacetsDto"
+              }
+            ]
+          },
+          "branches": {
+            "description": "The branches the caller sees",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartBranchDto"
+            }
+          },
           "canCreate": {
             "type": "boolean",
             "description": "The caller may add parts"
@@ -16164,6 +17364,9 @@
         },
         "required": [
           "parts",
+          "total",
+          "facets",
+          "branches",
           "canCreate"
         ]
       },
@@ -16193,6 +17396,11 @@
               "metre",
               "set"
             ]
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
           }
         },
         "required": [
@@ -16387,6 +17595,18 @@
               "set"
             ]
           },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "active": {
             "type": "boolean"
           },
@@ -16409,6 +17629,10 @@
             "nullable": true,
             "example": "45.00",
             "description": "Selling price per unit"
+          },
+          "needsReorder": {
+            "type": "boolean",
+            "description": "In the list: at or below a reorder point at a branch looked at (the low-stock rule)"
           },
           "suppliers": {
             "description": "Active suppliers for the receive form",
@@ -16474,6 +17698,12 @@
           "brand": {
             "type": "string",
             "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Left out: unchanged. Null: no category."
           },
           "active": {
             "type": "boolean"
@@ -16584,8 +17814,24 @@
           "name": {
             "type": "string"
           },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "unit": {
             "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "onHand": {
             "type": "string"
@@ -16605,6 +17851,40 @@
           "unit",
           "onHand",
           "value"
+        ]
+      },
+      "ValuationCategoryDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "parts": {
+            "type": "number",
+            "description": "Parts with stock"
+          },
+          "value": {
+            "type": "string"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total value"
+          }
+        },
+        "required": [
+          "parts",
+          "value",
+          "sharePct"
         ]
       },
       "ValuationDto": {
@@ -16627,6 +17907,13 @@
               "$ref": "#/components/schemas/ValuationRowDto"
             }
           },
+          "categories": {
+            "description": "Value by category, largest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValuationCategoryDto"
+            }
+          },
           "totalValue": {
             "type": "string",
             "description": "Σ stock value"
@@ -16645,8 +17932,162 @@
           "asOf",
           "currency",
           "rows",
+          "categories",
           "totalValue",
           "reconciled"
+        ]
+      },
+      "PartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "partCount": {
+            "type": "number",
+            "description": "Catalogue entries"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Parts with stock in the caller’s branches"
+          },
+          "stockValue": {
+            "type": "string",
+            "example": "150.00",
+            "description": "Stock value in the caller’s branches"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total stock value"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "partCount",
+          "inStockCount",
+          "stockValue",
+          "sharePct",
+          "id",
+          "name",
+          "active",
+          "version"
+        ]
+      },
+      "CategoryStockDto": {
+        "type": "object",
+        "properties": {
+          "partCount": {
+            "type": "number",
+            "description": "Catalogue entries"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Parts with stock in the caller’s branches"
+          },
+          "stockValue": {
+            "type": "string",
+            "example": "150.00",
+            "description": "Stock value in the caller’s branches"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total stock value"
+          }
+        },
+        "required": [
+          "partCount",
+          "inStockCount",
+          "stockValue",
+          "sharePct"
+        ]
+      },
+      "PartCategoryListDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCategoryDto"
+            }
+          },
+          "uncategorised": {
+            "description": "Parts without a category",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryStockDto"
+              }
+            ]
+          },
+          "totalValue": {
+            "type": "string",
+            "description": "Stock value of all parts in the caller’s branches"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "The caller may add and change categories"
+          }
+        },
+        "required": [
+          "categories",
+          "uncategorised",
+          "totalValue",
+          "currency",
+          "canManage"
+        ]
+      },
+      "CreatePartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdatePartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "active"
         ]
       },
       "TransferSummaryDto": {

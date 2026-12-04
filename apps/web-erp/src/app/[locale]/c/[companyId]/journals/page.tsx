@@ -1,21 +1,11 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, groupDigits, isLocale } from '@erp/localization';
 import { BookText } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import {
-  buttonPrimary,
-  buttonSecondary,
-  Card,
-  EmptyState,
-  Ltr,
-  PageHeader,
-  Table,
-  td,
-  th,
-  thNum,
-} from '@/components/ui';
+import { buttonPrimary, buttonSecondary, Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -59,51 +49,45 @@ export default async function JournalsPage({
         ) : page.data.items.length === 0 ? (
           <EmptyState icon={<BookText aria-hidden size={18} />}>{t('journal.empty')}</EmptyState>
         ) : (
-          <Table caption={t('nav.journals')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('journal.number')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('journal.postingDate')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.description')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('common.total')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('journal.source')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.data.items.map((j) => (
-                <tr key={j.id}>
-                  <td className={td}>
-                    <Link href={`${base}/${j.id}`} className="font-semibold underline">
-                      <Ltr className="whitespace-nowrap">{j.number}</Ltr>
-                    </Link>
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    <Ltr>{j.postingDate}</Ltr>
-                  </td>
-                  <td className={td}>{j.description}</td>
-                  <td className={`${td} text-end`}>
-                    <Ltr className="whitespace-nowrap">
-                      {groupDigits(j.totalDebit)} {j.currency}
-                    </Ltr>
-                  </td>
-                  <td className={td}>
-                    {t(j.sourceType === 'reversal' ? 'journal.source.reversal' : 'journal.source.manual')}
+          <DataTable
+            locale={locale}
+            tableId="journals"
+            caption={t('nav.journals')}
+            pageSize={Infinity}
+            note={cursor || page.data.nextCursor ? t('table.thisPage') : undefined}
+            columns={[
+              { key: 'number', label: t('journal.number') },
+              { key: 'date', label: t('journal.postingDate') },
+              { key: 'description', label: t('common.description') },
+              { key: 'total', label: t('common.total'), numeric: true },
+              { key: 'source', label: t('journal.source') },
+            ]}
+            rows={page.data.items.map((j) => {
+              const source = t(
+                j.sourceType === 'reversal' ? 'journal.source.reversal' : 'journal.source.manual',
+              );
+              return {
+                id: j.id,
+                values: [j.number, j.postingDate, j.description, j.totalDebit, source],
+                cells: [
+                  <Link key="n" href={`${base}/${j.id}`} className="font-semibold underline">
+                    <Ltr className="whitespace-nowrap">{j.number}</Ltr>
+                  </Link>,
+                  <Ltr key="d" className="whitespace-nowrap">
+                    {j.postingDate}
+                  </Ltr>,
+                  j.description,
+                  <Ltr key="t" className="whitespace-nowrap">
+                    {groupDigits(j.totalDebit)} {j.currency}
+                  </Ltr>,
+                  <span key="s">
+                    {source}
                     {j.reversedById ? <> · {t('journal.reversedBy')}</> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </span>,
+                ],
+              };
+            })}
+          />
         )}
         {page.ok && (cursor || page.data.nextCursor) ? (
           <nav className="mt-4 flex gap-2" aria-label={t('nav.journals')}>

@@ -49,6 +49,15 @@ export class SlotDto {
   @ApiProperty() free!: number;
 }
 
+export class AppointmentWeekDayDto {
+  @ApiProperty({ example: '2026-12-05' }) date!: string;
+  @ApiProperty({ description: 'The workshop has hours on this weekday' }) open!: boolean;
+  @ApiProperty() booked!: number;
+  @ApiProperty() checkedIn!: number;
+  @ApiProperty() noShow!: number;
+  @ApiProperty() cancelled!: number;
+}
+
 export class AppointmentDayDto {
   @ApiProperty() branchId!: string;
   @ApiProperty({ example: '2026-12-05' }) date!: string;
@@ -58,6 +67,11 @@ export class AppointmentDayDto {
   slots!: SlotDto[];
   @ApiProperty({ type: [AppointmentDto], description: 'All appointments starting that day, by time' })
   appointments!: AppointmentDto[];
+  @ApiProperty({
+    type: [AppointmentWeekDayDto],
+    description: 'The week of the date, Sunday first: appointments starting each day, by status',
+  })
+  week!: AppointmentWeekDayDto[];
 }
 
 // Request bodies (validated by the shared Zod schemas).

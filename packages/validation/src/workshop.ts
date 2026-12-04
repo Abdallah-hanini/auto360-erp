@@ -120,14 +120,26 @@ export const createJobSchema = z.object({
   fuelLevel: z.enum(FUEL_LEVELS),
   promisedAt: z.string().datetime({ offset: true }).optional().nullable(),
   tasks: z.array(taskInput).min(1, 'add at least one task').max(50),
+  categoryId: uuid.optional().nullable(),
 });
 export type CreateJobInput = z.infer<typeof createJobSchema>;
 
 /** Details editable while the job is a draft (tasks freeze when the customer authorises them). */
 export const updateJobDraftSchema = createJobSchema
-  .omit({ branchId: true, vehicleId: true, appointmentId: true })
+  .omit({ branchId: true, vehicleId: true, appointmentId: true, categoryId: true })
   .extend({ version });
 export type UpdateJobDraftInput = z.infer<typeof updateJobDraftSchema>;
+
+export const createJobCategorySchema = z.object({
+  name: z.string().trim().min(1, 'give the category a name').max(100),
+  nameAr: optionalText(100),
+});
+export type CreateJobCategoryInput = z.infer<typeof createJobCategorySchema>;
+export const updateJobCategorySchema = createJobCategorySchema.extend({ version, active: z.boolean() });
+export type UpdateJobCategoryInput = z.infer<typeof updateJobCategorySchema>;
+/** The category only classifies a job, so it may also be set after delivery or cancellation. */
+export const setJobCategorySchema = z.object({ version, categoryId: uuid.nullable() });
+export type SetJobCategoryInput = z.infer<typeof setJobCategorySchema>;
 
 export const authorizeJobSchema = z.object({
   version,
@@ -181,6 +193,22 @@ export const jobListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(200),
 });
 export type JobListQuery = z.infer<typeof jobListQuerySchema>;
+
+/** Which job cards the job cards screen looks at, and the attention filters on it. */
+export const JOB_SCOPES = ['open', 'delivered', 'cancelled', 'all'] as const;
+export const JOB_FLAGS = ['overdue', 'unassigned'] as const;
+export const jobBoardQuerySchema = z.object({
+  show: z.enum(JOB_SCOPES).default('open'),
+  status: z.enum(JOB_STATUSES).optional(),
+  flag: z.enum(JOB_FLAGS).optional(),
+  categoryId: z.union([uuid, z.literal('none')]).optional(),
+  technicianId: z.union([uuid, z.literal('me')]).optional(),
+  branchId: uuid.optional(),
+  /** Job number, plate, customer, make or model. */
+  q: z.string().trim().min(1).max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(200),
+});
+export type JobBoardQuery = z.infer<typeof jobBoardQuerySchema>;
 
 // ── check-in inspection and photos (WMS-003, WEB-015) ──────────────────────
 

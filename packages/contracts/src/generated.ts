@@ -378,6 +378,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo mode: accounts that can be entered */
+        get: operations["listDemoUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo mode: a read-only session for a listed account */
+        post: operations["demoSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/accounts": {
         parameters: {
             query?: never;
@@ -934,6 +968,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/job-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filtered job cards with the number of jobs behind each filter choice */
+        get: operations["getJobBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/jobs/{jobId}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set or remove the category (workshop.job.manage on the branch; any status) */
+        post: operations["setJobCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/vehicles/{vehicleId}/jobs": {
         parameters: {
             query?: never;
@@ -1271,6 +1339,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/job-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listJobCategories"];
+        put?: never;
+        post: operations["createJobCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/job-categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateJobCategory"];
         trace?: never;
     };
     "/api/v1/companies/{companyId}/branches/{branchId}/workshop-schedule": {
@@ -2168,6 +2268,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/part-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPartCategories"];
+        put?: never;
+        post: operations["createPartCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/part-categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updatePartCategory"];
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/transfers": {
         parameters: {
             query?: never;
@@ -2604,6 +2736,8 @@ export interface components {
         MeAssignmentDto: {
             assignmentId: string;
             roleCode: string;
+            roleName: string;
+            roleNameAr?: string | null;
             /** @description null = all branches */
             branchId?: string | null;
         };
@@ -2618,6 +2752,8 @@ export interface components {
         };
         MeDto: {
             user: components["schemas"]["UserDto"];
+            /** @description A read-only demo-mode session */
+            demo: boolean;
             companies: components["schemas"]["MeCompanyDto"][];
         };
         CreateUserDto: {
@@ -2786,6 +2922,41 @@ export interface components {
             username: string;
             /** @description Shown once; the owner must change it at first sign-in */
             temporaryPassword: string;
+        };
+        DemoRoleDto: {
+            name: string;
+            nameAr?: string | null;
+            companyName: string;
+            companyNameAr?: string | null;
+            /** @description null = all branches */
+            branchName?: string | null;
+            branchNameAr?: string | null;
+        };
+        DemoUserDto: {
+            id: string;
+            displayName: string;
+            isPlatformAdmin: boolean;
+            roles: components["schemas"]["DemoRoleDto"][];
+            /** @description Permission groups the roles give access to */
+            areas: string[];
+        };
+        DemoUsersDto: {
+            users: components["schemas"]["DemoUserDto"][];
+        };
+        DemoLoginBodyDto: {
+            /** Format: uuid */
+            userId: string;
+        };
+        DemoSessionDto: {
+            accessToken: string;
+            /** @description Seconds; demo sessions are not renewed */
+            expiresIn: number;
+            /** @description The user id */
+            subject: string;
+            /** @description Companies the user holds a role in */
+            companyIds: string[];
+            /** @enum {string} */
+            locale: "en" | "ar";
         };
         CreateAccountDto: {
             /** @example 1100 */
@@ -3635,24 +3806,60 @@ export interface components {
             tasksTotal: number;
             /** Format: date-time */
             createdAt: string;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
+            /** @description An open job with an unfinished task nobody is assigned to */
+            unassigned: boolean;
         };
-        JobTaskInputDto: {
-            description: string;
-            /** @example 1.5 */
-            estimatedHours: string;
+        JobShowCountsDto: {
+            open: number;
+            delivered: number;
+            cancelled: number;
+            all: number;
         };
-        CreateJobDto: {
-            branchId: string;
-            vehicleId: string;
-            /** @description Check-in of this booked appointment */
-            appointmentId?: string | null;
-            complaint: string;
-            odometerIn: number;
+        JobFlagCountsDto: {
+            overdue: number;
+            unassigned: number;
+        };
+        JobStatusCountDto: {
             /** @enum {string} */
-            fuelLevel: "empty" | "quarter" | "half" | "three_quarters" | "full";
-            /** Format: date-time */
-            promisedAt?: string | null;
-            tasks: components["schemas"]["JobTaskInputDto"][];
+            status: "draft" | "approved" | "assigned" | "in_progress" | "rework" | "qc" | "ready" | "delivered" | "cancelled";
+            count: number;
+        };
+        JobCategoryCountDto: {
+            categoryId: string | null;
+            count: number;
+        };
+        JobTechnicianCountDto: {
+            id: string;
+            name: string;
+            count: number;
+        };
+        JobBoardFacetsDto: {
+            shows: components["schemas"]["JobShowCountsDto"];
+            flags: components["schemas"]["JobFlagCountsDto"];
+            statuses: components["schemas"]["JobStatusCountDto"][];
+            categories: components["schemas"]["JobCategoryCountDto"][];
+            technicians: components["schemas"]["JobTechnicianCountDto"][];
+        };
+        JobBranchDto: {
+            id: string;
+            code: string;
+            name: string;
+            nameAr?: string | null;
+        };
+        JobBoardDto: {
+            jobs: components["schemas"]["JobListItemDto"][];
+            /** @description How many jobs match; jobs holds at most the limit */
+            total: number;
+            facets: components["schemas"]["JobBoardFacetsDto"];
+            branches: components["schemas"]["JobBranchDto"][];
+        };
+        SetJobCategoryDto: {
+            version: number;
+            /** @description null removes the category */
+            categoryId: string | null;
         };
         JobPartyDto: {
             id: string;
@@ -3810,6 +4017,11 @@ export interface components {
             bayId?: string | null;
             /** @example B1 — Bay 1 */
             bayLabel?: string | null;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
+            /** @description The caller may set the category (in any status) */
+            canCategorize: boolean;
             customer: components["schemas"]["JobPartyDto"];
             vehicle: components["schemas"]["JobVehicleDto"];
             complaint: string;
@@ -3856,6 +4068,25 @@ export interface components {
             canRecordTime: boolean;
             /** @description Additional work, oldest first */
             additions: components["schemas"]["JobAdditionDto"][];
+        };
+        JobTaskInputDto: {
+            description: string;
+            /** @example 1.5 */
+            estimatedHours: string;
+        };
+        CreateJobDto: {
+            branchId: string;
+            vehicleId: string;
+            /** @description Check-in of this booked appointment */
+            appointmentId?: string | null;
+            complaint: string;
+            odometerIn: number;
+            /** @enum {string} */
+            fuelLevel: "empty" | "quarter" | "half" | "three_quarters" | "full";
+            /** Format: date-time */
+            promisedAt?: string | null;
+            tasks: components["schemas"]["JobTaskInputDto"][];
+            categoryId?: string | null;
         };
         TechnicianDto: {
             id: string;
@@ -3938,6 +4169,37 @@ export interface components {
             /** @description Every checklist item once; "attention" needs a note */
             items: components["schemas"]["InspectionItemDto"][];
         };
+        JobCategoryDto: {
+            /** @description Jobs not yet delivered or cancelled */
+            openCount: number;
+            totalCount: number;
+            id: string;
+            name: string;
+            nameAr?: string | null;
+            active: boolean;
+            version: number;
+        };
+        JobCategoryCountsDto: {
+            /** @description Jobs not yet delivered or cancelled */
+            openCount: number;
+            totalCount: number;
+        };
+        JobCategoryListDto: {
+            categories: components["schemas"]["JobCategoryDto"][];
+            /** @description Jobs without a category */
+            uncategorised: components["schemas"]["JobCategoryCountsDto"];
+            canManage: boolean;
+        };
+        CreateJobCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+        };
+        UpdateJobCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+            version: number;
+            active: boolean;
+        };
         WorkshopHoursDto: {
             /** @description 0 = Sunday … 6 = Saturday */
             weekday: number;
@@ -3998,6 +4260,16 @@ export interface components {
             /** @description checkIn, reschedule, cancel, noShow — what the caller can do now */
             actions: string[];
         };
+        AppointmentWeekDayDto: {
+            /** @example 2026-12-05 */
+            date: string;
+            /** @description The workshop has hours on this weekday */
+            open: boolean;
+            booked: number;
+            checkedIn: number;
+            noShow: number;
+            cancelled: number;
+        };
         AppointmentDayDto: {
             branchId: string;
             /** @example 2026-12-05 */
@@ -4009,6 +4281,8 @@ export interface components {
             slots: components["schemas"]["SlotDto"][];
             /** @description All appointments starting that day, by time */
             appointments: components["schemas"]["AppointmentDto"][];
+            /** @description The week of the date, Sunday first: appointments starting each day, by status */
+            week: components["schemas"]["AppointmentWeekDayDto"][];
         };
         CreateAppointmentDto: {
             branchId: string;
@@ -4662,6 +4936,9 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             active: boolean;
             /**
              * @description On hand in the branches the caller sees (or the chosen branch)
@@ -4677,9 +4954,43 @@ export interface components {
              * @example 45.00
              */
             salePrice?: string | null;
+            /** @description In the list: at or below a reorder point at a branch looked at (the low-stock rule) */
+            needsReorder?: boolean;
+        };
+        PartCategoryCountDto: {
+            /** @description Null: parts without a category */
+            categoryId?: string | null;
+            count: number;
+        };
+        PartBrandCountDto: {
+            brand: string;
+            count: number;
+        };
+        PartStockCountsDto: {
+            all: number;
+            in: number;
+            none: number;
+            reorder: number;
+        };
+        PartFacetsDto: {
+            categories: components["schemas"]["PartCategoryCountDto"][];
+            brands: components["schemas"]["PartBrandCountDto"][];
+            stock: components["schemas"]["PartStockCountsDto"];
+        };
+        PartBranchDto: {
+            id: string;
+            code: string;
+            name: string;
+            nameAr?: string | null;
         };
         PartListDto: {
             parts: components["schemas"]["PartListItemDto"][];
+            /** @description Parts matching the filters; the list holds at most 500 */
+            total: number;
+            /** @description Each count applies every other filter */
+            facets: components["schemas"]["PartFacetsDto"];
+            /** @description The branches the caller sees */
+            branches: components["schemas"]["PartBranchDto"][];
             /** @description The caller may add parts */
             canCreate: boolean;
         };
@@ -4690,6 +5001,8 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         SupplierChoiceDto: {
             id: string;
@@ -4744,6 +5057,9 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             active: boolean;
             /**
              * @description On hand in the branches the caller sees (or the chosen branch)
@@ -4759,6 +5075,8 @@ export interface components {
              * @example 45.00
              */
             salePrice?: string | null;
+            /** @description In the list: at or below a reorder point at a branch looked at (the low-stock rule) */
+            needsReorder?: boolean;
             /** @description Active suppliers for the receive form */
             suppliers: components["schemas"]["SupplierChoiceDto"][];
             version: number;
@@ -4775,6 +5093,11 @@ export interface components {
             name: string;
             nameAr?: string | null;
             brand?: string | null;
+            /**
+             * Format: uuid
+             * @description Left out: unchanged. Null: no category.
+             */
+            categoryId?: string | null;
             active: boolean;
         };
         PartPriceDto: {
@@ -4808,10 +5131,27 @@ export interface components {
             partId: string;
             sku: string;
             name: string;
+            nameAr?: string | null;
             unit: string;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             onHand: string;
             averageCost?: string | null;
             value: string;
+        };
+        ValuationCategoryDto: {
+            categoryId?: string | null;
+            name?: string | null;
+            nameAr?: string | null;
+            /** @description Parts with stock */
+            parts: number;
+            value: string;
+            /**
+             * @description Per cent of the total value
+             * @example 12.5
+             */
+            sharePct: string;
         };
         ValuationDto: {
             branchId?: string | null;
@@ -4819,12 +5159,71 @@ export interface components {
             asOf: string;
             currency: string;
             rows: components["schemas"]["ValuationRowDto"][];
+            /** @description Value by category, largest first */
+            categories: components["schemas"]["ValuationCategoryDto"][];
             /** @description Σ stock value */
             totalValue: string;
             /** @description Inventory account balance in the ledger (same branches) */
             ledgerBalance?: string | null;
             /** @description Stock value equals the inventory account balance */
             reconciled: boolean;
+        };
+        PartCategoryDto: {
+            /** @description Catalogue entries */
+            partCount: number;
+            /** @description Parts with stock in the caller’s branches */
+            inStockCount: number;
+            /**
+             * @description Stock value in the caller’s branches
+             * @example 150.00
+             */
+            stockValue: string;
+            /**
+             * @description Per cent of the total stock value
+             * @example 12.5
+             */
+            sharePct: string;
+            id: string;
+            name: string;
+            nameAr?: string | null;
+            active: boolean;
+            version: number;
+        };
+        CategoryStockDto: {
+            /** @description Catalogue entries */
+            partCount: number;
+            /** @description Parts with stock in the caller’s branches */
+            inStockCount: number;
+            /**
+             * @description Stock value in the caller’s branches
+             * @example 150.00
+             */
+            stockValue: string;
+            /**
+             * @description Per cent of the total stock value
+             * @example 12.5
+             */
+            sharePct: string;
+        };
+        PartCategoryListDto: {
+            categories: components["schemas"]["PartCategoryDto"][];
+            /** @description Parts without a category */
+            uncategorised: components["schemas"]["CategoryStockDto"];
+            /** @description Stock value of all parts in the caller’s branches */
+            totalValue: string;
+            currency: string;
+            /** @description The caller may add and change categories */
+            canManage: boolean;
+        };
+        CreatePartCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+        };
+        UpdatePartCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+            version: number;
+            active: boolean;
         };
         TransferSummaryDto: {
             id: string;
@@ -6002,6 +6401,48 @@ export interface operations {
             };
         };
     };
+    listDemoUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUsersDto"];
+                };
+            };
+        };
+    };
+    demoSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoLoginBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSessionDto"];
+                };
+            };
+        };
+    };
     listAccounts: {
         parameters: {
             query?: never;
@@ -7056,6 +7497,66 @@ export interface operations {
             };
         };
     };
+    getJobBoard: {
+        parameters: {
+            query?: {
+                /** @description 1–200, default 200 */
+                limit?: unknown;
+                /** @description Job number, plate, customer, make or model */
+                q?: unknown;
+                branchId?: unknown;
+                /** @description A user id, or me */
+                technicianId?: unknown;
+                /** @description A category id, or none */
+                categoryId?: unknown;
+                flag?: "overdue" | "unassigned";
+                status?: "draft" | "approved" | "assigned" | "in_progress" | "rework" | "qc" | "ready" | "delivered" | "cancelled";
+                show?: "open" | "delivered" | "cancelled" | "all";
+            };
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobBoardDto"];
+                };
+            };
+        };
+    };
+    setJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetJobCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCardDto"];
+                };
+            };
+        };
+    };
     listVehicleJobs: {
         parameters: {
             query?: never;
@@ -7616,6 +8117,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobCardDto"];
+                };
+            };
+        };
+    };
+    listJobCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
+                };
+            };
+        };
+    };
+    createJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
+                };
+            };
+        };
+    };
+    updateJobCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJobCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryListDto"];
                 };
             };
         };
@@ -8985,6 +9558,10 @@ export interface operations {
         parameters: {
             query?: {
                 includeInactive?: "true" | "false";
+                stock?: "in" | "none" | "reorder";
+                brand?: unknown;
+                /** @description A category id, or "none" */
+                categoryId?: unknown;
                 branchId?: unknown;
                 q?: unknown;
             };
@@ -9176,6 +9753,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValuationDto"];
+                };
+            };
+        };
+    };
+    listPartCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
+                };
+            };
+        };
+    };
+    createPartCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
+                };
+            };
+        };
+    };
+    updatePartCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
                 };
             };
         };

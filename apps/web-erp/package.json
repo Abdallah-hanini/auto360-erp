@@ -4,9 +4,8 @@
   "private": true,
   "description": "Next.js ERP web client (bilingual, RTL-aware, responsive).",
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "next dev --port 3001",
     "build": "next build",
-    "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest"

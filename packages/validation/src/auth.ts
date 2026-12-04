@@ -57,3 +57,7 @@ export const setupSchema = z.object({
   lastName: z.string().trim().min(1).max(100),
 });
 export type SetupInput = z.infer<typeof setupSchema>;
+
+/** Demo mode: which listed account to enter. */
+export const demoLoginSchema = z.object({ userId: z.string().uuid() });
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;

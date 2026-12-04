@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
- * AUTO360 component library (docs/DESIGN_SYSTEM.md, identity v3). Logical CSS properties keep
+ * AUTO360 component library (docs/DESIGN_SYSTEM.md, identity v4, warm minimal luxury). Logical CSS properties keep
  * every block correct in RTL; colours come from CSS variables so light and dark themes share one
  * markup. Server components only: interactive pieces live in their own client files.
  */
@@ -27,7 +27,7 @@ export function PageHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="relative mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-[var(--color-border)] pb-6 after:absolute after:start-0 after:-bottom-px after:h-0.5 after:w-12 after:bg-[var(--color-accent)] print:after:hidden">
       {/* At least 18rem (or the full width): on phones the actions wrap below the title. */}
       <div className="min-w-[min(100%,18rem)] flex-1">
         {back ? (
@@ -46,7 +46,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-[26px] leading-9 font-semibold tracking-[-0.02em] text-balance">{title}</h1>
+        <h1 className="text-[30px] leading-10 font-semibold text-balance">{title}</h1>
         {children ? (
           <div className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--color-text-muted)]">{children}</div>
         ) : null}
@@ -89,12 +89,12 @@ export function Card({
       id={id}
       aria-labelledby={title && id ? `${id}-title` : undefined}
       className={cn(
-        'mb-5 scroll-mt-36 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]',
+        'mb-6 scroll-mt-36 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]',
         className,
       )}
     >
       {title ? (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:px-7 sm:py-5">
           {description ? (
             <div className="min-w-0">
               {heading}
@@ -106,7 +106,7 @@ export function Card({
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
       ) : null}
-      <div className={flush ? '' : 'p-5 sm:p-6'}>{children}</div>
+      <div className={flush ? '' : 'p-5 sm:p-7'}>{children}</div>
     </section>
   );
 }
@@ -266,9 +266,9 @@ export function Skeleton({ className }: { className?: string }) {
 // ── controls ─────────────────────────────────────────────────────────────────
 
 const buttonBase =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-55';
-export const buttonPrimary = `${buttonBase} bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[0_1px_2px_rgb(16_24_40/0.12),inset_0_1px_0_rgb(255_255_255/0.08)] hover:bg-[var(--color-primary-hover)]`;
-export const buttonSecondary = `${buttonBase} border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_1px_2px_rgb(16_24_40/0.05)] hover:bg-[var(--color-surface-muted)]`;
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,translate] duration-150 active:translate-y-px focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-55';
+export const buttonPrimary = `${buttonBase} bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--color-primary-hover)]`;
+export const buttonSecondary = `${buttonBase} border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-control)] hover:bg-[var(--color-surface-muted)]`;
 export const buttonGhost = `${buttonBase} text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]`;
 export const buttonDanger = `${buttonBase} border border-[var(--color-danger-brand)]/50 bg-[var(--color-surface)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]`;
 /** Compact size for buttons inside tables and toolbars (combine with a variant). */
@@ -315,11 +315,28 @@ export function Field({
 
 // ── data display ─────────────────────────────────────────────────────────────
 
-export function Table({ caption, children }: { caption: string; children: ReactNode }) {
+export function Table({
+  caption,
+  children,
+  sticky,
+}: {
+  caption: string;
+  children: ReactNode;
+  /** Long tables: the rows scroll under headings that stay in view. */
+  sticky?: boolean;
+}) {
   return (
     // "relative": screen-reader-only (absolutely positioned) text inside cells stays inside the
     // scroll area instead of widening the page on phones.
-    <div className="relative overflow-x-auto scroll-quiet">
+    <div
+      className={cn(
+        'relative overflow-x-auto scroll-quiet',
+        sticky &&
+          'max-h-[70vh] overflow-y-auto print:max-h-none print:overflow-visible [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-[var(--color-surface-muted)] print:[&_thead_th]:static',
+      )}
+      // A scrolling area must be reachable by keyboard.
+      {...(sticky ? { role: 'group', 'aria-label': caption, tabIndex: 0 } : {})}
+    >
       <table className="w-full border-collapse text-sm [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-[var(--color-surface-muted)]/60 [&_tbody_tr:last-child>td]:border-b-0">
         <caption className="sr-only">{caption}</caption>
         {children}
@@ -329,13 +346,13 @@ export function Table({ caption, children }: { caption: string; children: ReactN
 }
 
 const thBase =
-  'border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-4 py-2.5 text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-[var(--color-text-muted)] uppercase first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
+  'border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-4 py-3 text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-[var(--color-text-muted)] uppercase first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
 /** Header cell (start-aligned; flips correctly in RTL). */
 export const th = `${thBase} text-start`;
 /** Header cell for numeric columns (end-aligned like the amounts below it). */
 export const thNum = `${thBase} text-end`;
 export const td =
-  'border-b border-[var(--color-border)] px-4 py-3 align-top first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
+  'border-b border-[var(--color-border)] px-4 py-3.5 align-top first:ps-5 last:pe-5 sm:first:ps-6 sm:last:pe-6';
 export const tdNum = `${td} text-end whitespace-nowrap tabular`;
 
 /** Money and codes stay left-to-right inside RTL text. */
@@ -380,7 +397,7 @@ export const filterBar =
 export const segmentGroup =
   'inline-flex flex-wrap gap-0.5 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-0.5';
 export const segmentItem =
-  'inline-flex min-h-9 items-center rounded-[6px] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] aria-[current=true]:bg-[var(--color-surface)] aria-[current=true]:text-[var(--color-text)] aria-[current=true]:shadow-[0_1px_2px_rgb(16_24_40/0.08)]';
+  'inline-flex min-h-9 items-center rounded-[6px] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] aria-[current=true]:bg-[var(--color-surface)] aria-[current=true]:text-[var(--color-text)] aria-[current=true]:shadow-[var(--shadow-control)]';
 
 /** A page-header action that jumps to a form further down the same page (e.g. "Add part"). */
 export function JumpAction({ href, label }: { href: `#${string}`; label: string }) {

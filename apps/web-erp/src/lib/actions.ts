@@ -1,10 +1,12 @@
 import 'server-only';
 import { ApiProblemError } from '@erp/api-client';
 import { createTranslator, type Locale } from '@erp/localization';
+import { cookies } from 'next/headers';
 import type { ZodTypeAny, z } from 'zod';
 import { apiFor, type Api } from './api';
 import { sessionForAction } from './session';
 
+import { FLASH_COOKIE } from './flash';
 import type { FormState } from './form-state';
 
 export type { FormState };
@@ -46,13 +48,15 @@ export async function mutate(
   if (!session) return { error: t('error.sessionEnded'), values };
   try {
     await fn(apiFor(session.accessToken));
-    return null;
   } catch (err) {
     if (err instanceof ApiProblemError) {
-      if (err.status === 403) return { error: t('error.forbidden'), values };
+      if (err.status === 403) return { error: t(session.demo ? 'demo.readOnly' : 'error.forbidden'), values };
       return { error: err.problem?.detail ?? err.problem?.title ?? t('error.title'), values };
     }
     console.error('server action failed:', err instanceof Error ? err.message : err);
     return { error: t('error.network'), values };
   }
+  // The change is saved: the next page says so once. Not httpOnly, so the page can clear it.
+  (await cookies()).set(FLASH_COOKIE, String(Date.now()), { path: '/', maxAge: 30, sameSite: 'lax' });
+  return null;
 }

@@ -21,6 +21,12 @@ const secret = (min: number) =>
     .min(min, `must be at least ${min} characters`)
     .refine((v) => !/[\s<>]/.test(v), 'looks like example text: use a random value without spaces or < >');
 
+/** Only the exact word "true" turns demo mode on; other words than "false" are rejected. */
+const demoFlag = z
+  .enum(['true', 'false', ''])
+  .default('false')
+  .transform((v) => v === 'true');
+
 export const apiEnvSchema = z
   .object({
     NODE_ENV: nodeEnv,
@@ -53,6 +59,27 @@ export const apiEnvSchema = z
     AUTH_SECRET: secret(32).optional(),
     /** builtin: one-time token for creating the first owner (POST /api/v1/auth/setup); remove after use. */
     AUTH_SETUP_TOKEN: secret(24).optional(),
+    /**
+     * Demo mode (product demonstrations): the sign-in screen offers the accounts listed in
+     * DEMO_USER_EMAILS without a password. Off unless set to "true", in every environment.
+     * Demo sessions are read-only and still pass every permission check.
+     */
+    ENABLE_DEMO_MODE: demoFlag,
+    /** Comma-separated e-mail addresses of existing users who may be entered in demo mode. */
+    DEMO_USER_EMAILS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    /** Signs demo sessions only: at least 32 random characters. Required in demo mode. */
+    DEMO_AUTH_SECRET: z.preprocess((v) => (v === '' ? undefined : v), secret(32).optional()),
+    DEMO_SESSION_MINUTES: z.coerce.number().int().min(5).max(240).default(60),
+    /** Demo sign-ins per minute per calling address (separate from the general limit). */
+    DEMO_LOGIN_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(20),
     /** Shared secret Vercel Cron sends (Authorization: Bearer …) to /api/v1/cron/daily. */
     CRON_SECRET: secret(16).optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
@@ -84,6 +111,8 @@ export const apiEnvSchema = z
     /** Check every company's alerts in the background (off in tests that drive the sweep). */
     ALERT_SWEEP: z.enum(['on', 'off']).default('on'),
     ALERT_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** How long a caller's live alerts are reused before they are computed again (0 = never). */
+    ALERTS_CACHE_SECONDS: z.coerce.number().int().min(0).max(300).default(30),
     EXPORT_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     /** Largest file kept in the database; bigger exports fail with "narrow the range". */
     EXPORT_MAX_BYTES: z.coerce
@@ -94,6 +123,12 @@ export const apiEnvSchema = z
       .default(25 * 1024 * 1024),
   })
   .superRefine((env, ctx) => {
+    if (env.ENABLE_DEMO_MODE && !env.DEMO_AUTH_SECRET)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DEMO_AUTH_SECRET'],
+        message: 'DEMO_AUTH_SECRET is required when ENABLE_DEMO_MODE=true',
+      });
     if (env.AUTH_MODE === 'builtin' && !env.AUTH_SECRET)
       ctx.addIssue({
         code: 'custom',
@@ -170,6 +205,8 @@ export const webEnvSchema = z
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     /** Key material for the encrypted session cookie: at least 32 characters of random data. */
     WEB_SESSION_SECRET: secret(32).optional(),
+    /** Shows "Quick Demo Access" on the sign-in page. The API must have demo mode on as well. */
+    ENABLE_DEMO_MODE: demoFlag,
     /** oidc: Keycloak (shop PC). builtin: the API's own sign-in (cloud), pages under /<locale>/sign-in. */
     AUTH_MODE: z.enum(['oidc', 'builtin']).default('oidc'),
   })

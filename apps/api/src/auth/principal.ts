@@ -4,6 +4,8 @@ export interface Principal {
   userId: string;
   email: string;
   isPlatformAdmin: boolean;
+  /** Signed in through demo mode (read-only). */
+  demo?: boolean;
 }
 
 /** Effective scope for the permission a route requires, resolved on the server per request. */

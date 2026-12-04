@@ -46,6 +46,21 @@ export default async function PartPage({
   );
   if (!res.ok) return res.status === 404 ? notFound() : <ProblemNotice result={res} locale={locale} />;
   const p = res.data;
+  const categories = p.canEdit
+    ? await attempt(async () =>
+        unwrap(
+          await api.GET('/api/v1/companies/{companyId}/part-categories', {
+            params: { path: { companyId } },
+          }),
+        ),
+      )
+    : null;
+  if (categories && !categories.ok) return <ProblemNotice result={categories} locale={locale} />;
+  const category = p.categoryName
+    ? locale === 'ar' && p.categoryNameAr
+      ? p.categoryNameAr
+      : p.categoryName
+    : null;
   const act = (op: PartOp) => partAction.bind(null, locale, companyId, p.id, op);
   const unit = t(`inv.unit.${p.unit}` as MessageKey);
   return (
@@ -54,6 +69,7 @@ export default async function PartPage({
         <span className="inline-flex flex-wrap items-center gap-2">
           {p.active ? null : <Badge>{t('bay.inactive')}</Badge>}
           {p.brand ? <span>{p.brand} ·</span> : null}
+          <span data-part-category>{category ?? t('inv.noCategory')} ·</span>
           <span>{unit}</span>·
           <span>
             {t('inv.onHand')} <Ltr>{p.onHand}</Ltr> · {t('inv.value')}{' '}
@@ -359,6 +375,23 @@ export default async function PartPage({
                       maxLength={80}
                       className={`${inputClass} w-36`}
                     />
+                  </label>
+                  <label className={fieldLabel}>
+                    {t('inv.category')}
+                    <select
+                      name="categoryId"
+                      defaultValue={p.categoryId ?? ''}
+                      className={`${inputClass} w-44`}
+                    >
+                      <option value="">{t('inv.noCategory')}</option>
+                      {categories?.data.categories
+                        .filter((c) => c.active || c.id === p.categoryId)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {locale === 'ar' && c.nameAr ? c.nameAr : c.name}
+                          </option>
+                        ))}
+                    </select>
                   </label>
                   <label className={fieldLabel}>
                     {t('common.status')}

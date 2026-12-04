@@ -3,19 +3,9 @@ import { createTranslator, isLocale } from '@erp/localization';
 import { Car } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import {
-  buttonSecondary,
-  Card,
-  EmptyState,
-  filterBar,
-  inputClass,
-  Ltr,
-  PageHeader,
-  Table,
-  td,
-  th,
-} from '@/components/ui';
+import { buttonSecondary, Card, EmptyState, filterBar, inputClass, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -79,47 +69,40 @@ export default async function VehiclesPage({
         ) : list.data.length === 0 ? (
           <EmptyState icon={<Car aria-hidden size={18} />}>{t('veh.empty')}</EmptyState>
         ) : (
-          <Table caption={t('veh.title')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('veh.plate')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('veh.make')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('veh.owner')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('veh.vin')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.map((v) => (
-                <tr key={v.id}>
-                  <th scope="row" className={`${td} text-start font-medium`}>
-                    <Link
-                      href={`${base}/vehicles/${v.id}`}
-                      className="text-[var(--color-primary)] hover:underline"
-                    >
-                      <Ltr>{v.plate}</Ltr>
-                    </Link>
-                  </th>
-                  <td className={td}>{`${v.make} ${v.model}${v.year ? ` (${v.year})` : ''}`}</td>
-                  <td className={td}>
-                    <Link href={`${base}/customers/${v.customerId}`} className="hover:underline">
-                      {v.customerName}
-                    </Link>
-                  </td>
-                  <td className={td}>
-                    <Ltr>{v.vin ?? '—'}</Ltr>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            locale={locale}
+            tableId="vehicles"
+            caption={t('veh.title')}
+            exportName="vehicles"
+            limit={200}
+            columns={[
+              { key: 'plate', label: t('veh.plate'), primary: true },
+              { key: 'make', label: t('veh.make') },
+              { key: 'owner', label: t('veh.owner') },
+              { key: 'vin', label: t('veh.vin') },
+            ]}
+            rows={list.data.map((v) => {
+              const model = `${v.make} ${v.model}${v.year ? ` (${v.year})` : ''}`;
+              return {
+                id: v.id,
+                values: [v.plate, model, v.customerName, v.vin ?? null],
+                cells: [
+                  <Link
+                    key="p"
+                    href={`${base}/vehicles/${v.id}`}
+                    className="text-[var(--color-primary)] hover:underline"
+                  >
+                    <Ltr>{v.plate}</Ltr>
+                  </Link>,
+                  model,
+                  <Link key="o" href={`${base}/customers/${v.customerId}`} className="hover:underline">
+                    {v.customerName}
+                  </Link>,
+                  <Ltr key="v">{v.vin ?? '—'}</Ltr>,
+                ],
+              };
+            })}
+          />
         )}
       </Card>
     </>

@@ -16,7 +16,8 @@
     "start": "node dist/main.js",
     "dev": "nest start --watch",
     "openapi:generate": "pnpm run build && node dist/openapi.js ../../packages/contracts/openapi.json",
-    "iam:bootstrap-admin": "node dist/cli/bootstrap-admin.js"
+    "iam:bootstrap-admin": "node dist/cli/bootstrap-admin.js",
+    "demo:seed": "pnpm run build && node dist/cli/demo-seed.js"
   },
   "dependencies": {
     "@erp/localization": "workspace:*",

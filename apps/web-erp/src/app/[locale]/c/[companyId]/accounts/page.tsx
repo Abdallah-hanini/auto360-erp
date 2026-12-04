@@ -1,4 +1,5 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, isLocale, type MessageKey } from '@erp/localization';
 import { accountReportingClasses, accountTypes } from '@erp/validation';
 import { ListTree } from 'lucide-react';
@@ -6,7 +7,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { SimpleForm } from '@/components/SimpleForm';
-import { Badge, Card, EmptyState, Ltr, PageHeader, Table, td, th, JumpAction } from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader, JumpAction } from '@/components/ui';
 import { accountLabel, accountTree } from '@/lib/accounts';
 import { attempt } from '@/lib/api';
 import { loadCompany, localName } from '@/lib/context';
@@ -44,57 +45,54 @@ export default async function AccountsPage({
         ) : accounts.data.length === 0 ? (
           <EmptyState icon={<ListTree aria-hidden size={18} />}>{t('account.empty')}</EmptyState>
         ) : (
-          <Table caption={t('nav.accounts')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('common.code')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.name')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('account.type')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('account.kind')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('account.reportingClass')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {accountTree(accounts.data).map(({ account: a, depth }) => (
-                <tr key={a.id}>
-                  <td className={td}>
-                    <span style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
-                      <Ltr className={a.isPosting ? '' : 'font-semibold'}>{a.code}</Ltr>
+          <DataTable
+            locale={locale}
+            tableId="accounts"
+            caption={t('nav.accounts')}
+            sortable={false}
+            pageSize={Infinity}
+            columns={[
+              { key: 'code', label: t('common.code') },
+              { key: 'name', label: t('common.name') },
+              { key: 'type', label: t('account.type') },
+              { key: 'kind', label: t('account.kind') },
+              { key: 'class', label: t('account.reportingClass') },
+            ]}
+            rows={accountTree(accounts.data).map(({ account: a, depth }) => {
+              const kind = t(a.isPosting ? 'account.posting' : 'account.header');
+              const cls = a.reportingClass ? t(`account.class.${a.reportingClass}` as MessageKey) : null;
+              const name = localName(a, locale);
+              return {
+                id: a.id,
+                values: [a.code, name, typeLabel(a.type), kind, cls],
+                cells: [
+                  <span key="c" style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
+                    <Ltr className={a.isPosting ? '' : 'font-semibold'}>{a.code}</Ltr>
+                  </span>,
+                  a.isPosting && can('accounting.journal.read') ? (
+                    <Link
+                      key="n"
+                      href={`/${locale}/c/${companyId}/ledger?account=${a.id}`}
+                      className="text-[var(--color-primary)] hover:underline"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span key="n" className={a.isPosting ? '' : 'font-semibold'}>
+                      {name}
                     </span>
-                  </td>
-                  <td className={`${td} ${a.isPosting ? '' : 'font-semibold'}`}>
-                    {a.isPosting && can('accounting.journal.read') ? (
-                      <Link
-                        href={`/${locale}/c/${companyId}/ledger?account=${a.id}`}
-                        className="text-[var(--color-primary)] hover:underline"
-                      >
-                        {localName(a, locale)}
-                      </Link>
-                    ) : (
-                      localName(a, locale)
-                    )}
-                  </td>
-                  <td className={td}>{typeLabel(a.type)}</td>
-                  <td className={td}>{t(a.isPosting ? 'account.posting' : 'account.header')}</td>
-                  <td className={td}>
-                    {a.reportingClass ? (
-                      <Badge tone="info">{t(`account.class.${a.reportingClass}` as MessageKey)}</Badge>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  ),
+                  typeLabel(a.type),
+                  kind,
+                  cls ? (
+                    <Badge key="r" tone="info">
+                      {cls}
+                    </Badge>
+                  ) : null,
+                ],
+              };
+            })}
+          />
         )}
       </Card>
       {can('accounting.account.manage') ? (

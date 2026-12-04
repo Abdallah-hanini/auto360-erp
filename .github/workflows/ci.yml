@@ -74,6 +74,9 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           pnpm test:smoke
       - name: Web end-to-end (sign-in through dev Keycloak, all screens)
+        env:
+          # The dev Keycloak registers the web app on 3001 (ERP_PUBLIC_URL in docker-compose.yml).
+          E2E_WEB_PORT: '3001'
         run: |
           pnpm auth:up
           pnpm test:e2e-web

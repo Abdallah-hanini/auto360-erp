@@ -2,6 +2,7 @@ import { resolveLocale } from '@erp/localization';
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { signInConfig } from '@/lib/config';
+import { demoConfig } from '@/lib/demo';
 import { oidc, oidcConfiguration } from '@/lib/oidc';
 import { safeReturnTo } from '@/lib/session-crypto';
 import { writeLoginState } from '@/lib/session';
@@ -13,7 +14,10 @@ export async function GET(req: NextRequest) {
   const returnTo = safeReturnTo(req.nextUrl.searchParams.get('returnTo'), '/');
   const locale = resolveLocale(returnTo.split('/')[1]);
   if (!c) return new NextResponse('Sign-in is not configured on this server.', { status: 503 });
-  if (c.mode === 'builtin')
+  const query = req.nextUrl.searchParams;
+  // Demo mode: our sign-in page first (demo accounts, and a button on to the identity server).
+  const chooser = !!demoConfig() && query.get('direct') !== '1' && query.get('prompt') !== 'login';
+  if (c.mode === 'builtin' || chooser)
     return NextResponse.redirect(
       `${c.publicUrl}/${locale}/sign-in?returnTo=${encodeURIComponent(returnTo)}`,
       303,

@@ -1,25 +1,13 @@
 import { unwrap } from '@erp/api-client';
+import { SearchSelect } from '@/components/SearchSelect';
 import { createTranslator, formatDateTime, isLocale, type MessageKey } from '@erp/localization';
 import { randomUUID } from 'node:crypto';
 import { ArrowLeftRight } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import {
-  Badge,
-  Card,
-  EmptyState,
-  inputClass,
-  Ltr,
-  PageHeader,
-  Table,
-  td,
-  tdNum,
-  th,
-  thNum,
-  fieldLabel,
-  Tabs,
-} from '@/components/ui';
+import { Badge, Card, EmptyState, fieldLabel, inputClass, Ltr, PageHeader, Tabs } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
@@ -119,14 +107,18 @@ export default async function TransfersPage({
                 <div key={i} className="flex flex-wrap items-end gap-3" data-transfer-row={i}>
                   <label className={fieldLabel}>
                     {`${t('inv.sku')} ${i + 1}`}
-                    <select name={`part${i}`} defaultValue="" className={`${inputClass} w-72`}>
-                      <option value="">—</option>
-                      {choices.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {`${c.sku} — ${c.name} (${c.onHand} ${t(`inv.unit.${c.unit}` as MessageKey)})`}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchSelect
+                      locale={locale}
+                      name={`part${i}`}
+                      className="w-72"
+                      options={[
+                        { value: '', label: '—' },
+                        ...choices.map((c) => ({
+                          value: c.id,
+                          label: `${c.sku} — ${c.name} (${c.onHand} ${t(`inv.unit.${c.unit}` as MessageKey)})`,
+                        })),
+                      ]}
+                    />
                   </label>
                   <label className={fieldLabel}>
                     {`${t('inv.quantity')} ${i + 1}`}
@@ -158,63 +150,49 @@ export default async function TransfersPage({
         <EmptyState icon={<ArrowLeftRight aria-hidden size={18} />}>{t('tr.none')}</EmptyState>
       ) : (
         <Card title={t('tr.title')} flush>
-          <Table caption={t('tr.title')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('inv.number')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('tr.route')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.value')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('tr.sent')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.status')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.transfers.map((x) => (
-                <tr key={x.id} data-transfer={x.number} data-status={x.status}>
-                  <td className={td}>
-                    <Link
-                      href={`${base}/transfers/${x.id}`}
-                      className="font-medium text-[var(--color-primary)] hover:underline"
-                    >
-                      <Ltr>{x.number}</Ltr>
-                    </Link>
-                  </td>
-                  <td className={td}>
-                    <Ltr>{`${x.fromBranchCode} → ${x.toBranchCode}`}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{x.value}</Ltr>
-                  </td>
-                  <td className={td}>
-                    {x.dispatchedByName} · {formatDateTime(locale, x.dispatchedAt, company.timezone)}
-                  </td>
-                  <td className={td}>
-                    <Badge
-                      tone={
-                        x.status === 'in_transit'
-                          ? 'warning'
-                          : x.status === 'received'
-                            ? 'success'
-                            : 'neutral'
-                      }
-                    >
-                      {t(`tr.status.${x.status}` as MessageKey)}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            locale={locale}
+            tableId="transfers"
+            caption={t('tr.title')}
+            exportName="transfers"
+            limit={500}
+            columns={[
+              { key: 'number', label: t('inv.number') },
+              { key: 'route', label: t('tr.route') },
+              { key: 'value', label: t('inv.value'), numeric: true },
+              { key: 'sent', label: t('tr.sent') },
+              { key: 'status', label: t('common.status') },
+            ]}
+            rows={d.transfers.map((x) => {
+              const route = `${x.fromBranchCode} → ${x.toBranchCode}`;
+              const state = t(`tr.status.${x.status}` as MessageKey);
+              return {
+                id: x.id,
+                attrs: { 'data-transfer': x.number, 'data-status': x.status },
+                values: [x.number, route, x.value, x.dispatchedAt, state],
+                cells: [
+                  <Link
+                    key="n"
+                    href={`${base}/transfers/${x.id}`}
+                    className="font-medium text-[var(--color-primary)] hover:underline"
+                  >
+                    <Ltr>{x.number}</Ltr>
+                  </Link>,
+                  <Ltr key="r">{route}</Ltr>,
+                  <Ltr key="v">{x.value}</Ltr>,
+                  `${x.dispatchedByName} · ${formatDateTime(locale, x.dispatchedAt, company.timezone)}`,
+                  <Badge
+                    key="s"
+                    tone={
+                      x.status === 'in_transit' ? 'warning' : x.status === 'received' ? 'success' : 'neutral'
+                    }
+                  >
+                    {state}
+                  </Badge>,
+                ],
+              };
+            })}
+          />
         </Card>
       )}
     </>

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, type AlertSettings } from '@prisma/client';
 import {
   OVERDUE_ALERT_DAYS,
@@ -12,6 +12,8 @@ import type { CompanyScope, Principal } from '../auth/principal';
 import { AuthzService } from '../authz/authz.service';
 import { resolveScope } from '../authz/scope';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors';
+import { TtlCache } from '../common/ttl-cache';
+import { API_ENV, type ApiEnv } from '../config/env';
 import { PrismaService } from '../infra/prisma.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import { percent, AnalyticsService } from '../reporting/analytics.service';
@@ -41,12 +43,17 @@ const inScope = (s: CompanyScope, branchId: string) => s.allBranches || s.branch
  */
 @Injectable()
 export class PlanningService {
+  private readonly liveAlerts: TtlCache<AlertsDto>;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly authz: AuthzService,
     private readonly analytics: AnalyticsService,
     private readonly statements: StatementsService,
-  ) {}
+    @Inject(API_ENV) env: ApiEnv,
+  ) {
+    this.liveAlerts = new TtlCache(env.ALERTS_CACHE_SECONDS * 1000);
+  }
 
   private async branchOf(companyId: string, branchId: string) {
     const b = await this.prisma.branch.findUnique({ where: { companyId_id: { companyId, id: branchId } } });
@@ -156,13 +163,19 @@ export class PlanningService {
           where: { companyId: scope.companyId, ...branchWhere, part: { active: true } },
           include: { part: true, branch: { select: { code: true } } },
         });
-        const pairs = levels.map((l) => ({ branchId: l.branchId, partId: l.partId }));
-        if (pairs.length === 0) return { levels, stock: [], reserved: [] };
+        if (levels.length === 0) return { levels, stock: [], reserved: [] };
+        // The branches and parts that have levels (extra pairs are never looked up below): one
+        // condition per (branch, part) pair does not scale to thousands of reorder points.
+        const where = {
+          companyId: scope.companyId,
+          branchId: { in: [...new Set(levels.map((l) => l.branchId))] },
+          partId: { in: [...new Set(levels.map((l) => l.partId))] },
+        };
         const [stock, reserved] = await Promise.all([
-          tx.stock.findMany({ where: { companyId: scope.companyId, OR: pairs } }),
+          tx.stock.findMany({ where }),
           tx.jobPart.groupBy({
             by: ['branchId', 'partId'],
-            where: { companyId: scope.companyId, status: 'reserved', OR: pairs },
+            where: { ...where, status: 'reserved' },
             _sum: { quantity: true },
           }),
         ]);
@@ -172,11 +185,13 @@ export class PlanningService {
     );
     const lines: LowStockDto['lines'] = [];
     let suggestedValue = new D(0);
+    const pair = (x: { branchId: string; partId: string }) => `${x.branchId}:${x.partId}`;
+    const stockOf = new Map(r.stock.map((x) => [pair(x), x]));
+    const reservedOf = new Map(r.reserved.map((x) => [pair(x), x._sum.quantity]));
     for (const l of r.levels) {
-      const s = r.stock.find((x) => x.branchId === l.branchId && x.partId === l.partId);
+      const s = stockOf.get(pair(l));
       const onHand = s?.onHand ?? new D(0);
-      const res =
-        r.reserved.find((x) => x.branchId === l.branchId && x.partId === l.partId)?._sum.quantity ?? new D(0);
+      const res = reservedOf.get(pair(l)) ?? new D(0);
       const pos = stockPosition(onHand, res, l.minQuantity, l.reorderQuantity);
       if (pos.status === 'ok') continue;
       const avg = s && s.onHand.greaterThan(0) ? s.value.dividedBy(s.onHand) : null;
@@ -308,8 +323,8 @@ export class PlanningService {
       throw unprocessable('Choose one of your branches: company targets cover branches outside your scope');
     const from = `${q.year}-01-01`;
     const to = `${q.year}-12-31`;
-    const [sales, all, today, manage] = await Promise.all([
-      this.analytics.sales(scope, { from, to, branchId: q.branchId }),
+    const [byMonth, all, today, manage] = await Promise.all([
+      this.analytics.salesByMonth(scope, { from, to, branchId: q.branchId }),
       this.prisma.salesTarget.findMany({
         where: {
           companyId: scope.companyId,
@@ -332,7 +347,7 @@ export class PlanningService {
     const months = Array.from({ length: 12 }, (_, i) => {
       const month = `${q.year}-${String(i + 1).padStart(2, '0')}`;
       const target = mine.find((t) => monthKey(t.month) === month)?.amount ?? null;
-      const actual = new D(sales.byMonth.find((m) => m.month === month)?.sales ?? 0);
+      const actual = new D(byMonth.find((m) => m.month === month)?.sales ?? 0);
       if (target) {
         targetTotal = targetTotal.plus(target);
         actualOfTargeted = actualOfTargeted.plus(actual);
@@ -482,7 +497,11 @@ export class PlanningService {
     return out;
   }
 
-  /** Alerts the caller may see now, each from the report that explains it (any member may ask). */
+  /**
+   * Alerts the caller may see now, each from the report that explains it (any member may ask).
+   * Permissions and settings are read on every request; the figures may be reused for
+   * ALERTS_CACHE_SECONDS, and `asOf` says when they were computed.
+   */
   async alerts(companyId: string, p: Principal): Promise<AlertsDto> {
     const grants = await this.authz.grants(p.userId, companyId);
     if (grants.length === 0) throw notFound('Company');
@@ -492,6 +511,18 @@ export class PlanningService {
       this.today(companyId),
       this.alertSettings(companyId),
     ]);
+    // A changed permission, setting or date makes a new key, so it applies at once.
+    const key = JSON.stringify([companyId, p.userId, inv, fin, settings.version, date, currency]);
+    return this.liveAlerts.get(key, () => this.computeAlerts(inv, fin, settings, date, currency));
+  }
+
+  private async computeAlerts(
+    inv: CompanyScope | null | undefined,
+    fin: CompanyScope | null | undefined,
+    settings: SettingsRow,
+    date: string,
+    currency: string,
+  ): Promise<AlertsDto> {
     const drafts: AlertDraft[] = [];
     if (inv && settings.stockEnabled) drafts.push(...(await this.stockAlerts(inv)));
     if (fin)

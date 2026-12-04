@@ -2,9 +2,31 @@ import { unwrap } from '@erp/api-client';
 import { createTranslator, groupDigits, type Locale, type MessageKey } from '@erp/localization';
 import { BellRing, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { Suspense, type ComponentProps } from 'react';
 import { attempt, type Api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { Card } from '../ui';
+import { Card, Skeleton } from '../ui';
+
+/**
+ * The alerts card without holding the page back: alerts are computed live from several reports, so
+ * the rest of the page is sent first and this block streams in.
+ */
+export function StreamedAlertsCard(props: ComponentProps<typeof AlertsCard>) {
+  const t = createTranslator(props.locale);
+  return (
+    <Suspense
+      fallback={
+        <Card title={t('plan.alertsNow')} className="mb-6">
+          <div aria-busy="true">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </Card>
+      }
+    >
+      <AlertsCard {...props} />
+    </Suspense>
+  );
+}
 
 /**
  * Business alerts (R3a), computed live by the API from the reports that explain them; each person

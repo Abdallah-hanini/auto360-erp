@@ -176,6 +176,28 @@ describe('booking rules', () => {
   });
 });
 
+describe('the week around a day', () => {
+  it('runs Sunday to Saturday and counts each day’s appointments by status', async () => {
+    const d = (
+      await api(app, tok.tech).get(`${base()}/appointments?branchId=${ids.DOH}&date=${day}`).expect(200)
+    ).body;
+    const dates = d.week.map((w: { date: string }) => w.date);
+    expect(dates).toHaveLength(7);
+    expect(new Date(`${dates[0]}T00:00:00Z`).getUTCDay()).toBe(0);
+    const mine = d.week.find((w: { date: string }) => w.date === day);
+    expect(mine.open).toBe(true);
+    const of = (status: string) =>
+      d.appointments.filter((a: { status: string }) => a.status === status).length;
+    expect(mine).toMatchObject({
+      booked: of('booked'),
+      checkedIn: of('checked_in'),
+      noShow: of('no_show'),
+      cancelled: of('cancelled'),
+    });
+    expect(mine.booked).toBeGreaterThan(0);
+  });
+});
+
 describe('changes, check-in and scope', () => {
   it('rescheduling follows the same rules; cancelling frees the bay; closed appointments cannot change', async () => {
     const a = (await api(app, tok.advisor).get(`${base()}/appointments/${ids.apptA}`).expect(200)).body;

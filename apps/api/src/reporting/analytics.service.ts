@@ -75,6 +75,29 @@ export class AnalyticsService {
     return this.prisma.company.findUniqueOrThrow({ where: { id } });
   }
 
+  /** Posted invoices and credit notes of a range: the one definition of "sales" documents. */
+  private salesDocs(companyId: string, q: RangeQuery, branchFilter: Prisma.Sql) {
+    return Prisma.sql`
+      SELECT i.id, i.kind, i.branch_id, i.customer_id, i.journal_id, i.tax_amount, i.total, i.discount_amount, j.posting_date,
+             CASE WHEN i.kind = 'credit_note' THEN -1 ELSE 1 END AS sign
+        FROM workshop.invoice i JOIN accounting.journal j ON j.id = i.journal_id
+       WHERE i.company_id = ${companyId}::uuid AND j.posting_date BETWEEN ${q.from}::date AND ${q.to}::date ${branchFilter}`;
+  }
+
+  private monthlySales(db: Prisma.TransactionClient, docs: Prisma.Sql) {
+    return db.$queryRaw<{ month: string; sales: Dec }[]>`
+      WITH d AS (${docs})
+      SELECT to_char(posting_date, 'YYYY-MM') AS month, coalesce(sum(sign * (total - tax_amount)), 0) AS sales
+        FROM d GROUP BY 1 ORDER BY 1`;
+  }
+
+  /** The sales report's monthly figures alone, for callers that need nothing else (target pace). */
+  async salesByMonth(scope: CompanyScope, q: RangeQuery): Promise<{ month: string; sales: string }[]> {
+    const f = await this.docFilter(scope, q.branchId, 'i.branch_id');
+    const rows = await this.monthlySales(this.prisma, this.salesDocs(scope.companyId, q, f));
+    return rows.map((m) => ({ month: m.month, sales: money(m.sales) }));
+  }
+
   async sales(scope: CompanyScope, q: RangeQuery): Promise<SalesReportDto> {
     const f = await this.docFilter(scope, q.branchId, 'i.branch_id');
     const lf = await ledgerBranchFilter(this.prisma, scope, q.branchId, Prisma.raw('l.branch_id'));
@@ -82,11 +105,7 @@ export class AnalyticsService {
     const settings = await this.prisma.postingSettings.findUnique({ where: { companyId: scope.companyId } });
     const labourAcc = settings?.labourRevenueAccountId ?? null;
     const partsAcc = settings?.partsRevenueAccountId ?? null;
-    const docs = Prisma.sql`
-      SELECT i.id, i.kind, i.branch_id, i.customer_id, i.journal_id, i.tax_amount, i.total, i.discount_amount, j.posting_date,
-             CASE WHEN i.kind = 'credit_note' THEN -1 ELSE 1 END AS sign
-        FROM workshop.invoice i JOIN accounting.journal j ON j.id = i.journal_id
-       WHERE i.company_id = ${scope.companyId}::uuid AND j.posting_date BETWEEN ${q.from}::date AND ${q.to}::date ${f}`;
+    const docs = this.salesDocs(scope.companyId, q, f);
     const r = await this.prisma.$transaction(async (tx) => {
       const [totals] = await tx.$queryRaw<
         { invoices: bigint; credits: bigint; sales: Dec; tax: Dec; discount: Dec }[]
@@ -104,10 +123,7 @@ export class AnalyticsService {
         WITH d AS (${docs})
         SELECT b.code, count(*) FILTER (WHERE d.kind = 'invoice') AS invoices, coalesce(sum(d.sign * (d.total - d.tax_amount)), 0) AS sales
           FROM d JOIN org.branch b ON b.id = d.branch_id GROUP BY b.code ORDER BY b.code`;
-      const byMonth = await tx.$queryRaw<{ month: string; sales: Dec }[]>`
-        WITH d AS (${docs})
-        SELECT to_char(posting_date, 'YYYY-MM') AS month, coalesce(sum(sign * (total - tax_amount)), 0) AS sales
-          FROM d GROUP BY 1 ORDER BY 1`;
+      const byMonth = await this.monthlySales(tx, docs);
       const top = await tx.$queryRaw<{ kind: string; description: string; qty: Dec; amount: Dec }[]>`
         WITH d AS (${docs})
         SELECT l.kind, l.description, coalesce(sum(d.sign * l.hours), 0) AS qty, coalesce(sum(d.sign * l.amount), 0) AS amount
@@ -323,15 +339,17 @@ export class AnalyticsService {
                          coalesce(sum(quantity) FILTER (WHERE kind = 'receipt'), 0) AS received_qty
                     FROM m WHERE created_at >= ${start} AND created_at < ${end} GROUP BY part_id),
         last_issue AS (SELECT part_id, max(created_at) AS at FROM m WHERE kind = 'issue' AND created_at < ${end} GROUP BY part_id),
-        parts AS (SELECT part_id FROM closing UNION SELECT part_id FROM opening UNION SELECT part_id FROM flows)
+        parts AS (SELECT part_id FROM closing UNION SELECT part_id FROM opening UNION SELECT part_id FROM flows),
+        -- One total per part (all branches), computed once: a subquery per part rescans both sets.
+        opening_part AS (SELECT part_id, sum(on_hand_after) AS qty, sum(value_after) AS val FROM opening GROUP BY part_id),
+        closing_part AS (SELECT part_id, sum(on_hand_after) AS qty, sum(value_after) AS val FROM closing GROUP BY part_id)
         SELECT p.id AS part_id, p.sku, p.name, p.unit,
-               coalesce((SELECT sum(on_hand_after) FROM opening o WHERE o.part_id = p.id), 0) AS open_qty,
-               coalesce((SELECT sum(value_after) FROM opening o WHERE o.part_id = p.id), 0) AS open_val,
-               coalesce((SELECT sum(on_hand_after) FROM closing c WHERE c.part_id = p.id), 0) AS close_qty,
-               coalesce((SELECT sum(value_after) FROM closing c WHERE c.part_id = p.id), 0) AS close_val,
+               coalesce(op.qty, 0) AS open_qty, coalesce(op.val, 0) AS open_val,
+               coalesce(cl.qty, 0) AS close_qty, coalesce(cl.val, 0) AS close_val,
                coalesce(fl.issued_qty, 0) AS issued_qty, coalesce(fl.issued_val, 0) AS issued_val,
                coalesce(fl.received_qty, 0) AS received_qty, li.at AS last_issue
           FROM parts x JOIN inventory.part p ON p.id = x.part_id
+          LEFT JOIN opening_part op ON op.part_id = p.id LEFT JOIN closing_part cl ON cl.part_id = p.id
           LEFT JOIN flows fl ON fl.part_id = p.id LEFT JOIN last_issue li ON li.part_id = p.id
          ORDER BY p.sku`;
       const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });

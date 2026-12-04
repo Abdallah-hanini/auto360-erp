@@ -51,6 +51,20 @@ pnpm dev                        # api :4000, worker health :4100, web :3000, Exp
 - Web: http://localhost:3000 (redirects to `/en` or `/ar` by `Accept-Language`)
 - Mobile: `pnpm --filter @erp/customer-mobile dev` (or `manager-mobile`), then open in Expo Go / a simulator. On a physical device set `EXPO_PUBLIC_API_URL` to your machine's LAN address and add that origin to `API_CORS_ORIGINS`.
 
+For local customer-app sign-in, run `pnpm auth:up`. This creates the development-only public Keycloak client `erp-customer-mobile` with PKCE; there are no bundled customer accounts. On launch, the app silently reuses an existing Keycloak SSO session for any provisioned user, then falls back to the sign-in screen if no session is available. API authorization and customer ownership checks still apply. Create test identities in the `erp` realm through Keycloak before signing in, for example with `docker compose exec keycloak bash /erp-scripts/bootstrap-admin.sh <username> <email> <first> <last> --no-otp` (the command prints a temporary password; create another username to test switching). The native app stores refresh credentials in SecureStore; the browser preview keeps tokens in memory only. Production customer registration/OTP remains unconfigured (D-09).
+
+## Faster local run (one command)
+
+```bash
+pnpm start:local                # or double-click scripts/start-local.cmd on Windows
+```
+
+Starts the database, Redis and sign-in server, applies migrations, builds, runs the API, worker and web (http://localhost:3001) and opens the browser. Pages are built beforehand, so nothing compiles while you click. `--skip-build` reuses the last build; `--no-open` leaves the browser alone. It needs the setup below done once, and refuses a database that is not on this PC. Use `pnpm dev` while editing code.
+
+## Demo mode
+
+Passwordless, view-only sign-in for demonstrations, off by default: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
+
 ## Shop server (Windows PC)
 
 Production runs on one Windows PC in the shop with Docker Desktop: HTTPS on the shop Wi-Fi, a local Keycloak for sign-in, and automatic backups. The owner's step-by-step guide is [docs/DEPLOY_WINDOWS.md](docs/DEPLOY_WINDOWS.md). Files are in `deploy/`. `pnpm deploy:verify --env-file <file>` checks a running server end to end.
@@ -92,6 +106,26 @@ CI runs the same steps: `.github/workflows/ci.yml`.
 ## Changing the API contract
 
 Edit DTOs/controllers in `apps/api`, then `pnpm contracts:generate` and commit `packages/contracts/openapi.json` and `src/generated.ts`. Clients only call the API through `@erp/api-client`.
+
+## Synthetic sales demo
+
+With the local PostgreSQL database running, seed clearly labelled synthetic customers, vehicles, parts,
+stock, jobs, approved quotes and paid invoices:
+
+```bash
+pnpm --filter @erp/api demo:seed
+```
+
+The seed refuses production databases and uses the existing first company, branch and active user.
+
+For demonstrating the reports, build a separate sample company with a year of history and readable
+invented names (once per database, about 15 minutes; run `pnpm build` first and stop the app):
+
+```bash
+pnpm demo:showcase
+```
+
+It refuses production and non-local databases. Its figures, including the 5% demo tax, are illustrations.
 
 ## Adding a migration
 

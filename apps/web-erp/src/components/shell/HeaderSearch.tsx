@@ -61,7 +61,7 @@ export function HeaderSearch({ locale, action }: { locale: Locale; action: strin
           defaultValue={current}
           placeholder={t('search.placeholder')}
           aria-describedby="global-search-hint"
-          className="h-9 w-60 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-surface-muted)] ps-9 pe-9 text-sm transition-[border-color,box-shadow,background-color] outline-none placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:shadow-[var(--shadow-focus)] 2xl:w-80"
+          className="h-9 w-60 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-surface-muted)] ps-9 pe-9 text-sm transition-[border-color,box-shadow,background-color] outline-none placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:shadow-[var(--shadow-focus)] xl:w-80"
         />
         <kbd
           aria-hidden

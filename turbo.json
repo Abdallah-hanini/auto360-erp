@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalEnv": ["NODE_ENV", "CI"],
+  "globalEnv": ["NODE_ENV", "CI", "DATABASE_URL", "REDIS_CACHE_URL", "REDIS_QUEUE_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

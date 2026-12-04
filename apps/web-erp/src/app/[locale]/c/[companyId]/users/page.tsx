@@ -4,8 +4,9 @@ import { Users } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StaffForm } from '@/components/access/StaffForm';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import { Badge, Card, EmptyState, PageHeader, Table, td, th, JumpAction } from '@/components/ui';
+import { Badge, Card, EmptyState, PageHeader, JumpAction } from '@/components/ui';
 import { branchLabel, roleLabel } from '@/lib/access';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
@@ -56,27 +57,27 @@ export default async function UsersPage({
         ) : users.data.length === 0 ? (
           <EmptyState icon={<Users aria-hidden size={18} />}>{t('users.empty')}</EmptyState>
         ) : (
-          <Table caption={t('users.title')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('common.name')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('users.email')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('users.access')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.status')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.data.map((u) => (
-                <tr key={u.id}>
-                  <th scope="row" className={`${td} text-start font-medium`}>
+          <DataTable
+            locale={locale}
+            tableId="users"
+            caption={t('users.title')}
+            columns={[
+              { key: 'name', label: t('common.name'), primary: true },
+              { key: 'email', label: t('users.email') },
+              { key: 'access', label: t('users.access') },
+              { key: 'status', label: t('common.status') },
+            ]}
+            rows={users.data.map((u) => {
+              const access = u.assignments.map(
+                (a) =>
+                  `${roleLabel({ name: a.roleName, nameAr: a.roleNameAr, code: a.roleCode }, locale)} · ${branchLabel(branchList, a.branchId ?? null, locale, t('common.allBranches'))}`,
+              );
+              const status = t(u.status === 'active' ? 'users.statusActive' : 'users.statusInactive');
+              return {
+                id: u.id,
+                values: [u.displayName, u.email, access.join(', '), status],
+                cells: [
+                  <span key="n">
                     <Link href={`${base}/${u.id}`} className="text-[var(--color-primary)] hover:underline">
                       {u.displayName}
                     </Link>
@@ -84,33 +85,24 @@ export default async function UsersPage({
                       {u.id === me.user.id ? <Badge tone="info">{t('users.you')}</Badge> : null}
                       {u.isPlatformAdmin ? <Badge>{t('users.platformAdmin')}</Badge> : null}
                     </span>
-                  </th>
-                  <td className={td}>
-                    <span dir="ltr">{u.email}</span>
-                  </td>
-                  <td className={td}>
-                    <ul className="flex flex-wrap gap-1.5">
-                      {u.assignments.map((a) => (
-                        <li key={a.assignmentId}>
-                          <Badge tone="neutral">
-                            {roleLabel({ name: a.roleName, nameAr: a.roleNameAr, code: a.roleCode }, locale)}{' '}
-                            · {branchLabel(branchList, a.branchId ?? null, locale, t('common.allBranches'))}
-                          </Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td className={td}>
-                    {u.status === 'active' ? (
-                      <Badge tone="success">{t('users.statusActive')}</Badge>
-                    ) : (
-                      <Badge tone="danger">{t('users.statusInactive')}</Badge>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </span>,
+                  <span key="e" dir="ltr">
+                    {u.email}
+                  </span>,
+                  <ul key="a" className="flex flex-wrap gap-1.5">
+                    {access.map((label, i) => (
+                      <li key={u.assignments[i]!.assignmentId}>
+                        <Badge tone="neutral">{label}</Badge>
+                      </li>
+                    ))}
+                  </ul>,
+                  <Badge key="s" tone={u.status === 'active' ? 'success' : 'danger'}>
+                    {status}
+                  </Badge>,
+                ],
+              };
+            })}
+          />
         )}
       </Card>
       {can('iam.user.manage') && roles.ok ? (

@@ -4,6 +4,7 @@ import { createTranslator, type Locale } from '@erp/localization';
 import { useActionState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { FormError, SubmitButton } from './forms';
+import { SearchSelect } from './SearchSelect';
 import { Field, inputClass } from './ui';
 
 export interface FieldSpec {
@@ -70,13 +71,7 @@ export function SimpleForm({
           return (
             <Field key={`${f.name}-${value}`} id={id} label={label} error={error} hint={f.hint}>
               {f.type === 'select' ? (
-                <select {...common}>
-                  {f.options?.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect {...common} locale={locale} options={f.options ?? []} />
               ) : f.type === 'textarea' ? (
                 <textarea {...common} rows={3} maxLength={f.maxLength} />
               ) : (

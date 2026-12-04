@@ -12,6 +12,10 @@ the database on Neon (free plan). The shop-PC set-up (docs/DEPLOY_WINDOWS.md) st
 Both Vercel projects run in Frankfurt (`fra1`), next to the database, on Node 22.
 Every push to `main` on GitHub deploys both. The API build runs `prisma migrate deploy` against
 the database first; a failed migration stops the deployment and the previous one stays live.
+Only production builds migrate (`VERCEL_ENV=production`); preview builds skip the step. A preview
+that is given the production database can still read and write its data, and one that needs a new
+migration will not work against it, so give *Preview* its own database (a separate Neon branch,
+migrated by hand).
 
 ## Settings
 

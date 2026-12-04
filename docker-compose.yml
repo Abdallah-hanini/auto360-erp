@@ -3,6 +3,8 @@ name: automotive-erp
 services:
   postgres:
     image: postgres:16-alpine
+    # Parallel report queries use shared memory; Docker's 64 MB default runs out under load.
+    shm_size: 256mb
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-erp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erp_local_dev_only}
@@ -48,7 +50,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_DEV_ADMIN_PASSWORD:-admin_local_dev_only}
       KC_ADMIN_SERVER_URL: http://localhost:8080
       KC_HEALTH_ENABLED: 'true'
-      ERP_PUBLIC_URL: http://localhost:3000
+      ERP_PUBLIC_URL: http://localhost:3001
       ERP_WEB_CLIENT_SECRET: ${ERP_WEB_CLIENT_SECRET:-erp_web_local_dev_only}
       ERP_API_ADMIN_CLIENT_SECRET: ${ERP_API_ADMIN_CLIENT_SECRET:-erp_api_admin_local_dev_only}
     ports: ['127.0.0.1:${KEYCLOAK_PORT:-8080}:8080']

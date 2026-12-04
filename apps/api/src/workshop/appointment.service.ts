@@ -16,7 +16,16 @@ import { PrismaService } from '../infra/prisma.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import { enqueueOutbox } from '../platform/outbox';
 import type { AppointmentDayDto, AppointmentDto, WorkshopScheduleDto } from './appointment.dto';
-import { clock, daySlots, peakOverlap, timeProblem, zonedInstant, type Schedule } from './scheduling';
+import {
+  clock,
+  daySlots,
+  localTime,
+  peakOverlap,
+  timeProblem,
+  weekOf,
+  zonedInstant,
+  type Schedule,
+} from './scheduling';
 
 type Tx = Prisma.TransactionClient;
 const include = {
@@ -150,6 +159,19 @@ export class AppointmentService {
       include,
       orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
     });
+    const days = weekOf(q.date);
+    const week = await this.prisma.appointment.findMany({
+      where: {
+        companyId: scope.companyId,
+        branchId: q.branchId,
+        startsAt: {
+          gte: zonedInstant(days[0]!.date, 0, company.timezone),
+          lt: zonedInstant(days[6]!.date, 24 * 60, company.timezone),
+        },
+      },
+      select: { startsAt: true, status: true },
+    });
+    const onDay = week.map((a) => ({ date: localTime(a.startsAt, company.timezone).date, status: a.status }));
     const manage = await this.canManage(p, scope.companyId, q.branchId);
     const active = rows
       .filter((r) => ACTIVE.includes(r.status))
@@ -170,6 +192,18 @@ export class AppointmentService {
       appointments: await Promise.all(
         rows.filter((r) => r.startsAt >= from).map((r) => this.toDto(r, manage)),
       ),
+      week: days.map((d) => {
+        const count = (status: string) =>
+          onDay.filter((a) => a.date === d.date && a.status === status).length;
+        return {
+          date: d.date,
+          open: !!rule?.hours.some((h) => h.weekday === d.weekday),
+          booked: count('booked'),
+          checkedIn: count('checked_in'),
+          noShow: count('no_show'),
+          cancelled: count('cancelled'),
+        };
+      }),
     };
   }
 

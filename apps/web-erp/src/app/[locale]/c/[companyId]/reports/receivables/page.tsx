@@ -1,11 +1,12 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, formatDateTime, isLocale, type MessageKey } from '@erp/localization';
 import { notFound } from 'next/navigation';
 import { ReportActions } from '@/components/reports/ReportActions';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Amount } from '@/components/reports/LedgerParts';
 import { AgingTable, AsOfFilters, branchOptions, Reconciliation } from '@/components/reports/Statements';
-import { Card, EmptyState, Ltr, PageHeader, Table, td, tdNum, th, thNum } from '@/components/ui';
+import { Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 import { asOfDate } from '@/lib/ledger';
@@ -101,56 +102,40 @@ export default async function ReceivablesAgingPage({
                 />
               </Card>
               <Card title={t('rpt.openDocuments')} id="documents" flush>
-                <Table caption={t('rpt.openDocuments')}>
-                  <thead>
-                    <tr>
-                      <th scope="col" className={th}>
-                        {t('inv.number')}
-                      </th>
-                      <th scope="col" className={th}>
-                        {t('rpt.customer')}
-                      </th>
-                      <th scope="col" className={th}>
-                        {t('rpt.docDate')}
-                      </th>
-                      <th scope="col" className={thNum}>
-                        {t('rpt.daysOld')}
-                      </th>
-                      <th scope="col" className={th}>
-                        {t('rpt.bucketCol')}
-                      </th>
-                      <th scope="col" className={thNum}>
-                        {t('pur.total')}
-                      </th>
-                      <th scope="col" className={thNum}>
-                        {t('pur.balance')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {res.data.documents.map((d) => (
-                      <tr key={d.id} data-doc={d.number}>
-                        <td className={td}>
-                          <Ltr>{d.number}</Ltr>
-                        </td>
-                        <td className={td}>{d.partyName}</td>
-                        <td className={td}>
-                          <Ltr>{d.date}</Ltr>
-                        </td>
-                        <td className={tdNum}>
-                          <Ltr>{String(d.days)}</Ltr>
-                        </td>
-                        <td className={td}>{t(`rpt.bucket.${d.bucket}` as MessageKey)}</td>
-                        <td className={tdNum}>
-                          <Amount value={d.total} />
-                        </td>
-                        <td className={`${tdNum} font-semibold`}>
+                <DataTable
+                  locale={locale}
+                  tableId="receivables"
+                  caption={t('rpt.openDocuments')}
+                  pageSize={Infinity}
+                  columns={[
+                    { key: 'number', label: t('inv.number') },
+                    { key: 'party', label: t('rpt.customer') },
+                    { key: 'date', label: t('rpt.docDate') },
+                    { key: 'days', label: t('rpt.daysOld'), numeric: true },
+                    { key: 'bucket', label: t('rpt.bucketCol') },
+                    { key: 'total', label: t('pur.total'), numeric: true },
+                    { key: 'balance', label: t('pur.balance'), numeric: true },
+                  ]}
+                  rows={res.data.documents.map((d) => {
+                    const bucket = t(`rpt.bucket.${d.bucket}` as MessageKey);
+                    return {
+                      id: d.id,
+                      attrs: { 'data-doc': d.number },
+                      values: [d.number, d.partyName, d.date, d.days, bucket, d.total, d.balance],
+                      cells: [
+                        <Ltr key="n">{d.number}</Ltr>,
+                        d.partyName,
+                        <Ltr key="d">{d.date}</Ltr>,
+                        <Ltr key="a">{String(d.days)}</Ltr>,
+                        bucket,
+                        <Amount key="t" value={d.total} />,
+                        <span key="b" className="font-semibold">
                           <Amount value={d.balance} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                        </span>,
+                      ],
+                    };
+                  })}
+                />
               </Card>
             </>
           )}

@@ -1,8 +1,9 @@
 import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { decodeJwt, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { forbidden } from '../common/errors';
+import { DEMO_ISSUER, demoAllows, isDemoAccount, verifyDemoToken } from '../demo/demo-token';
 import { PrismaService } from '../infra/prisma.service';
 import { IS_PUBLIC, PLATFORM_ADMIN_ONLY } from './decorators';
 import { JWT_KEY_RESOLVER } from './jwks';
@@ -55,6 +56,9 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
+    const bearer = BEARER.exec(req.headers.authorization ?? '')?.[1];
+    if (bearer && this.env.ENABLE_DEMO_MODE && claimedIssuer(bearer) === DEMO_ISSUER)
+      return this.activateDemo(ctx, req, bearer);
     if (!this.builtinKey && (!this.keys || !this.env.OIDC_ISSUER || !this.env.OIDC_AUDIENCE)) {
       throw new UnauthorizedException('Authentication is not configured on this server');
     }
@@ -77,9 +81,44 @@ export class AuthGuard implements CanActivate {
     if (!user || user.status !== 'active') throw forbidden('User is not provisioned or is inactive');
     req.principal = { userId: user.id, email: user.email, isPlatformAdmin: user.isPlatformAdmin };
 
-    if (this.reflector.getAllAndOverride<boolean>(PLATFORM_ADMIN_ONLY, targets) && !user.isPlatformAdmin) {
+    this.requirePlatformAdmin(ctx, user.isPlatformAdmin);
+    return true;
+  }
+
+  /**
+   * A demo session (ENABLE_DEMO_MODE=true only): the same principal and permission checks as any
+   * sign-in, but the account must still be active and listed, and nothing may be changed.
+   */
+  private async activateDemo(ctx: ExecutionContext, req: AuthedRequest, token: string): Promise<boolean> {
+    const userId = await verifyDemoToken(this.env, token);
+    if (!userId) throw new UnauthorizedException('Invalid or expired token');
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !isDemoAccount(this.env, user))
+      throw new UnauthorizedException('The demo session has ended');
+    if (!demoAllows(req.method))
+      throw forbidden('Demo sessions are read-only: sign in with your own account to make changes');
+    req.principal = {
+      userId: user.id,
+      email: user.email,
+      isPlatformAdmin: user.isPlatformAdmin,
+      demo: true,
+    };
+    this.requirePlatformAdmin(ctx, user.isPlatformAdmin);
+    return true;
+  }
+
+  private requirePlatformAdmin(ctx: ExecutionContext, isPlatformAdmin: boolean): void {
+    const targets = [ctx.getHandler(), ctx.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(PLATFORM_ADMIN_ONLY, targets) && !isPlatformAdmin) {
       throw forbidden('Platform administrator role required');
     }
-    return true;
+  }
+}
+
+function claimedIssuer(token: string): string | undefined {
+  try {
+    return decodeJwt(token).iss; // only chooses the verifier; the signature is checked there
+  } catch {
+    return undefined;
   }
 }

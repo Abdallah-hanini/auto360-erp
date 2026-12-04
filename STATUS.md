@@ -5,12 +5,120 @@
 | Phase | Status |
 |---|---|
 | 0 Foundation | **Approved by the owner on 2026-11-25.** |
-| 1 Identity/org/accounting | **In progress.** API (P1-01 to P1-09) and web ERP screens with staff sign-in (P1-10, web part) are implemented and verified. Still to do: manager app sign-in and screens, maker-checker (P1-12, needs D-11) and opening balances (P1-13, needs D-14). Gate not yet claimed. |
+| 1 Identity/org/accounting | **In progress.** API (P1-01 to P1-09) and web ERP screens with staff sign-in (P1-10, web part) are implemented and verified. Customer app has a development-only Keycloak login foundation; customer registration/OTP is not enabled. Still to do: manager app sign-in and screens, maker-checker (P1-12, needs D-11) and opening balances (P1-13, needs D-14). Gate not yet claimed. |
 | AUTO360 UI/UX | **Increment 1 done:** audit, catalog (380 views), design system, app shell, executive dashboard (WEB-001). **Increment 2 done:** users, roles and permission matrix (WEB-224/225/226). **Increment 3 done:** trial balance and general ledger (WEB-122/100). **Increment 4 done:** global search (WEB-237). **Increment 5 done:** export centre (WEB-205). **Increment 6 done:** notification inbox with the outbox dispatcher (P1-11). |
 | Shop server (L-01 to L-05) | **Implemented and verified on Linux Docker.** Not yet installed on the real Windows PC. |
 | 3 Sales/POS/workshop | **In progress:** workshop job cards (check-in, inspection, photos, tasks, assignment, QC and rework, additional work, labour time, bays, appointments, printouts, delivery). D-05 decided (tax configured by the accountant); tax, labour-rate and letterhead settings, priced quotes, invoices, payments and paid handover done. Parts on jobs, quotes and invoices done (D-06). |
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
+
+## 2026-12-04: Appointments screen (WEB-010)
+
+- A week strip with each day's bookings, day figures (waiting to arrive, checked in, free times, bay time booked), filters by status, search and free times, a day view with clearer booking cards and bay marks, and a list view. A closed day offers the next open one; bookings on a day without hours are no longer hidden.
+- API: the day response also returns the week (Sunday first) with counts by status, for the same branch and scope. No migration.
+- Times on this screen use the 24-hour clock in both languages.
+- Checks: type-check, lint, format, unit tests, build, 318 API integration tests (with migration drift), 56 browser checks; screenshots with an automated accessibility scan on desktop, phone, Arabic and dark theme.
+- Search and status filters apply in the web app to the day's full list, which the API returns unpaged.
+
+## 2026-12-04: Job cards screen, job categories and filters (T-73)
+
+- Job categories (kind of work): add, rename (English and Arabic), switch off; a job takes one or none, at check-in or later. Migration `20261209090000_job_categories`.
+- Decision (owner, 2026-12-04): the category alone may be set or changed on delivered and cancelled jobs. The database guard allows exactly that; every other change is still refused. Each change is audited and shown on the timeline.
+- Job cards screen: open, delivered, cancelled or all; overdue and no-technician filters; search, technician, branch, category and status, each choice with its count; board grouped into four stages; clearer cards and list. The job page shows its progress and category.
+- Scope: jobs, counts and filter choices are limited to the caller's branches on the server. Setting a category needs workshop.job.manage on the branch; keeping the category list needs it company-wide.
+- Checks: type-check, lint, format, unit tests, build, 317 API integration tests (including migration drift), 56 browser checks twice in a row. Earlier runs had intermittent failures: the staff deactivation check twice, the billing check once, one report export API test once. Causes not established.
+- Limits: at most 200 jobs per view, no server-side paging. The manager and customer apps do not show categories.
+
+## 2026-12-04: Inventory filters and category views (T-74)
+
+- Parts list filters by search, brand, branch, stock state and category, with counts from the API; the categories page shows stock figures per category; stock value is broken down by category. English and Arabic. No migration.
+- Assumptions: "needs reorder" is the existing low-stock rule at any branch looked at; "no stock" is zero on hand in all of them.
+- Scope: counts, values and the branch choice are limited to the caller's branches on the server.
+- Checks: type-check, lint, format, unit tests, build, 314 API integration tests, browser suite.
+- Limits: at most 500 parts per list, no server-side paging.
+
+## 2026-12-04: Sample company for demonstrating the reports
+
+- `pnpm demo:showcase` (after `pnpm build`, app stopped) builds a second, separate company "Gulf Auto Care (demo data)" (code `GAC-DEMO`): two branches, a year of jobs, invoices, payments, purchasing, stock, expenses, sales targets and bookings, with invented English and Arabic names. All records are created through the API, so validation, permissions, posting rules and audit apply. It runs only against a local, non-production database, once.
+- History is produced with a simulated clock inside the script's own process: dates and timestamps are sample values, not real events.
+- Loaded into the local development database on 2026-12-04 (about 970 jobs, 950 invoices, 4,300 journals). The existing company was not changed. A dump taken before loading is in `~/auto360-backups` on this machine.
+- Synthetic assumptions, not decisions for production: QAR; a 5% "DEMO5" tax for illustration only (D-05 still means the accountant configures real tax); labour 180/hour; invented prices, rents, staff costs and targets. Posted records cannot be deleted; to remove the sample, restore the dump or reset the development database.
+- Access: the listed demo accounts hold the same roles in the sample company. The accounts created only for the sample (`@showcase.invalid`) have no sign-in, and the builder's platform-administrator flag is removed at the end, also after a failure.
+- Reconciled in the run: trial balance, balance sheet, cash flow, receivables, payables, stock movement and valuation; tax and sales equal the ledger.
+- Known gaps seen on screen: report part names and invoice line descriptions stay in English in the Arabic view; "This month" is thin in the first days of a month; "This year" profit and loss compares with a nearly empty 2025.
+
+## 2026-12-04: Part categories
+
+- Optional category per part: manage at Parts → Categories, choose on add or edit, filter the list. API: `part-categories` (read `inventory.read`; change `inventory.manage` for the whole company), audited, names unique per company, deactivated never deleted.
+- Migration `20261208090000_part_categories` (new table and nullable column; run `pnpm db:migrate`).
+- Local development data only (2026-12-04): all 67 local parts assigned to a category through the API services (audited): six by name, one test part to "Other". No other environment was changed, and the schema migration itself assigns nothing.
+- Assumptions: one level, no sub-categories; no effect on costing or accounts; existing parts start without a category; reports are not grouped by category yet.
+- Security: the composite foreign key keeps a part in its own company's categories; a chosen category must be active.
+- Evidence: format, lint, typecheck, unit tests, build; no migration drift; API integration tests 312/312 on a temporary database; browser suite with the category steps.
+
+## 2026-12-04: Four themes and interaction polish
+
+- Ivory Luxury (default), Modern Light, Midnight Luxury, Slate Professional and System, from a header switcher; see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) and section 10 of [docs/UI_TRANSFORMATION.md](docs/UI_TRANSFORMATION.md), which lists what is not done.
+- Assumption: the theme is a per-browser preference, not saved on the user account. The default changed from "System" to Ivory.
+- Security: presentation only; the preference cookie is read against a fixed list.
+- Evidence: format, lint, typecheck, unit tests, build; browser suite 55/55 on a temporary database; theme check on six screens with axe. API integration tests not run (API unchanged).
+
+## 2026-12-03: API read performance, first increment
+
+- Measured at volume (synthetic, 172,000 journals), then fixed: the stock movement report failing with 500, and slow search, dashboard, alerts, targets, low stock, aging and statements. Before and after figures, causes and what was not measured: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- New migration `20261207090000_search_trigram_indexes` (run `pnpm db:migrate`); `shm_size: 256mb` for PostgreSQL in both compose files (takes effect when the container is recreated).
+- Evidence: API and web build, typecheck, lint and unit tests; API integration tests 309/309 on a fresh database; no schema drift; 23 endpoint responses identical before and after.
+- Not run: browser end-to-end and smoke tests.
+- Open: dashboard, alerts, several reports and all latency under 50 and 100 users are still above target.
+
+## 2026-12-03: CI smoke test and sample sales seed repaired
+
+- CI `verify` had failed at the smoke test, on `main` too: the API starts there in production mode and refused the plain-http Keycloak address copied from `.env.example`. The smoke test now sets its own; `SMOKE_WEB_PORT` is optional. The browser test step in CI uses port 3001, which the dev Keycloak registers.
+- `demo:seed` broke database rules (vehicle numbers, part units, opening stock, job and quote order, dated labour rate). It now creates labour-only quotes and invoices: two delivered and paid jobs, one approved job.
+- Evidence: smoke 11/11 locally; seed run twice on a fresh database with balanced journals; API typecheck, lint and unit tests.
+- Open: the CI browser test step has not run in CI since the smoke test began failing.
+
+## 2026-12-03: Vercel preview builds no longer migrate
+
+- `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.
+- Open (owner): `auto360-api` has not deployed: the build finds no `postgresql://` address in `DATABASE_URL` or `DIRECT_URL`. Preview and Production share those entries; Preview needs its own database.
+
+## 2026-12-04: Warm minimal redesign pass
+
+- New identity across the web ERP (and, through the tokens, the mobile apps); shared data table, searchable dropdowns, saved notification, navigation progress bar, three dashboard panels. Scope, defects fixed and what is not done: [docs/UI_TRANSFORMATION.md](docs/UI_TRANSFORMATION.md) section 9. No API, database or permission change.
+- Evidence: lint, type check and build; 331 unit tests; browser suite 55/55 on a temporary database (includes the accessibility scan, permissions and the business workflows); a headless sweep of 58 screens on local synthetic data at 1440, 768 and 390 px in English and Arabic. API integration tests not rerun (no API change in this pass).
+
+## 2026-12-04: Faster and easier local use
+
+- `pnpm start:local` (Windows: `scripts/start-local.cmd`) builds and runs the system in one step; local database only.
+- Live alerts are reused per caller for `ALERTS_CACHE_SECONDS` (default 30, 0 = off). Permissions and settings are still read on every request; `asOf` shows when figures were computed. Stock or payment changes can take up to that long to show in alerts.
+- Web: loading placeholder inside a company (removed later the same day: it left forms stuck on "Saving…"), dashboard shortcuts by permission, collapsible sidebar groups and favourites (kept in the browser).
+- Checked: API unit tests (including the cache), analytics, serverless and notification integration tests on a throwaway database, web and localization checks, headless run of the production build. The full integration and browser suites were not rerun.
+
+## 2026-12-04: Monthly trend chart (executive dashboard)
+
+- Redrawn: show/hide legend, month names (Latin digits in Arabic), compact axis, tooltip with exact figures, in-progress month faded, redraws on theme change. Web only; same data, no API change. Other charts unchanged.
+- Checked: web typecheck, lint and unit tests, localization tests, headless render (English light, Arabic dark, 390 px) with no page errors or horizontal overflow. Browser suites not rerun.
+
+## 2026-12-02: Demo mode (Quick Demo Access on the sign-in page)
+
+- Passwordless, **view-only** sign-in as existing users listed in `DEMO_USER_EMAILS`; off unless `ENABLE_DEMO_MODE=true` on both API and web. Details, variables and API: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
+- Same guard, permission checks and session cookie as ordinary sign-in; short-lived demo tokens with their own secret. No migration.
+- `GET /me` adds `demo`, and role names on each assignment.
+- 2026-12-03: a **Switch user** dropdown in the sign-in box offers the same accounts as the cards (web only; no API change). Checked: web typecheck, lint, 46 unit tests, and a headless cashier sign-in through the dropdown in English and Arabic (desktop width). The browser suites were not rerun.
+- Evidence: demo integration tests (21), all API integration tests on a separate test database, existing browser suite 55/55 with Keycloak and 55/55 with built-in sign-in (demo off), demo browser check 17/17 (seven roles, mobile English and Arabic).
+- Not covered: a customer role (the ERP has no customer sign-in); departments (no such field).
+- Assumption: demo sessions are view-only with no opt-out, which also blocks new exports and marking notifications read.
+- Open: on Windows, `localhost` can exceed the 1.5 s health-check limit on first connection (two integration tests need `127.0.0.1`); one notification test in `additions.int.test.ts` picks a record without ordering and can fail by chance; the general rate limit counts any `Authorization` header as a signed-in caller, so public sign-in routes can avoid the per-address limit.
+
+## 2026-12-01: Customer app local sign-in and user switching
+
+- Added customer-app authorization-code OIDC sign-in with PKCE/S256 against the local Keycloak realm; launch now attempts silent SSO for any provisioned Keycloak user and falls back to explicit sign-in when no SSO session exists.
+- Native refresh and ID tokens are stored in SecureStore; browser-preview tokens are memory-only.
+- “Switch user” clears the local session and ends the Keycloak session before another user signs in.
+- `pnpm auth:up` ensures a development-only public client. No customer accounts are created automatically.
+- Production customer registration/OTP remains unconfigured (D-09); the owner’s postponement of the customer app is unchanged.
+- Evidence: customer app tests (7), localization tests (19), typecheck, lint, Android/iOS Expo export, and local OIDC client setup.
 
 ## 2026-12-01: Cloud phase 3: built-in sign-in (replaces Keycloak on Vercel)
 

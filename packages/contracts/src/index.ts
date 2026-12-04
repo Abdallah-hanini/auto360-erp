@@ -9,6 +9,8 @@ export type ProblemDetails = Schemas['ProblemDetailsDto'];
 export type DependencyStatus = HealthReport['checks'][number];
 
 export type Me = Schemas['MeDto'];
+export type DemoUser = Schemas['DemoUserDto'];
+export type DemoSession = Schemas['DemoSessionDto'];
 export type Company = Schemas['CompanyDto'];
 export type Branch = Schemas['BranchDto'];
 export type Role = Schemas['RoleDto'];

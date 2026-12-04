@@ -41,7 +41,11 @@ import {
   type ProposeAdditionInput,
   type WithdrawAdditionInput,
   deliverJobSchema,
+  jobBoardQuerySchema,
   jobListQuerySchema,
+  setJobCategorySchema,
+  type JobBoardQuery,
+  type SetJobCategoryInput,
   jobNoteSchema,
   jobVersionSchema,
   PHOTO_LIMITS,
@@ -75,6 +79,7 @@ import {
   DecideAdditionDto,
   DeliverJobDto,
   ProposeAdditionDto,
+  JobBoardDto,
   JobCardDto,
   JobListItemDto,
   JobNoteDto,
@@ -86,6 +91,7 @@ import {
   UpdateJobDraftDto,
 } from './job.dto';
 import { PlaceJobBayDto } from './bay.dto';
+import { SetJobCategoryDto } from './job-category.dto';
 import { JobService } from './job.service';
 
 const id404 = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
@@ -127,6 +133,53 @@ export class JobController {
     @Query(new ZodPipe(jobListQuerySchema)) q: JobListQuery,
   ): Promise<JobListItemDto[]> {
     return this.jobs.list(scope, q);
+  }
+
+  @Get('job-board')
+  @RequirePermission('workshop.job.read')
+  @ApiOperation({
+    operationId: 'getJobBoard',
+    summary: 'Filtered job cards with the number of jobs behind each filter choice',
+  })
+  @ApiQuery({ name: 'show', required: false, enum: ['open', 'delivered', 'cancelled', 'all'] })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['draft', 'approved', 'assigned', 'in_progress', 'rework', 'qc', 'ready', 'delivered', 'cancelled'],
+  })
+  @ApiQuery({ name: 'flag', required: false, enum: ['overdue', 'unassigned'] })
+  @ApiQuery({ name: 'categoryId', required: false, description: 'A category id, or none' })
+  @ApiQuery({ name: 'technicianId', required: false, description: 'A user id, or me' })
+  @ApiQuery({ name: 'branchId', required: false })
+  @ApiQuery({ name: 'q', required: false, description: 'Job number, plate, customer, make or model' })
+  @ApiQuery({ name: 'limit', required: false, description: '1–200, default 200' })
+  @ApiOkResponse({ type: JobBoardDto })
+  board(
+    @CurrentScope() scope: CompanyScope,
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodPipe(jobBoardQuerySchema)) q: JobBoardQuery,
+  ): Promise<JobBoardDto> {
+    return this.jobs.board(scope, p, q);
+  }
+
+  @Post('jobs/:jobId/category')
+  @HttpCode(200)
+  @RequirePermission('workshop.job.read')
+  @ApiParam({ name: 'jobId', format: 'uuid' })
+  @ApiOperation({
+    operationId: 'setJobCategory',
+    summary: 'Set or remove the category (workshop.job.manage on the branch; any status)',
+  })
+  @ApiBody({ type: SetJobCategoryDto })
+  @ApiOkResponse({ type: JobCardDto })
+  setCategory(
+    @CurrentScope() scope: CompanyScope,
+    @CurrentPrincipal() p: Principal,
+    @Param('jobId', id404) id: string,
+    @Body(new ZodPipe(setJobCategorySchema)) body: SetJobCategoryInput,
+    @RequestId() rid?: string,
+  ): Promise<JobCardDto> {
+    return this.jobs.setCategory(scope, p, id, body, ctxOf(p, rid));
   }
 
   @Get('vehicles/:vehicleId/jobs')

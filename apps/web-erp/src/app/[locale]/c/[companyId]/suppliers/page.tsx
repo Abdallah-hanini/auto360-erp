@@ -3,21 +3,9 @@ import { createTranslator, isLocale } from '@erp/localization';
 import { Truck } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import {
-  Badge,
-  Card,
-  EmptyState,
-  Ltr,
-  PageHeader,
-  Table,
-  td,
-  tdNum,
-  th,
-  thNum,
-  buttonSecondary,
-  JumpAction,
-} from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader, buttonSecondary, JumpAction } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
@@ -64,46 +52,41 @@ export default async function SuppliersPage({
         </EmptyState>
       ) : (
         <Card title={t('pur.suppliers')} flush>
-          <Table caption={t('pur.suppliers')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('bay.name')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('pur.terms')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('pur.owed')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('pur.overdue')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.data.suppliers.map((s) => (
-                <tr key={s.id} data-supplier={s.name}>
-                  <td className={td}>
+          <DataTable
+            locale={locale}
+            tableId="suppliers"
+            caption={t('pur.suppliers')}
+            exportName="suppliers"
+            columns={[
+              { key: 'name', label: t('bay.name') },
+              { key: 'terms', label: t('pur.terms') },
+              { key: 'owed', label: t('pur.owed'), numeric: true },
+              { key: 'overdue', label: t('pur.overdue'), numeric: true },
+            ]}
+            rows={res.data.suppliers.map((s) => {
+              const name = locale === 'ar' && s.nameAr ? s.nameAr : s.name;
+              const terms = t('pur.termsDays').replace('{n}', String(s.paymentTermsDays));
+              return {
+                id: s.id,
+                attrs: { 'data-supplier': s.name },
+                values: [name, terms, s.balance, s.overdue],
+                cells: [
+                  <span key="n">
                     <Link
                       href={`${base}/suppliers/${s.id}`}
                       className="font-medium text-[var(--color-primary)] hover:underline"
                     >
-                      {locale === 'ar' && s.nameAr ? s.nameAr : s.name}
+                      {name}
                     </Link>{' '}
                     {s.active ? null : <Badge>{t('bay.inactive')}</Badge>}
-                  </td>
-                  <td className={td}>{t('pur.termsDays').replace('{n}', String(s.paymentTermsDays))}</td>
-                  <td className={tdNum}>
-                    <Ltr>{`${s.balance} ${company.baseCurrency}`}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{s.overdue}</Ltr>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </span>,
+                  terms,
+                  <Ltr key="b">{`${s.balance} ${company.baseCurrency}`}</Ltr>,
+                  <Ltr key="o">{s.overdue}</Ltr>,
+                ],
+              };
+            })}
+          />
         </Card>
       )}
       {res.data.canManage ? (

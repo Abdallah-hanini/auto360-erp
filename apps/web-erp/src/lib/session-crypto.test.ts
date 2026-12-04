@@ -6,9 +6,13 @@ const now = () => Math.floor(Date.now() / 1000);
 describe('session sealing', () => {
   it('round-trips a payload', async () => {
     const key = deriveKey(secret, 'session');
-    const token = await seal({ sub: 'u1', accessToken: 'at' }, key, now() + 60);
-    expect(await unseal<{ sub: string }>(token, key)).toMatchObject({ sub: 'u1', accessToken: 'at' });
-    expect(token).not.toContain('u1');
+    const token = await seal({ sub: 'synthetic-user-1', accessToken: 'at' }, key, now() + 60);
+    expect(await unseal<{ sub: string }>(token, key)).toMatchObject({
+      sub: 'synthetic-user-1',
+      accessToken: 'at',
+    });
+    // Long enough that random ciphertext cannot contain it by chance.
+    expect(token).not.toContain('synthetic-user-1');
   });
 
   it('rejects tampering, wrong key, wrong purpose and expiry', async () => {

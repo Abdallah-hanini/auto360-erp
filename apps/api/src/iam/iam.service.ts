@@ -70,11 +70,17 @@ export class IamService {
         assignments: [],
         permissions: [],
       };
-      entry.assignments.push({ assignmentId: a.id, roleCode: a.role.code, branchId: a.branchId });
+      entry.assignments.push({
+        assignmentId: a.id,
+        roleCode: a.role.code,
+        roleName: a.role.name,
+        roleNameAr: a.role.nameAr,
+        branchId: a.branchId,
+      });
       entry.permissions = [...new Set([...entry.permissions, ...a.role.permissions])].sort();
       byCompany.set(a.companyId, entry);
     }
-    return { user: toUserDto(user), companies: [...byCompany.values()] };
+    return { user: toUserDto(user), demo: !!p.demo, companies: [...byCompany.values()] };
   }
 
   async createUser(input: CreateUserInput, ctx: AuditContext): Promise<UserDto> {

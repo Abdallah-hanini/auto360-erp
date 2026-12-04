@@ -1,4 +1,5 @@
 import { unwrap } from '@erp/api-client';
+import { SearchSelect } from '@/components/SearchSelect';
 import { createTranslator, formatDateTime, isLocale } from '@erp/localization';
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
@@ -10,7 +11,6 @@ import {
   buttonSecondary,
   Card,
   EmptyState,
-  inputClass,
   Ltr,
   Notice,
   PageHeader,
@@ -124,20 +124,21 @@ export default async function GeneralLedgerPage({
             <label htmlFor="f-account" className="text-[13px] font-medium">
               {t('ledger.account')}
             </label>
-            <select
+            <SearchSelect
+              locale={locale}
               id="f-account"
               name="account"
               required
               defaultValue={accountId ?? ''}
-              className={`${inputClass} w-72`}
-            >
-              <option value="" disabled>
-                {t('ledger.chooseAccount')}
-              </option>
-              {postingAccounts.map((a) => (
-                <option key={a.id} value={a.id}>{`${a.code} — ${localName(a, locale)}`}</option>
-              ))}
-            </select>
+              className="w-72"
+              options={[
+                { value: '', label: t('ledger.chooseAccount'), disabled: true },
+                ...postingAccounts.map((a) => ({
+                  value: a.id,
+                  label: `${a.code} — ${localName(a, locale)}`,
+                })),
+              ]}
+            />
           </div>
         ) : null}
       </LedgerFilters>

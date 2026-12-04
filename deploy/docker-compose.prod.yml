@@ -17,6 +17,8 @@ x-app: &app
 services:
   postgres:
     image: postgres:16-alpine
+    # Parallel report queries use shared memory; Docker's 64 MB default runs out under load.
+    shm_size: 256mb
     restart: unless-stopped
     environment:
       POSTGRES_USER: erp
@@ -115,6 +117,10 @@ services:
       REDIS_QUEUE_URL: redis://redis-queue:6379
       OIDC_ISSUER: ${ERP_PUBLIC_URL}/auth/realms/erp
       OIDC_AUDIENCE: erp-api
+      # Demo mode (docs/DEMO_MODE.md) stays off unless deploy/.env turns it on.
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-false}
+      DEMO_USER_EMAILS: ${DEMO_USER_EMAILS:-}
+      DEMO_AUTH_SECRET: ${DEMO_AUTH_SECRET:-}
       # Internal network: the API reads signing keys straight from Keycloak.
       OIDC_JWKS_URL: http://keycloak:8080/auth/realms/erp/protocol/openid-connect/certs
       # Staff onboarding: Keycloak Admin API over the private network (user management only).
@@ -171,6 +177,7 @@ services:
       # Token and key requests stay on the private network; browsers use the public URL.
       OIDC_INTERNAL_BASE_URL: http://keycloak:8080/auth/realms/erp
       OIDC_CLIENT_ID: erp-web
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-false}
       OIDC_CLIENT_SECRET: ${ERP_WEB_CLIENT_SECRET}
       WEB_SESSION_SECRET: ${WEB_SESSION_SECRET:?set in deploy/.env}
     depends_on:

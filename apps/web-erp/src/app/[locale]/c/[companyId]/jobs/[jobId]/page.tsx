@@ -23,6 +23,8 @@ import { AdditionsCard } from '@/components/workshop/Additions';
 import { QuoteCard } from '@/components/workshop/QuoteCard';
 import { BillingCard } from '@/components/workshop/BillingCard';
 import { JobPartsCard } from '@/components/workshop/JobPartsCard';
+import { categoryLabel } from '@/components/workshop/JobCardTile';
+import { JobProgress } from '@/components/workshop/JobProgress';
 import { InspectionCard, PhotosCard } from '@/components/workshop/CheckIn';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { JobForm } from '@/components/workshop/JobForm';
@@ -37,6 +39,7 @@ import {
   jobStepAction,
   recordInspectionAction,
   removePhotoAction,
+  setJobCategoryAction,
   updateJobDraftAction,
   uploadPhotosAction,
 } from '../../workshop-actions';
@@ -91,6 +94,16 @@ export default async function JobPage({
   const billing = await attempt(async () =>
     unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}/billing', path)),
   );
+  const categories = j.canCategorize
+    ? await attempt(async () =>
+        unwrap(
+          await api.GET('/api/v1/companies/{companyId}/job-categories', {
+            params: { path: { companyId } },
+          }),
+        ),
+      )
+    : null;
+  const category = categoryLabel(locale, j);
   const freeBays = bays?.ok ? bays.data.bays.filter((b) => b.active && !b.job) : [];
   const tz = company.timezone;
   // Managers never enter their own time (the server refuses it too), so they are not offered.
@@ -123,6 +136,7 @@ export default async function JobPage({
         <span className="inline-flex flex-wrap items-center gap-2">
           <JobStatus status={j.status} locale={locale} />
           {j.overdue ? <Badge tone="danger">{t('job.overdue')}</Badge> : null}
+          {category ? <Badge tone="info">{category}</Badge> : null}
           <Link href={`${base}/vehicles/${j.vehicle.id}`} className="font-medium hover:underline">
             <Ltr>{j.vehicle.plate}</Ltr> · {j.vehicle.make} {j.vehicle.model}
           </Link>
@@ -133,6 +147,8 @@ export default async function JobPage({
           <Ltr>{j.customer.phone}</Ltr> · {j.branchCode}
         </span>
       </PageHeader>
+
+      <JobProgress status={j.status} locale={locale} />
 
       <OnThisPage
         label={t('common.onThisPage')}
@@ -175,7 +191,41 @@ export default async function JobPage({
                 </Fact>
               ) : null}
               {j.cancelledReason ? <Fact label={t('job.cancelReason')}>{j.cancelledReason}</Fact> : null}
+              <Fact label={t('inv.category')}>
+                <span data-job-category-value>{category ?? t('inv.noCategory')}</span>
+              </Fact>
             </dl>
+            {categories?.ok && categories.data.categories.length > 0 ? (
+              <div className="mt-4 border-t border-[var(--color-border)] pt-4 print:hidden">
+                <InlineForm
+                  key={j.version}
+                  action={setJobCategoryAction.bind(null, locale, companyId, j.id)}
+                  locale={locale}
+                  submitLabel={t('job.setCategory')}
+                  submitClassName={buttonSecondary}
+                  ariaLabel={t('job.setCategory')}
+                >
+                  {version}
+                  <label className={fieldLabel}>
+                    {t('inv.category')}
+                    <select
+                      name="categoryId"
+                      defaultValue={j.categoryId ?? ''}
+                      className={`${inputClass} w-60`}
+                    >
+                      <option value="">{t('inv.noCategory')}</option>
+                      {categories.data.categories
+                        .filter((c) => c.active || c.id === j.categoryId)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {locale === 'ar' && c.nameAr ? c.nameAr : c.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </InlineForm>
+              </div>
+            ) : null}
           </Card>
 
           <InspectionCard

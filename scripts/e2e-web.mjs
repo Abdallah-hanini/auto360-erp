@@ -33,7 +33,9 @@ const ISSUER = `${KC}/realms/erp`;
 const BUILTIN = process.env.E2E_AUTH === 'builtin';
 const signIn = BUILTIN ? builtinLogin : keycloakLogin;
 const atSignIn = (u) => (BUILTIN ? u.startsWith(`${WEB}/`) && u.includes('/sign-in') : u.startsWith(KC));
-const WEB = 'http://localhost:3000';
+// E2E_WEB_PORT: another port when 3000 is taken (Keycloak mode needs a registered redirect address).
+const WEB_PORT = process.env.E2E_WEB_PORT ?? '3000';
+const WEB = `http://localhost:${WEB_PORT}`;
 // Dates relative to today in the company's time zone (Asia/Qatar, the new-company default), so the
 // suite passes in any month: postings dated today go to the current period (CUR), and the next
 // month (NEXT) is the one the suite closes. Document numbers carry the year of today.
@@ -200,7 +202,7 @@ async function main() {
     ...apiAuth,
   });
   const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');
-  start('web', 'apps/web-erp', [nextBin, 'start', '--port', '3000'], {
+  start('web', 'apps/web-erp', [nextBin, 'start', '--port', WEB_PORT], {
     API_INTERNAL_URL: `http://localhost:${API_PORT}`,
     WEB_PUBLIC_URL: WEB,
     ...(BUILTIN
@@ -578,8 +580,8 @@ async function main() {
         const options = await page.locator('#f-account option').allInnerTexts();
         assert(!options.some((o) => /^1 — /.test(o)), `header offered: ${options}`);
         await page.locator('#f-account').selectOption({ label: '3100 — Owner capital' });
-        await page.getByLabel('From').fill(CUR_FROM);
-        await page.getByLabel('To').fill(CUR_TO);
+        await page.getByLabel('From', { exact: true }).fill(CUR_FROM);
+        await page.getByLabel('To', { exact: true }).fill(CUR_TO);
         await Promise.all([page.waitForURL(/account=/), page.getByRole('button', { name: 'Apply' }).click()]);
         await page.getByRole('heading', { name: '3100 — Owner capital' }).waitFor();
         assert(/100\.10\s*Cr/.test(await page.locator('tbody').innerText()), 'credit balance not shown');
@@ -1032,6 +1034,39 @@ async function main() {
     });
 
     await check(
+      'Job cards: add a category, set it on a job, filter the board and the history by it',
+      async () => {
+        await page.goto(`${base()}/jobs/categories`);
+        const add = page.getByRole('form', { name: 'Add category' });
+        await add.getByLabel('Name', { exact: true }).fill('Brake work');
+        await add.getByRole('button', { name: 'Add category' }).click();
+        await page.locator('[data-job-category="Brake work"]').waitFor();
+        await page.goto(`${base()}/jobs`);
+        await Promise.all([
+          page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/),
+          page.locator(`a[data-job="JC-${YEAR}-000001"]`).click(),
+        ]);
+        const set = page.getByRole('form', { name: 'Set category' });
+        await set.getByLabel('Category').selectOption({ label: 'Brake work' });
+        await set.getByRole('button', { name: 'Set category' }).click();
+        await page.locator('[data-job-category-value]', { hasText: 'Brake work' }).waitFor();
+        await page.goto(`${base()}/jobs`);
+        await page.getByRole('link', { name: /^Brake work/ }).click();
+        await page.waitForURL(/category=/);
+        await page.locator(`[data-stage=qc] a[data-job="JC-${YEAR}-000001"]`).waitFor();
+        await shot('job-board-category-en');
+        // Nothing cancelled in that category: the empty screen says how to go back.
+        await page.locator('[data-job-show=cancelled]').click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.waitForURL((u) => !u.searchParams.has('category'));
+        await page.goto(`${base()}/jobs?q=zzzz`);
+        await page.locator('[data-active-filter=q]').waitFor();
+        await page.getByText('No rows match this filter.').waitFor();
+      },
+    );
+
+    await check(
       'Appointments: set workshop hours, book a free slot, refuse a double booking, check in to a job card',
       async () => {
         await page.goto(`${base()}/appointments`);
@@ -1065,6 +1100,22 @@ async function main() {
         await page.locator('tr[data-slot="09:00"]').getByText('1 of 2 free').waitFor();
         await page.locator('tr[data-slot="09:00"]').getByText('Oil change and filter').waitFor();
         await shot('appointments-day-en');
+        // The week counts the booking; the day narrows by plate or service and lists the same booking.
+        const dayUrl = page.url();
+        await page.locator('[data-week-day][aria-current=date]', { hasText: '1 booked' }).waitFor();
+        await page
+          .getByRole('searchbox', { name: 'Search plate, customer, phone or service' })
+          .fill('oil change');
+        await page.getByRole('button', { name: 'Show', exact: true }).click();
+        await page.locator('[data-active-filter=q]').waitFor();
+        await page.locator('tr[data-slot="09:30"]').waitFor({ state: 'detached' });
+        await page.locator('tr[data-slot="09:00"] [data-appointment="123 456"]').waitFor();
+        await page.getByRole('link', { name: 'List', exact: true }).click();
+        await page.locator('tr[data-appointment-row="123 456"]').waitFor();
+        await page.goto(`${dayUrl}&q=zzzz`);
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.locator('tr[data-slot="09:30"]').waitFor();
         // The same car cannot be booked twice at overlapping times; the server says why.
         await page.locator('tr[data-slot="09:30"]').getByRole('link', { name: '+ Book' }).click();
         await page.locator('#appt-service').fill('Second booking');
@@ -1362,7 +1413,7 @@ async function main() {
       await page.getByLabel('Last name').fill('Cashier');
       await page.getByLabel('Username').fill(staffUser);
       await page.getByLabel('Email').fill(`${staffUser}@shop.invalid`);
-      await page.getByLabel('Role').selectOption({ label: 'Journal viewer' });
+      await page.getByLabel('Role', { exact: true }).selectOption({ label: 'Journal viewer' });
       await page.getByRole('button', { name: 'Add staff member' }).click();
       const secret = page.getByTestId('temporary-password');
       await secret.waitFor();
@@ -1384,7 +1435,7 @@ async function main() {
       await page.getByLabel('Last name').fill('Person');
       await page.getByLabel('Username').fill(staffUser);
       await page.getByLabel('Email').fill(`other-${staffUser}@shop.invalid`);
-      await page.getByLabel('Role').selectOption({ label: 'Journal viewer' });
+      await page.getByLabel('Role', { exact: true }).selectOption({ label: 'Journal viewer' });
       await page.getByRole('button', { name: 'Add staff member' }).click();
       const alert = page.locator('form [role=alert]');
       await alert.waitFor();
@@ -1430,7 +1481,7 @@ async function main() {
       await page.goto(`${WEB}${staffProfile}`);
       await page.getByRole('heading', { name: 'Sara Cashier' }).waitFor();
       const access = page.locator('#access-title').locator('xpath=../..');
-      await access.getByLabel('Role').selectOption({ label: 'Company administrator' });
+      await access.getByLabel('Role', { exact: true }).selectOption({ label: 'Company administrator' });
       await access.getByRole('button', { name: 'Give a role' }).click();
       await access.getByText('Company administrator').first().waitFor();
       const item = access.locator('li', { hasText: 'Company administrator' });
@@ -1465,7 +1516,7 @@ async function main() {
         // Sara (not on the job) is made an inspector for a moment and passes the quality check.
         await page.goto(`${WEB}${staffProfile}`);
         const access = page.locator('#access-title').locator('xpath=../..');
-        await access.getByLabel('Role').selectOption({ label: 'Company administrator' });
+        await access.getByLabel('Role', { exact: true }).selectOption({ label: 'Company administrator' });
         await access.getByRole('button', { name: 'Give a role' }).click();
         await access.getByText('Company administrator').first().waitFor();
         await staffPage.goto(jobUrl);
@@ -1586,16 +1637,44 @@ async function main() {
           'stock accounts saved',
         );
 
+        await page.goto(`${base()}/parts/categories`);
+        const newCategory = page.getByRole('form', { name: 'Add category' });
+        await newCategory.getByLabel('Name', { exact: true }).fill('Lubricants');
+        await newCategory.getByRole('button', { name: 'Add category' }).click();
+        await page.locator('[data-category=Lubricants]').waitFor();
         await page.goto(`${base()}/parts`);
         await page.getByText('No parts yet.').waitFor();
         const add = page.getByRole('form', { name: 'Add part' });
         await add.getByLabel('SKU').fill('oil-5w30');
         await add.getByLabel('Name', { exact: true }).fill('Engine oil 5W-30');
         await add.getByLabel('Unit').selectOption('litre');
+        await add.getByLabel('Category').selectOption({ label: 'Lubricants' });
         await Promise.all([
           page.waitForURL(/\/parts\/[0-9a-f-]{36}$/),
           add.getByRole('button', { name: 'Add part' }).click(),
         ]);
+        await page.locator('[data-part-category]', { hasText: 'Lubricants' }).waitFor();
+        const partUrl = page.url();
+        // The category links to its parts; "No category" leaves this one out.
+        await page.goto(`${base()}/parts/categories`);
+        await page.getByRole('link', { name: 'View parts (1)' }).click();
+        await page.locator('tr[data-part="OIL-5W30"]').waitFor();
+        // Filters show as removable chips; stock choices carry counts and the empty result says how to go back.
+        await page.locator('[data-active-filter=category]').waitFor();
+        await page.locator('[data-stock-filter=none]', { hasText: '1' }).click();
+        await page.waitForURL(/stock=none/);
+        await page.locator('[data-active-filter=category]').click();
+        await page.waitForURL((u) => !u.searchParams.has('category'));
+        await page.locator('[data-stock-filter=in]', { hasText: '0' }).click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.locator('tr[data-part="OIL-5W30"]').waitFor();
+        await page.getByRole('searchbox', { name: 'Search SKU, name or brand' }).fill('zzzz');
+        await page.getByRole('button', { name: 'Search', exact: true }).last().click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.goto(`${base()}/parts?category=none`);
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.goto(partUrl);
         const stock = page.locator('[data-branch-stock=DOH]');
         const receive = async (q, c, ref) => {
           const f = page.getByRole('form', { name: 'Receive stock DOH' });

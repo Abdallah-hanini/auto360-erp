@@ -1,4 +1,5 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, formatDateTime, groupDigits, isLocale, type MessageKey } from '@erp/localization';
 import { PackageX, ShoppingCart, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Amount } from '@/components/reports/LedgerParts';
 import { BranchYearFilters, branchOptions } from '@/components/reports/Statements';
-import { Badge, Card, EmptyState, Ltr, PageHeader, Table, td, tdNum, th, thNum } from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany, localName } from '@/lib/context';
 
@@ -94,42 +95,40 @@ export default async function LowStockPage({
             ) : res.data.lines.length === 0 ? (
               <EmptyState>{t('plan.allAbove')}</EmptyState>
             ) : (
-              <Table caption={t('plan.toReorder')}>
-                <thead>
-                  <tr>
-                    <th scope="col" className={th}>
-                      {t('inv.sku')}
-                    </th>
-                    <th scope="col" className={th}>
-                      {t('common.branch')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('inv.onHand')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('jp.reserved')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('plan.available')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('plan.reorderPoint')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('plan.suggested')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('plan.suggestedValueCol')}
-                    </th>
-                    <th scope="col" className={th}>
-                      {t('plan.status')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {res.data.lines.map((l) => (
-                    <tr key={`${l.partId}-${l.branchId}`} data-low-stock={l.sku} data-status={l.status}>
-                      <td className={td}>
+              <DataTable
+                locale={locale}
+                tableId="low-stock"
+                caption={t('plan.toReorder')}
+                pageSize={Infinity}
+                columns={[
+                  { key: 'sku', label: t('inv.sku') },
+                  { key: 'branch', label: t('common.branch') },
+                  { key: 'onHand', label: t('inv.onHand'), numeric: true },
+                  { key: 'reserved', label: t('jp.reserved'), numeric: true },
+                  { key: 'available', label: t('plan.available'), numeric: true },
+                  { key: 'point', label: t('plan.reorderPoint'), numeric: true },
+                  { key: 'suggested', label: t('plan.suggested'), numeric: true },
+                  { key: 'value', label: t('plan.suggestedValueCol'), numeric: true },
+                  { key: 'status', label: t('plan.status') },
+                ]}
+                rows={res.data.lines.map((l) => {
+                  const status = t(l.status === 'out' ? 'plan.out' : 'plan.low');
+                  return {
+                    id: `${l.partId}-${l.branchId}`,
+                    attrs: { 'data-low-stock': l.sku, 'data-status': l.status },
+                    values: [
+                      `${l.sku} ${localName(l, locale)}`,
+                      l.branchCode,
+                      l.onHand,
+                      l.reserved,
+                      l.available,
+                      l.minQuantity,
+                      l.suggested,
+                      l.suggestedValue ?? null,
+                      status,
+                    ],
+                    cells: [
+                      <span key="s">
                         <Link
                           href={`${base}/parts/${l.partId}`}
                           className="text-[var(--color-primary)] hover:underline"
@@ -137,37 +136,23 @@ export default async function LowStockPage({
                           <Ltr>{l.sku}</Ltr>
                         </Link>{' '}
                         {localName(l, locale)}
-                      </td>
-                      <td className={td}>{l.branchCode}</td>
-                      <td className={tdNum}>
-                        <Ltr>{l.onHand}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{l.reserved}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{l.available}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{l.minQuantity}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <strong>
-                          <Ltr>{`${l.suggested} ${t(`inv.unit.${l.unit}` as MessageKey)}`}</Ltr>
-                        </strong>
-                      </td>
-                      <td className={tdNum}>
-                        {l.suggestedValue ? <Amount value={l.suggestedValue} /> : '—'}
-                      </td>
-                      <td className={td}>
-                        <Badge tone={l.status === 'out' ? 'danger' : 'warning'}>
-                          {t(l.status === 'out' ? 'plan.out' : 'plan.low')}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+                      </span>,
+                      l.branchCode,
+                      <Ltr key="h">{l.onHand}</Ltr>,
+                      <Ltr key="r">{l.reserved}</Ltr>,
+                      <Ltr key="a">{l.available}</Ltr>,
+                      <Ltr key="p">{l.minQuantity}</Ltr>,
+                      <strong key="g">
+                        <Ltr>{`${l.suggested} ${t(`inv.unit.${l.unit}` as MessageKey)}`}</Ltr>
+                      </strong>,
+                      l.suggestedValue ? <Amount key="v" value={l.suggestedValue} /> : '—',
+                      <Badge key="b" tone={l.status === 'out' ? 'danger' : 'warning'}>
+                        {status}
+                      </Badge>,
+                    ],
+                  };
+                })}
+              />
             )}
           </Card>
           <p className="text-xs text-[var(--color-text-muted)]">{t('plan.lowStockNote')}</p>

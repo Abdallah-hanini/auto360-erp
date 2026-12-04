@@ -4,7 +4,7 @@
 // in English and Arabic at desktop and phone widths.
 //
 // Prerequisites: `pnpm build`, `pnpm db:up`, `pnpm db:migrate`, and apps/api/.env (copy .env.example).
-// Usage: pnpm test:smoke [--screenshots <dir>]
+// Usage: pnpm test:smoke [--screenshots <dir>]   (SMOKE_WEB_PORT if 3000 is taken)
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ function loadEnvFile(path) {
 }
 
 const apiEnv = { ...loadEnvFile(join(root, 'apps/api/.env')), ...process.env };
-const ports = { api: 4000, worker: 4100, web: 3000 };
+const ports = { api: 4000, worker: 4100, web: Number(process.env.SMOKE_WEB_PORT ?? 3000) };
 const children = [];
 const results = [];
 const exited = new Set();
@@ -91,6 +91,9 @@ async function main() {
     OIDC_ISSUER: 'https://issuer.smoke.invalid/realms/erp',
     OIDC_AUDIENCE: 'erp-api',
     OIDC_JWKS_URL: 'https://issuer.smoke.invalid/realms/erp/certs',
+    // A copied .env.example points at the plain-http dev Keycloak, which production mode refuses.
+    KEYCLOAK_ADMIN_BASE_URL: 'https://issuer.smoke.invalid',
+    KEYCLOAK_ADMIN_CLIENT_SECRET: 'smoke-placeholder',
     API_PORT: String(ports.api),
     LOG_LEVEL: 'warn',
     NODE_ENV: 'production',

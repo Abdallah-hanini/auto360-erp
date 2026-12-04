@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useCustomerAuth, type CustomerAuthState } from '../src/auth';
 import { api } from '../src/config';
 import { HomeScreen } from '../src/HomeScreen';
 import { LocaleProvider } from '../src/locale';
+
+jest.mock('../src/auth', () => ({
+  useCustomerAuth: jest.fn(),
+}));
 
 jest.mock('../src/config', () => ({
   APP_ROLE: 'customer',
@@ -11,6 +16,7 @@ jest.mock('../src/config', () => ({
 }));
 
 const ready = api.ready as jest.Mock;
+const auth = useCustomerAuth as jest.MockedFunction<typeof useCustomerAuth>;
 
 function renderScreen(initial: 'en' | 'ar' = 'en') {
   const client = new QueryClient({
@@ -34,10 +40,23 @@ function renderScreen(initial: 'en' | 'ar' = 'en') {
 }
 
 describe('customer HomeScreen', () => {
+  const signedIn = () => {
+    auth.mockReturnValue({
+      status: 'signedIn',
+      identity: { displayName: 'Customer One', email: 'one@example.test' },
+      error: null,
+      canSignIn: true,
+      signIn: jest.fn(),
+      switchUser: jest.fn(),
+      getAccessToken: jest.fn(),
+    } satisfies CustomerAuthState);
+  };
+
   // The first render of the React Native tree loads and initialises its modules once; on a busy
   // machine (the full monorepo gate builds in parallel) that alone took 7–9 s. Pay it here, with
   // its own limit, so each test below keeps Jest's default 5 s limit for its own work.
   beforeAll(async () => {
+    signedIn();
     ready.mockResolvedValue({
       status: 'up',
       checkedAt: '2026-01-01T00:00:00.000Z',
@@ -49,7 +68,10 @@ describe('customer HomeScreen', () => {
     warm.unmount();
   }, 60_000);
 
-  beforeEach(() => ready.mockReset());
+  beforeEach(() => {
+    ready.mockReset();
+    signedIn();
+  });
 
   it('shows each dependency status from the API', async () => {
     ready.mockResolvedValue({
@@ -64,6 +86,7 @@ describe('customer HomeScreen', () => {
     });
     renderScreen();
     expect(screen.getByText('Customer App')).toBeTruthy();
+    expect(screen.getByText('Customer One')).toBeTruthy();
     await waitFor(() => expect(screen.getByLabelText('Cache: Unavailable')).toBeTruthy());
     expect(screen.getByLabelText('Database: Operational')).toBeTruthy();
   });
@@ -96,5 +119,65 @@ describe('customer HomeScreen', () => {
     expect(screen.getByText('تطبيق العملاء')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'English' })).toBeTruthy();
     expect(screen.getByLabelText('واجهة البرمجة: يعمل')).toBeTruthy();
+  });
+
+  it('lets a signed-out user start Keycloak sign-in', async () => {
+    const signIn = jest.fn(async () => {});
+    auth.mockReturnValue({
+      status: 'signedOut',
+      identity: null,
+      error: null,
+      canSignIn: true,
+      signIn,
+      switchUser: jest.fn(),
+      getAccessToken: jest.fn(),
+    });
+
+    renderScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables sign-in when Keycloak is unavailable', () => {
+    auth.mockReturnValue({
+      status: 'signedOut',
+      identity: null,
+      error: 'unavailable',
+      canSignIn: false,
+      signIn: jest.fn(),
+      switchUser: jest.fn(),
+      getAccessToken: jest.fn(),
+    });
+
+    renderScreen();
+    expect(screen.getByRole('button', { name: 'Sign in' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    expect(
+      screen.getAllByText('The local sign-in service is unavailable. Check Keycloak and try again.'),
+    ).toHaveLength(1);
+  });
+
+  it('offers account switching for the active user', async () => {
+    const switchUser = jest.fn(async () => {});
+    auth.mockReturnValue({
+      status: 'signedIn',
+      identity: { displayName: 'Customer One' },
+      error: null,
+      canSignIn: true,
+      signIn: jest.fn(),
+      switchUser,
+      getAccessToken: jest.fn(),
+    });
+    ready.mockResolvedValue({
+      status: 'up',
+      checkedAt: '2026-01-01T00:00:00.000Z',
+      version: '0',
+      checks: [],
+    });
+
+    renderScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Switch user' }));
+    expect(switchUser).toHaveBeenCalledTimes(1);
   });
 });

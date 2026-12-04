@@ -501,3 +501,99 @@ describe('scope, cancellation and database guarantees', () => {
     );
   });
 });
+
+describe('job categories and the filtered job cards screen', () => {
+  type Row = { id: string; unassigned: boolean; overdue: boolean; categoryName: string | null };
+  const board = async (query: string, t = tok.advisor!) =>
+    (await api(app, t).get(`${base()}/job-board?${query}`).expect(200)).body;
+  const idsOf = (b: { jobs: Row[] }) => b.jobs.map((x) => x.id);
+
+  it('only company-wide workshop managers keep the categories; names are unique', async () => {
+    const body = { name: 'Brakes', nameAr: 'الفرامل' };
+    await api(app, tok.advisor).post(`${base()}/job-categories`, body).expect(403); // branch-limited
+    const list = (await api(app, tok.admin).post(`${base()}/job-categories`, body).expect(201)).body;
+    ids.brakes = list.categories[0].id;
+    expect(list.canManage).toBe(true);
+    await api(app, tok.admin).post(`${base()}/job-categories`, { name: 'BRAKES' }).expect(409);
+    expect((await api(app, tok.tech).get(`${base()}/job-categories`).expect(200)).body.canManage).toBe(false);
+  });
+
+  it('a delivered job takes a category, and nothing else about it can change', async () => {
+    const before = await job(ids.job!);
+    expect(before).toMatchObject({ status: 'delivered', categoryId: null, canCategorize: true });
+    const body = { version: before.version, categoryId: ids.brakes };
+    await act(tok.tech!, ids.job!, 'category', body).expect(403);
+    await act(tok.advisor!, ids.job!, 'category', { ...body, categoryId: companyId }).expect(422);
+    const after = (await act(tok.advisor!, ids.job!, 'category', body).expect(200)).body;
+    expect(after).toMatchObject({ categoryName: 'Brakes', status: 'delivered', version: before.version + 1 });
+    await act(tok.advisor!, ids.job!, 'category', body).expect(409); // stale version
+    await prisma.auditEvent.findFirstOrThrow({
+      where: { entityId: ids.job, action: 'workshop.job.categorize' },
+    });
+
+    const change = (data: object) => prisma.jobCard.update({ where: { id: ids.job }, data });
+    await expect(change({ categoryId: null, complaint: 'rewritten' })).rejects.toThrow(/cannot be changed/);
+    await expect(change({ complaint: 'rewritten' })).rejects.toThrow(/cannot be changed/);
+    await expect(change({ version: { increment: 1 } })).rejects.toThrow(/cannot be changed/);
+    await expect(prisma.jobCard.delete({ where: { id: ids.job } })).rejects.toThrow();
+  });
+
+  it('filters by category, scope, attention and search, counting each choice in the caller’s branches', async () => {
+    const created = (
+      await api(app, tok.advisor)
+        .post(`${base()}/jobs`, {
+          branchId: ids.DOH,
+          vehicleId: ids.vehicle,
+          complaint: 'Grinding from the front',
+          odometerIn: 121000,
+          fuelLevel: 'half',
+          promisedAt: new Date(Date.now() - 3_600_000).toISOString(),
+          categoryId: ids.brakes,
+          tasks: [{ description: 'Inspect brakes', estimatedHours: '1' }],
+        })
+        .expect(201)
+    ).body;
+    expect(created.categoryName).toBe('Brakes');
+
+    const open = await board(`categoryId=${ids.brakes}`);
+    expect(idsOf(open)).toEqual([created.id]);
+    expect(open.jobs[0]).toMatchObject({ overdue: true, unassigned: true });
+    expect(open.total).toBe(1);
+    expect(open.facets.shows).toMatchObject({ open: 1, delivered: 1, all: 2 });
+    expect(open.facets.flags).toEqual({ overdue: 1, unassigned: 1 });
+    expect(idsOf(await board(`show=delivered&categoryId=${ids.brakes}`))).toEqual([ids.job]);
+    expect(idsOf(await board('flag=overdue'))).toContain(created.id);
+    expect(idsOf(await board('categoryId=none&flag=overdue'))).not.toContain(created.id);
+    expect(idsOf(await board('show=all&q=123 456'))).toEqual(expect.arrayContaining([ids.job, created.id]));
+    expect((await board('show=all&q=zzzz')).total).toBe(0);
+    expect(idsOf(await board(`show=all&technicianId=${ids.tech}`))).toEqual([ids.job]);
+    expect(idsOf(await board('show=all&technicianId=me', tok.tech!))).toEqual([ids.job]);
+
+    const elsewhere = await board('show=all', tok.wakTech!);
+    expect(elsewhere.total).toBe(0);
+    expect(elsewhere.facets.technicians).toEqual([]);
+    expect(elsewhere.branches.map((b: { code: string }) => b.code)).toEqual(['WAK']);
+    await api(app, tok.wakTech).get(`${base()}/job-board?branchId=${ids.DOH}`).expect(403);
+    await api(app, tok.advisor).get(`${base()}/job-board?show=everything`).expect(400);
+
+    // Switched off: jobs keep it, but it cannot be chosen again.
+    const [brakes] = (await api(app, tok.admin).get(`${base()}/job-categories`).expect(200)).body.categories;
+    expect(brakes).toMatchObject({ openCount: 1, totalCount: 2 });
+    await api(app, tok.admin)
+      .patch(`${base()}/job-categories/${ids.brakes}`, {
+        version: brakes.version,
+        name: 'Brakes',
+        active: false,
+      })
+      .expect(200);
+    const cleared = (
+      await act(tok.advisor!, created.id, 'category', { version: created.version, categoryId: null }).expect(
+        200,
+      )
+    ).body;
+    await act(tok.advisor!, created.id, 'category', {
+      version: cleared.version,
+      categoryId: ids.brakes,
+    }).expect(422);
+  });
+});

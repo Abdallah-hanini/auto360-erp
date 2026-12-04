@@ -68,7 +68,15 @@ export class SearchService {
             FROM workshop.job_card j
             JOIN crm.vehicle v ON v.id = j.vehicle_id AND v.company_id = j.company_id
            WHERE j.company_id = ${companyId}::uuid ${bf}
-             AND (${match(Prisma.sql`j.number`)} OR ${match(Prisma.sql`v.plate`)} OR ${match(Prisma.sql`replace(v.plate, ' ', '')`)})
+             -- A union, not an OR across the two tables, so each side can use its own index.
+             AND j.id IN (
+               SELECT n.id FROM workshop.job_card n
+                WHERE n.company_id = ${companyId}::uuid AND ${match(Prisma.sql`n.number`)}
+               UNION
+               SELECT pj.id FROM crm.vehicle pv
+                 JOIN workshop.job_card pj ON pj.vehicle_id = pv.id AND pj.company_id = pv.company_id
+                WHERE pv.company_id = ${companyId}::uuid
+                  AND (${match(Prisma.sql`pv.plate`)} OR ${match(Prisma.sql`replace(pv.plate, ' ', '')`)}))
            ORDER BY ${starts(Prisma.sql`j.number`)} DESC, j.created_at DESC
            LIMIT ${take}`;
         return rows.map((r) => ({

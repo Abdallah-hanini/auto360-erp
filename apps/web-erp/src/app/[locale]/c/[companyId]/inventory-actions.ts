@@ -8,12 +8,14 @@ import {
   cancelOrderSchema,
   cancelTransferSchema,
   createTransferSchema,
+  createPartCategorySchema,
   createPartSchema,
   jobPartStepSchema,
   orderJobPartSchema,
   partPriceSchema,
   receiveStockSchema,
   reorderLevelSchema,
+  updatePartCategorySchema,
   updatePartSchema,
 } from '@erp/validation';
 import { redirect } from 'next/navigation';
@@ -36,6 +38,7 @@ export async function createPartAction(
     nameAr: values.nameAr,
     brand: values.brand,
     unit: values.unit,
+    categoryId: values.categoryId || null,
   });
   if (!v.ok) return { fieldErrors: v.fieldErrors, values };
   let id = '';
@@ -49,6 +52,49 @@ export async function createPartAction(
   });
   if (failed) return failed;
   redirect(`/${locale}/c/${companyId}/parts/${id}`);
+}
+
+/** Add a part category, or change one when `categoryId` is given. */
+export async function partCategoryAction(
+  localeRaw: string,
+  companyId: string,
+  categoryId: string | null,
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const locale = resolveLocale(localeRaw);
+  const values = formValues(form);
+  const input = { name: values.name ?? '', nameAr: values.nameAr };
+  const failed = await (async () => {
+    if (!categoryId) {
+      const v = validate(createPartCategorySchema, input);
+      if (!v.ok) return { fieldErrors: v.fieldErrors, values };
+      return mutate(locale, values, async (api) => {
+        unwrap(
+          await api.POST('/api/v1/companies/{companyId}/part-categories', {
+            params: { path: { companyId } },
+            body: v.data,
+          }),
+        );
+      });
+    }
+    const v = validate(updatePartCategorySchema, {
+      ...input,
+      version: Number(values.version),
+      active: values.active === 'true',
+    });
+    if (!v.ok) return { fieldErrors: v.fieldErrors, values };
+    return mutate(locale, values, async (api) => {
+      unwrap(
+        await api.PATCH('/api/v1/companies/{companyId}/part-categories/{categoryId}', {
+          params: { path: { companyId, categoryId } },
+          body: v.data,
+        }),
+      );
+    });
+  })();
+  if (failed) return failed;
+  redirect(`/${locale}/c/${companyId}/parts/categories`);
 }
 
 export type PartOp =
@@ -76,6 +122,7 @@ export async function partAction(
         name: values.name,
         nameAr: values.nameAr,
         brand: values.brand,
+        categoryId: values.categoryId || null,
         active: values.active === 'true',
       });
       if (!v.ok) return { fieldErrors: v.fieldErrors, values };

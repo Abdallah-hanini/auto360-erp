@@ -28,9 +28,10 @@ export default async function NewJobPage({
   if (!ctx.ok) return null;
   const { api, company, me } = ctx.data;
   const path = { params: { path: { companyId } } };
-  const [vehicles, branches] = await Promise.all([
+  const [vehicles, branches, categories] = await Promise.all([
     attempt(async () => unwrap(await api.GET('/api/v1/companies/{companyId}/vehicles', path))),
     attempt(async () => unwrap(await api.GET('/api/v1/companies/{companyId}/branches', path))),
+    attempt(async () => unwrap(await api.GET('/api/v1/companies/{companyId}/job-categories', path))),
   ]);
   if (!vehicles.ok) return <ProblemNotice result={vehicles} locale={locale} />;
   // Check-in of a booked appointment: its service is the starting complaint.
@@ -77,6 +78,13 @@ export default async function NewJobPage({
               label: `${v.plate} — ${v.make} ${v.model} (${v.customerName})`,
             }))}
             branches={branchList.map((b) => ({ id: b.id, label: `${b.code} — ${localName(b, locale)}` }))}
+            categories={
+              categories.ok
+                ? categories.data.categories
+                    .filter((c) => c.active)
+                    .map((c) => ({ id: c.id, label: localName(c, locale) }))
+                : []
+            }
             defaults={{
               vehicleId: vehicle,
               branchId: sp.branch,

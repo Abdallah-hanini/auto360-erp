@@ -8,6 +8,8 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "start:local": "node scripts/start-local.mjs",
+    "demo:showcase": "node scripts/demo-showcase.cjs",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -22,7 +24,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "deploy:verify": "node deploy/scripts/verify-deployment.mjs",
-    "auth:up": "docker compose up -d --wait keycloak && docker compose exec -T keycloak bash /erp-scripts/keycloak-ensure-api-client.sh",
+    "auth:up": "docker compose up -d --wait keycloak && docker compose exec -T keycloak bash /erp-scripts/keycloak-ensure-api-client.sh && docker compose exec -T keycloak bash /erp-scripts/keycloak-ensure-customer-mobile-client.sh",
     "test:e2e-web": "node scripts/e2e-web.mjs"
   },
   "devDependencies": {

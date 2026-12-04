@@ -3,6 +3,7 @@ import { createTranslator, isLocale, type MessageKey } from '@erp/localization';
 import { Contact } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { SimpleForm } from '@/components/SimpleForm';
 import {
@@ -14,11 +15,6 @@ import {
   JumpAction,
   Ltr,
   PageHeader,
-  Table,
-  td,
-  tdNum,
-  th,
-  thNum,
 } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany, localName } from '@/lib/context';
@@ -81,40 +77,35 @@ export default async function CustomersPage({
         ) : list.data.length === 0 ? (
           <EmptyState icon={<Contact aria-hidden size={18} />}>{t('cust.empty')}</EmptyState>
         ) : (
-          <Table caption={t('cust.title')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('cust.name')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('cust.phone')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('cust.kind')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('cust.vehicles')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row" className={`${td} text-start font-medium`}>
-                    <Link href={`${base}/${c.id}`} className="text-[var(--color-primary)] hover:underline">
-                      {localName(c, locale)}
-                    </Link>
-                  </th>
-                  <td className={td}>
-                    <Ltr>{c.phone}</Ltr>
-                  </td>
-                  <td className={td}>{t(`cust.kind.${c.kind}` as MessageKey)}</td>
-                  <td className={tdNum}>{c.vehicleCount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            locale={locale}
+            tableId="customers"
+            caption={t('cust.title')}
+            exportName="customers"
+            limit={200}
+            columns={[
+              { key: 'name', label: t('cust.name'), primary: true },
+              { key: 'phone', label: t('cust.phone') },
+              { key: 'kind', label: t('cust.kind') },
+              { key: 'vehicles', label: t('cust.vehicles'), numeric: true },
+            ]}
+            rows={list.data.map((c) => ({
+              id: c.id,
+              values: [localName(c, locale), c.phone, t(`cust.kind.${c.kind}` as MessageKey), c.vehicleCount],
+              cells: [
+                <Link
+                  key="n"
+                  href={`${base}/${c.id}`}
+                  className="text-[var(--color-primary)] hover:underline"
+                >
+                  {localName(c, locale)}
+                </Link>,
+                <Ltr key="p">{c.phone}</Ltr>,
+                t(`cust.kind.${c.kind}` as MessageKey),
+                c.vehicleCount,
+              ],
+            }))}
+          />
         )}
       </Card>
       {can('crm.customer.manage') ? (

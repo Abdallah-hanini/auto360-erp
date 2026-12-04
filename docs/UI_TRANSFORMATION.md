@@ -186,3 +186,9 @@ Parts → Categories: add, rename (English and Arabic), switch off. A part takes
 - Filters live in the URL and are applied by the API (`GET job-board`): which jobs (open, delivered, cancelled, all), attention (overdue, no technician), search, technician, branch, category, status. Each choice shows how many jobs it gives with the other filters kept.
 - Board: four stages (waiting to start, in the workshop, quality check, ready for delivery); every card names its status. Only open work is on the board; everything else is the list.
 - Overdue is marked in words as well as colour. Job page: progress through the lifecycle and the category.
+
+## 14. Appointments (2026-12-04)
+
+- Branch, day, view and filters live in the URL. The week strip moves between days and marks closed ones; day figures and status counts are for the chosen day.
+- Day view: one row per slot with bays as marks and words, a card per booking, a note for cars still on a bay, and booking from a free time. List view for scanning and export.
+- Status is always written, with colour only as a second cue.

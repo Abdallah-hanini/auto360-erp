@@ -1100,6 +1100,22 @@ async function main() {
         await page.locator('tr[data-slot="09:00"]').getByText('1 of 2 free').waitFor();
         await page.locator('tr[data-slot="09:00"]').getByText('Oil change and filter').waitFor();
         await shot('appointments-day-en');
+        // The week counts the booking; the day narrows by plate or service and lists the same booking.
+        const dayUrl = page.url();
+        await page.locator('[data-week-day][aria-current=date]', { hasText: '1 booked' }).waitFor();
+        await page
+          .getByRole('searchbox', { name: 'Search plate, customer, phone or service' })
+          .fill('oil change');
+        await page.getByRole('button', { name: 'Show', exact: true }).click();
+        await page.locator('[data-active-filter=q]').waitFor();
+        await page.locator('tr[data-slot="09:30"]').waitFor({ state: 'detached' });
+        await page.locator('tr[data-slot="09:00"] [data-appointment="123 456"]').waitFor();
+        await page.getByRole('link', { name: 'List', exact: true }).click();
+        await page.locator('tr[data-appointment-row="123 456"]').waitFor();
+        await page.goto(`${dayUrl}&q=zzzz`);
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.locator('tr[data-slot="09:30"]').waitFor();
         // The same car cannot be booked twice at overlapping times; the server says why.
         await page.locator('tr[data-slot="09:30"]').getByRole('link', { name: '+ Book' }).click();
         await page.locator('#appt-service').fill('Second booking');

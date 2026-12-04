@@ -14884,6 +14884,39 @@
           "actions"
         ]
       },
+      "AppointmentWeekDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-05"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "The workshop has hours on this weekday"
+          },
+          "booked": {
+            "type": "number"
+          },
+          "checkedIn": {
+            "type": "number"
+          },
+          "noShow": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "open",
+          "booked",
+          "checkedIn",
+          "noShow",
+          "cancelled"
+        ]
+      },
       "AppointmentDayDto": {
         "type": "object",
         "properties": {
@@ -14914,6 +14947,13 @@
             "items": {
               "$ref": "#/components/schemas/AppointmentDto"
             }
+          },
+          "week": {
+            "description": "The week of the date, Sunday first: appointments starting each day, by status",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentWeekDayDto"
+            }
           }
         },
         "required": [
@@ -14922,7 +14962,8 @@
           "timeZone",
           "schedule",
           "slots",
-          "appointments"
+          "appointments",
+          "week"
         ]
       },
       "CreateAppointmentDto": {

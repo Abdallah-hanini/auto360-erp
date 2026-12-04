@@ -4260,6 +4260,16 @@ export interface components {
             /** @description checkIn, reschedule, cancel, noShow — what the caller can do now */
             actions: string[];
         };
+        AppointmentWeekDayDto: {
+            /** @example 2026-12-05 */
+            date: string;
+            /** @description The workshop has hours on this weekday */
+            open: boolean;
+            booked: number;
+            checkedIn: number;
+            noShow: number;
+            cancelled: number;
+        };
         AppointmentDayDto: {
             branchId: string;
             /** @example 2026-12-05 */
@@ -4271,6 +4281,8 @@ export interface components {
             slots: components["schemas"]["SlotDto"][];
             /** @description All appointments starting that day, by time */
             appointments: components["schemas"]["AppointmentDto"][];
+            /** @description The week of the date, Sunday first: appointments starting each day, by status */
+            week: components["schemas"]["AppointmentWeekDayDto"][];
         };
         CreateAppointmentDto: {
             branchId: string;

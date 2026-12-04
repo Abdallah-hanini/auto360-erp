@@ -12,6 +12,14 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-04: Appointments screen (WEB-010)
+
+- A week strip with each day's bookings, day figures (waiting to arrive, checked in, free times, bay time booked), filters by status, search and free times, a day view with clearer booking cards and bay marks, and a list view. A closed day offers the next open one; bookings on a day without hours are no longer hidden.
+- API: the day response also returns the week (Sunday first) with counts by status, for the same branch and scope. No migration.
+- Times on this screen use the 24-hour clock in both languages.
+- Checks: type-check, lint, format, unit tests, build, 318 API integration tests (with migration drift), 56 browser checks; screenshots with an automated accessibility scan on desktop, phone, Arabic and dark theme.
+- Search and status filters apply in the web app to the day's full list, which the API returns unpaged.
+
 ## 2026-12-04: Job cards screen, job categories and filters (T-73)
 
 - Job categories (kind of work): add, rename (English and Arabic), switch off; a job takes one or none, at check-in or later. Migration `20261209090000_job_categories`.

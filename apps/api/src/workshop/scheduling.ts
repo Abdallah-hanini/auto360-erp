@@ -77,6 +77,16 @@ export function timeProblem(s: Schedule, start: Date, end: Date, timeZone: strin
   return null;
 }
 
+/** The seven calendar dates (Sunday first) of the week a date falls in. */
+export function weekOf(date: string): { date: string; weekday: number }[] {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const sunday = d - new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return Array.from({ length: 7 }, (_, weekday) => ({
+    date: new Date(Date.UTC(y, m - 1, sunday + weekday)).toISOString().slice(0, 10),
+    weekday,
+  }));
+}
+
 export const clock = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 

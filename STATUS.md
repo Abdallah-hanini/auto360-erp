@@ -12,6 +12,23 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Fix for the failing checks and two library advisories
+
+- CI cause on the latest branch: the browser suite ran with the 30-second alerts reuse on, so the dashboard did not show the new "sales behind target" alert at once. Reproduced locally (55/56); `scripts/e2e-web.mjs` now sets `ALERTS_CACHE_SECONDS=0` (56/56). Users can still wait up to 30 seconds after saving a target.
+- `pnpm-workspace.yaml` overrides: `next>postcss` ^8.5.18 and `effect` ^3.22.1. Still open for web/API: `zod` 3.25.76 (fix needs the version 4 migration; our array schemas have maximum lengths) and `deepmerge-ts` (inside the Prisma CLI, major version).
+- Run locally: format, type-check, lint, unit tests, build, contracts, API integration 318/318 and schema drift, worker integration, smoke 11/11, browser 56/56. The `deploy-verify` job was not run here.
+
+## 2026-12-04: Production deployment audit (read-only; nothing deployed or changed in the cloud)
+
+- Web `auto360-erp`: production serves `main` 659f8a6; the sign-in page answers 200 with security headers.
+- API `auto360-api`: no successful production deployment (404). Last build: "Neither DIRECT_URL nor DATABASE_URL contains a postgresql:// address".
+- Neon `auto360-erp`, database `erp`: no tables, no migrations. Restore history 6 hours (free plan).
+- `DATABASE_URL`, `AUTH_SECRET`, `DIRECT_URL`, `AUTH_SETUP_TOKEN`, `CRON_SECRET` apply to Preview as well as Production; the last two are stored readable.
+- CI: `verify` fails on `main` (smoke test) and on `feature/demo-user-switcher` f73689f (web end-to-end); `deploy-verify` passes. No CI run for `feature/interactive-campaign`. `main` is not protected.
+- GitHub repository is public.
+- `pnpm audit --prod`: 43 advisories (1 critical, in mobile tooling); high ones reaching web/API through `zod`, `postcss` (Next.js), `effect` and `deepmerge-ts` (Prisma CLI).
+- Next: owner re-enters the database address and narrows the secrets to Production; fix CI; owner approves the merge to `main`; then first owner, smoke test.
+
 ## 2026-12-04: Interactive product film (campaign)
 
 Requested by the owner's campaign brief; chosen scope: interactive film first, one 30-second video, no Remotion, real app screens without sound, English and Arabic. Details in `marketing/interactive-video/README.md`.

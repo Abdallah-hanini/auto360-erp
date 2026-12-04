@@ -199,6 +199,8 @@ async function main() {
     LOG_LEVEL: process.env.E2E_API_LOG_LEVEL ?? 'warn',
     NODE_ENV: 'development',
     API_CORS_ORIGINS: WEB,
+    // The checks change data and look at the alerts straight away; the 30-second reuse would hide it.
+    ALERTS_CACHE_SECONDS: '0',
     ...apiAuth,
   });
   const nextBin = createRequire(join(root, 'apps/web-erp/package.json')).resolve('next/dist/bin/next');

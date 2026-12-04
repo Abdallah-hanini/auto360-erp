@@ -7276,6 +7276,32 @@
             }
           },
           {
+            "name": "stock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "in",
+                "none",
+                "reorder"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "A category id, or \"none\"",
+            "schema": {}
+          },
+          {
             "name": "branchId",
             "required": false,
             "in": "query",
@@ -7663,6 +7689,141 @@
           }
         ],
         "summary": "Stock value by part, reconciled to the inventory account",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/part-categories": {
+      "get": {
+        "operationId": "listPartCategories",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "operationId": "createPartCategory",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePartCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/part-categories/{categoryId}": {
+      "patch": {
+        "operationId": "updatePartCategory",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePartCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartCategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
         "tags": [
           "inventory"
         ]
@@ -16310,6 +16471,18 @@
               "set"
             ]
           },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "active": {
             "type": "boolean"
           },
@@ -16332,6 +16505,10 @@
             "nullable": true,
             "example": "45.00",
             "description": "Selling price per unit"
+          },
+          "needsReorder": {
+            "type": "boolean",
+            "description": "In the list: at or below a reorder point at a branch looked at (the low-stock rule)"
           }
         },
         "required": [
@@ -16344,6 +16521,108 @@
           "value"
         ]
       },
+      "PartCategoryCountDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: parts without a category"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "PartBrandCountDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "brand",
+          "count"
+        ]
+      },
+      "PartStockCountsDto": {
+        "type": "object",
+        "properties": {
+          "all": {
+            "type": "number"
+          },
+          "in": {
+            "type": "number"
+          },
+          "none": {
+            "type": "number"
+          },
+          "reorder": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "all",
+          "in",
+          "none",
+          "reorder"
+        ]
+      },
+      "PartFacetsDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCategoryCountDto"
+            }
+          },
+          "brands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartBrandCountDto"
+            }
+          },
+          "stock": {
+            "$ref": "#/components/schemas/PartStockCountsDto"
+          }
+        },
+        "required": [
+          "categories",
+          "brands",
+          "stock"
+        ]
+      },
+      "PartBranchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
       "PartListDto": {
         "type": "object",
         "properties": {
@@ -16353,6 +16632,25 @@
               "$ref": "#/components/schemas/PartListItemDto"
             }
           },
+          "total": {
+            "type": "number",
+            "description": "Parts matching the filters; the list holds at most 500"
+          },
+          "facets": {
+            "description": "Each count applies every other filter",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartFacetsDto"
+              }
+            ]
+          },
+          "branches": {
+            "description": "The branches the caller sees",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartBranchDto"
+            }
+          },
           "canCreate": {
             "type": "boolean",
             "description": "The caller may add parts"
@@ -16360,6 +16658,9 @@
         },
         "required": [
           "parts",
+          "total",
+          "facets",
+          "branches",
           "canCreate"
         ]
       },
@@ -16389,6 +16690,11 @@
               "metre",
               "set"
             ]
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
           }
         },
         "required": [
@@ -16583,6 +16889,18 @@
               "set"
             ]
           },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "active": {
             "type": "boolean"
           },
@@ -16605,6 +16923,10 @@
             "nullable": true,
             "example": "45.00",
             "description": "Selling price per unit"
+          },
+          "needsReorder": {
+            "type": "boolean",
+            "description": "In the list: at or below a reorder point at a branch looked at (the low-stock rule)"
           },
           "suppliers": {
             "description": "Active suppliers for the receive form",
@@ -16670,6 +16992,12 @@
           "brand": {
             "type": "string",
             "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Left out: unchanged. Null: no category."
           },
           "active": {
             "type": "boolean"
@@ -16780,8 +17108,24 @@
           "name": {
             "type": "string"
           },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
           "unit": {
             "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryNameAr": {
+            "type": "string",
+            "nullable": true
           },
           "onHand": {
             "type": "string"
@@ -16801,6 +17145,40 @@
           "unit",
           "onHand",
           "value"
+        ]
+      },
+      "ValuationCategoryDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "parts": {
+            "type": "number",
+            "description": "Parts with stock"
+          },
+          "value": {
+            "type": "string"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total value"
+          }
+        },
+        "required": [
+          "parts",
+          "value",
+          "sharePct"
         ]
       },
       "ValuationDto": {
@@ -16823,6 +17201,13 @@
               "$ref": "#/components/schemas/ValuationRowDto"
             }
           },
+          "categories": {
+            "description": "Value by category, largest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValuationCategoryDto"
+            }
+          },
           "totalValue": {
             "type": "string",
             "description": "Σ stock value"
@@ -16841,8 +17226,162 @@
           "asOf",
           "currency",
           "rows",
+          "categories",
           "totalValue",
           "reconciled"
+        ]
+      },
+      "PartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "partCount": {
+            "type": "number",
+            "description": "Catalogue entries"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Parts with stock in the caller’s branches"
+          },
+          "stockValue": {
+            "type": "string",
+            "example": "150.00",
+            "description": "Stock value in the caller’s branches"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total stock value"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "partCount",
+          "inStockCount",
+          "stockValue",
+          "sharePct",
+          "id",
+          "name",
+          "active",
+          "version"
+        ]
+      },
+      "CategoryStockDto": {
+        "type": "object",
+        "properties": {
+          "partCount": {
+            "type": "number",
+            "description": "Catalogue entries"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Parts with stock in the caller’s branches"
+          },
+          "stockValue": {
+            "type": "string",
+            "example": "150.00",
+            "description": "Stock value in the caller’s branches"
+          },
+          "sharePct": {
+            "type": "string",
+            "example": "12.5",
+            "description": "Per cent of the total stock value"
+          }
+        },
+        "required": [
+          "partCount",
+          "inStockCount",
+          "stockValue",
+          "sharePct"
+        ]
+      },
+      "PartCategoryListDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartCategoryDto"
+            }
+          },
+          "uncategorised": {
+            "description": "Parts without a category",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryStockDto"
+              }
+            ]
+          },
+          "totalValue": {
+            "type": "string",
+            "description": "Stock value of all parts in the caller’s branches"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "The caller may add and change categories"
+          }
+        },
+        "required": [
+          "categories",
+          "uncategorised",
+          "totalValue",
+          "currency",
+          "canManage"
+        ]
+      },
+      "CreatePartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdatePartCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "active"
         ]
       },
       "TransferSummaryDto": {

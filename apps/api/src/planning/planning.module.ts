@@ -10,6 +10,6 @@ import { PlanningService } from './planning.service';
   imports: [ReportingModule, NotificationModule],
   controllers: [PlanningController, AlertsController],
   providers: [PlanningService, AlertSweeper, AlertsService],
-  exports: [AlertSweeper],
+  exports: [AlertSweeper, PlanningService],
 })
 export class PlanningModule {}

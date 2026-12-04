@@ -168,3 +168,15 @@ Done: four global themes with a header switcher; champagne accent rule under pag
 Checked on the production build with the synthetic demo company: dashboard, customers, job cards, new journal, low stock and users in all four themes (axe WCAG A/AA: no violations; screenshots reviewed for a sample); Arabic at 390 px in three themes without horizontal overflow; no console errors.
 
 Not done from the wider brief: point of sale, HR, expenses and purchase orders (modules do not exist); server-side pagination and filtering for the long lists; table context menus; loading skeletons on navigation (a progress bar is used); customer activity timeline and segmentation; server-stored theme preference; mobile app screens and device testing.
+
+## 11. Part categories (2026-12-04)
+
+Parts → Categories: add, rename (English and Arabic), switch off. A part takes one category or none; the parts list shows and filters by it. Categories are one level (no sub-categories) and do not change stock, cost or posting.
+
+## 12. Inventory filters and category views (2026-12-04)
+
+- Parts: search (SKU, name, brand), brand, branch and inactive parts; stock choices (all, in stock, needs reorder, no stock) and category chips, each with a count under the other filters; removable chips for what is applied; a status for each part. Filters live in the URL and are applied by the API.
+- Categories: a card per category with parts, parts in stock, stock value and share of the total, linking to its parts.
+- Stock value: value by category above the table; choosing a category narrows the table and its total. The ledger reconciliation always covers all stock.
+- "Needs reorder" is the low-stock report rule at any branch looked at. "No stock" is nothing on hand in all branches looked at. Counts and values cover only the caller's branches.
+- The parts list shows at most 500 parts and says how many match; it has no server-side paging yet.

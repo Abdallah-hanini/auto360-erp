@@ -2202,6 +2202,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/part-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPartCategories"];
+        put?: never;
+        post: operations["createPartCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/part-categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updatePartCategory"];
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/transfers": {
         parameters: {
             query?: never;
@@ -4735,6 +4767,9 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             active: boolean;
             /**
              * @description On hand in the branches the caller sees (or the chosen branch)
@@ -4750,9 +4785,43 @@ export interface components {
              * @example 45.00
              */
             salePrice?: string | null;
+            /** @description In the list: at or below a reorder point at a branch looked at (the low-stock rule) */
+            needsReorder?: boolean;
+        };
+        PartCategoryCountDto: {
+            /** @description Null: parts without a category */
+            categoryId?: string | null;
+            count: number;
+        };
+        PartBrandCountDto: {
+            brand: string;
+            count: number;
+        };
+        PartStockCountsDto: {
+            all: number;
+            in: number;
+            none: number;
+            reorder: number;
+        };
+        PartFacetsDto: {
+            categories: components["schemas"]["PartCategoryCountDto"][];
+            brands: components["schemas"]["PartBrandCountDto"][];
+            stock: components["schemas"]["PartStockCountsDto"];
+        };
+        PartBranchDto: {
+            id: string;
+            code: string;
+            name: string;
+            nameAr?: string | null;
         };
         PartListDto: {
             parts: components["schemas"]["PartListItemDto"][];
+            /** @description Parts matching the filters; the list holds at most 500 */
+            total: number;
+            /** @description Each count applies every other filter */
+            facets: components["schemas"]["PartFacetsDto"];
+            /** @description The branches the caller sees */
+            branches: components["schemas"]["PartBranchDto"][];
             /** @description The caller may add parts */
             canCreate: boolean;
         };
@@ -4763,6 +4832,8 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         SupplierChoiceDto: {
             id: string;
@@ -4817,6 +4888,9 @@ export interface components {
             brand?: string | null;
             /** @enum {string} */
             unit: "each" | "litre" | "kg" | "metre" | "set";
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             active: boolean;
             /**
              * @description On hand in the branches the caller sees (or the chosen branch)
@@ -4832,6 +4906,8 @@ export interface components {
              * @example 45.00
              */
             salePrice?: string | null;
+            /** @description In the list: at or below a reorder point at a branch looked at (the low-stock rule) */
+            needsReorder?: boolean;
             /** @description Active suppliers for the receive form */
             suppliers: components["schemas"]["SupplierChoiceDto"][];
             version: number;
@@ -4848,6 +4924,11 @@ export interface components {
             name: string;
             nameAr?: string | null;
             brand?: string | null;
+            /**
+             * Format: uuid
+             * @description Left out: unchanged. Null: no category.
+             */
+            categoryId?: string | null;
             active: boolean;
         };
         PartPriceDto: {
@@ -4881,10 +4962,27 @@ export interface components {
             partId: string;
             sku: string;
             name: string;
+            nameAr?: string | null;
             unit: string;
+            categoryId?: string | null;
+            categoryName?: string | null;
+            categoryNameAr?: string | null;
             onHand: string;
             averageCost?: string | null;
             value: string;
+        };
+        ValuationCategoryDto: {
+            categoryId?: string | null;
+            name?: string | null;
+            nameAr?: string | null;
+            /** @description Parts with stock */
+            parts: number;
+            value: string;
+            /**
+             * @description Per cent of the total value
+             * @example 12.5
+             */
+            sharePct: string;
         };
         ValuationDto: {
             branchId?: string | null;
@@ -4892,12 +4990,71 @@ export interface components {
             asOf: string;
             currency: string;
             rows: components["schemas"]["ValuationRowDto"][];
+            /** @description Value by category, largest first */
+            categories: components["schemas"]["ValuationCategoryDto"][];
             /** @description Σ stock value */
             totalValue: string;
             /** @description Inventory account balance in the ledger (same branches) */
             ledgerBalance?: string | null;
             /** @description Stock value equals the inventory account balance */
             reconciled: boolean;
+        };
+        PartCategoryDto: {
+            /** @description Catalogue entries */
+            partCount: number;
+            /** @description Parts with stock in the caller’s branches */
+            inStockCount: number;
+            /**
+             * @description Stock value in the caller’s branches
+             * @example 150.00
+             */
+            stockValue: string;
+            /**
+             * @description Per cent of the total stock value
+             * @example 12.5
+             */
+            sharePct: string;
+            id: string;
+            name: string;
+            nameAr?: string | null;
+            active: boolean;
+            version: number;
+        };
+        CategoryStockDto: {
+            /** @description Catalogue entries */
+            partCount: number;
+            /** @description Parts with stock in the caller’s branches */
+            inStockCount: number;
+            /**
+             * @description Stock value in the caller’s branches
+             * @example 150.00
+             */
+            stockValue: string;
+            /**
+             * @description Per cent of the total stock value
+             * @example 12.5
+             */
+            sharePct: string;
+        };
+        PartCategoryListDto: {
+            categories: components["schemas"]["PartCategoryDto"][];
+            /** @description Parts without a category */
+            uncategorised: components["schemas"]["CategoryStockDto"];
+            /** @description Stock value of all parts in the caller’s branches */
+            totalValue: string;
+            currency: string;
+            /** @description The caller may add and change categories */
+            canManage: boolean;
+        };
+        CreatePartCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+        };
+        UpdatePartCategoryDto: {
+            name: string;
+            nameAr?: string | null;
+            version: number;
+            active: boolean;
         };
         TransferSummaryDto: {
             id: string;
@@ -9100,6 +9257,10 @@ export interface operations {
         parameters: {
             query?: {
                 includeInactive?: "true" | "false";
+                stock?: "in" | "none" | "reorder";
+                brand?: unknown;
+                /** @description A category id, or "none" */
+                categoryId?: unknown;
                 branchId?: unknown;
                 q?: unknown;
             };
@@ -9291,6 +9452,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValuationDto"];
+                };
+            };
+        };
+    };
+    listPartCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
+                };
+            };
+        };
+    };
+    createPartCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
+                };
+            };
+        };
+    };
+    updatePartCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartCategoryListDto"];
                 };
             };
         };

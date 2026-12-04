@@ -58,6 +58,7 @@ model Company {
   pricingSettings PricingSettings?
   labourRates     LabourRate[]
   suppliers       Supplier[]
+  partCategories  PartCategory[]
   salesTargets    SalesTarget[]
   alertSettings   AlertSettings?
   alertEvents     AlertEvent[]
@@ -1125,28 +1126,50 @@ model Payment {
 
 /// A part in the company catalogue (T-74). Stock is held per branch.
 model Part {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  sku       String
-  name      String
-  nameAr    String?  @map("name_ar")
-  brand     String?
-  unit      String
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  sku        String
+  name       String
+  nameAr     String?  @map("name_ar")
+  brand      String?
+  /// Optional grouping of the catalogue.
+  categoryId String?  @map("category_id") @db.Uuid
+  unit       String
   /// Selling price per unit (owner; T-75). Null = not for sale yet.
-  salePrice Decimal? @map("sale_price") @db.Decimal(12, 2)
-  active    Boolean  @default(true)
-  version   Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  salePrice  Decimal? @map("sale_price") @db.Decimal(12, 2)
+  active     Boolean  @default(true)
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   stock         Stock[]
   movements     StockMovement[]
   jobParts      JobPart[]
   transferLines StockTransferLine[]
   reorderLevels ReorderLevel[]
+  category      PartCategory?       @relation(fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict)
 
   @@unique([companyId, sku])
   @@unique([companyId, id])
+  @@index([companyId, categoryId])
   @@map("part")
+  @@schema("inventory")
+}
+
+/// A company's grouping of parts (e.g. brakes, filters). Deactivated, never deleted.
+model PartCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  name      String
+  nameAr    String?  @map("name_ar")
+  active    Boolean  @default(true)
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  parts   Part[]
+
+  @@unique([companyId, id])
+  @@map("part_category")
   @@schema("inventory")
 }
 

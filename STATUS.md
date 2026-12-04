@@ -12,6 +12,33 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-04: Inventory filters and category views (T-74)
+
+- Parts list filters by search, brand, branch, stock state and category, with counts from the API; the categories page shows stock figures per category; stock value is broken down by category. English and Arabic. No migration.
+- Assumptions: "needs reorder" is the existing low-stock rule at any branch looked at; "no stock" is zero on hand in all of them.
+- Scope: counts, values and the branch choice are limited to the caller's branches on the server.
+- Checks: type-check, lint, format, unit tests, build, 314 API integration tests, browser suite.
+- Limits: at most 500 parts per list, no server-side paging.
+
+## 2026-12-04: Sample company for demonstrating the reports
+
+- `pnpm demo:showcase` (after `pnpm build`, app stopped) builds a second, separate company "Gulf Auto Care (demo data)" (code `GAC-DEMO`): two branches, a year of jobs, invoices, payments, purchasing, stock, expenses, sales targets and bookings, with invented English and Arabic names. All records are created through the API, so validation, permissions, posting rules and audit apply. It runs only against a local, non-production database, once.
+- History is produced with a simulated clock inside the script's own process: dates and timestamps are sample values, not real events.
+- Loaded into the local development database on 2026-12-04 (about 970 jobs, 950 invoices, 4,300 journals). The existing company was not changed. A dump taken before loading is in `~/auto360-backups` on this machine.
+- Synthetic assumptions, not decisions for production: QAR; a 5% "DEMO5" tax for illustration only (D-05 still means the accountant configures real tax); labour 180/hour; invented prices, rents, staff costs and targets. Posted records cannot be deleted; to remove the sample, restore the dump or reset the development database.
+- Access: the listed demo accounts hold the same roles in the sample company. The accounts created only for the sample (`@showcase.invalid`) have no sign-in, and the builder's platform-administrator flag is removed at the end, also after a failure.
+- Reconciled in the run: trial balance, balance sheet, cash flow, receivables, payables, stock movement and valuation; tax and sales equal the ledger.
+- Known gaps seen on screen: report part names and invoice line descriptions stay in English in the Arabic view; "This month" is thin in the first days of a month; "This year" profit and loss compares with a nearly empty 2025.
+
+## 2026-12-04: Part categories
+
+- Optional category per part: manage at Parts → Categories, choose on add or edit, filter the list. API: `part-categories` (read `inventory.read`; change `inventory.manage` for the whole company), audited, names unique per company, deactivated never deleted.
+- Migration `20261208090000_part_categories` (new table and nullable column; run `pnpm db:migrate`).
+- Local development data only (2026-12-04): all 67 local parts assigned to a category through the API services (audited): six by name, one test part to "Other". No other environment was changed, and the schema migration itself assigns nothing.
+- Assumptions: one level, no sub-categories; no effect on costing or accounts; existing parts start without a category; reports are not grouped by category yet.
+- Security: the composite foreign key keeps a part in its own company's categories; a chosen category must be active.
+- Evidence: format, lint, typecheck, unit tests, build; no migration drift; API integration tests 312/312 on a temporary database; browser suite with the category steps.
+
 ## 2026-12-04: Four themes and interaction polish
 
 - Ivory Luxury (default), Modern Light, Midnight Luxury, Slate Professional and System, from a header switcher; see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) and section 10 of [docs/UI_TRANSFORMATION.md](docs/UI_TRANSFORMATION.md), which lists what is not done.

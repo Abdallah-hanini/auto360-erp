@@ -59,6 +59,9 @@ export class InventoryController {
   @ApiOperation({ operationId: 'listParts', summary: 'Catalogue with stock in the caller’s branches' })
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'branchId', required: false })
+  @ApiQuery({ name: 'categoryId', required: false, description: 'A category id, or "none"' })
+  @ApiQuery({ name: 'brand', required: false })
+  @ApiQuery({ name: 'stock', required: false, enum: ['in', 'none', 'reorder'] })
   @ApiQuery({ name: 'includeInactive', required: false, enum: ['true', 'false'] })
   @ApiOkResponse({ type: PartListDto })
   list(

@@ -118,6 +118,15 @@ pnpm --filter @erp/api demo:seed
 
 The seed refuses production databases and uses the existing first company, branch and active user.
 
+For demonstrating the reports, build a separate sample company with a year of history and readable
+invented names (once per database, about 15 minutes; run `pnpm build` first and stop the app):
+
+```bash
+pnpm demo:showcase
+```
+
+It refuses production and non-local databases. Its figures, including the 5% demo tax, are illustrations.
+
 ## Adding a migration
 
 `pnpm --filter @erp/api prisma:migrate:dev --name <change> --create-only`, review and hand-edit the SQL (constraints, indexes, locking), then apply. Never edit an applied migration.

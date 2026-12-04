@@ -13,6 +13,7 @@ import { AuthzService } from '../authz/authz.service';
 import { resolveScope } from '../authz/scope';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors';
 import { PrismaService } from '../infra/prisma.service';
+import { PlanningService } from '../planning/planning.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import type { PartDto, PartListDto, PartListItemDto, ValuationDto } from './inventory.dto';
 import { allocateArrivals } from '../workshop/special-orders';
@@ -22,6 +23,8 @@ import { averageCost, stockIn, stockOut, type StockLevel } from './stock-math';
 const D = Prisma.Decimal;
 const qty = (d: Prisma.Decimal) => d.toFixed(3);
 const money = (d: Prisma.Decimal) => d.toFixed(2);
+const share = (part: Prisma.Decimal, total: Prisma.Decimal) =>
+  total.greaterThan(0) ? part.times(100).dividedBy(total).toFixed(1) : '0.0';
 const unique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 /**
@@ -35,6 +38,7 @@ export class InventoryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authz: AuthzService,
+    private readonly planning: PlanningService,
   ) {}
 
   private async scopeFor(p: Principal, companyId: string, permission: string) {
@@ -52,30 +56,81 @@ export class InventoryService {
     return scope.allBranches ? {} : { branchId: { in: scope.branchIds } };
   }
 
+  /**
+   * The catalogue, filtered, with how many parts each choice of category, brand and stock would
+   * show: each count applies every other filter. "Needs reorder" is the low-stock report's rule.
+   */
   async list(scope: CompanyScope, p: Principal, q: PartListQuery): Promise<PartListDto> {
     const where = this.branchWhere(scope, q.branchId);
     const term = q.q?.trim();
-    const parts = await this.prisma.part.findMany({
-      where: {
-        companyId: scope.companyId,
-        ...(q.includeInactive === 'true' ? {} : { active: true }),
-        ...(term
-          ? {
-              OR: [
-                { sku: { contains: term, mode: 'insensitive' } },
-                { name: { contains: term, mode: 'insensitive' } },
-                { nameAr: { contains: term } },
-                { brand: { contains: term, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      include: { stock: { where } },
-      orderBy: { sku: 'asc' },
-      take: 500,
-    });
+    const matching: Prisma.PartWhereInput = {
+      companyId: scope.companyId,
+      ...(q.includeInactive === 'true' ? {} : { active: true }),
+      ...(term
+        ? {
+            OR: [
+              { sku: { contains: term, mode: 'insensitive' } },
+              { name: { contains: term, mode: 'insensitive' } },
+              { nameAr: { contains: term } },
+              { brand: { contains: term, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const low = await this.planning.lowStock(scope, { branchId: q.branchId });
+    const reorder = new Set(low.lines.map((l) => l.partId));
+    const held = { ...where, onHand: { gt: 0 } };
+    const stockFilter = {
+      in: { stock: { some: held } },
+      none: { stock: { none: held } },
+      reorder: { id: { in: [...reorder] } },
+    } satisfies Record<string, Prisma.PartWhereInput>;
+    const category: Prisma.PartWhereInput = q.categoryId
+      ? { categoryId: q.categoryId === 'none' ? null : q.categoryId }
+      : {};
+    const brand: Prisma.PartWhereInput = q.brand ? { brand: q.brand } : {};
+    const stock: Prisma.PartWhereInput = q.stock ? stockFilter[q.stock] : {};
+    const both = (...f: Prisma.PartWhereInput[]): Prisma.PartWhereInput => ({ AND: [matching, ...f] });
+    const all = both(category, brand, stock);
+    const count = (...f: Prisma.PartWhereInput[]) => this.prisma.part.count({ where: both(...f) });
+
+    const [parts, total, categories, brands, any, inStock, none, needing, branches] = await Promise.all([
+      this.prisma.part.findMany({
+        where: all,
+        include: { stock: { where }, category: true },
+        orderBy: { sku: 'asc' },
+        take: 500,
+      }),
+      this.prisma.part.count({ where: all }),
+      this.prisma.part.groupBy({ by: ['categoryId'], where: both(brand, stock), _count: { _all: true } }),
+      this.prisma.part.groupBy({
+        by: ['brand'],
+        where: both(category, stock),
+        _count: { _all: true },
+        orderBy: { brand: 'asc' },
+      }),
+      count(category, brand),
+      count(category, brand, stockFilter.in),
+      count(category, brand, stockFilter.none),
+      count(category, brand, stockFilter.reorder),
+      this.prisma.branch.findMany({
+        where: {
+          companyId: scope.companyId,
+          status: 'active',
+          ...(scope.allBranches ? {} : { id: { in: scope.branchIds } }),
+        },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
     return {
-      parts: parts.map((x) => this.item(x, x.stock)),
+      parts: parts.map((x) => ({ ...this.item(x, x.stock), needsReorder: reorder.has(x.id) })),
+      total,
+      facets: {
+        categories: categories.map((c) => ({ categoryId: c.categoryId, count: c._count._all })),
+        brands: brands.flatMap((b) => (b.brand ? [{ brand: b.brand, count: b._count._all }] : [])),
+        stock: { all: any, in: inStock, none, reorder: needing },
+      },
+      branches: branches.map((b) => ({ id: b.id, code: b.code, name: b.name, nameAr: b.nameAr })),
       canCreate: await this.can(p, scope.companyId, 'inventory.manage'),
     };
   }
@@ -90,6 +145,8 @@ export class InventoryService {
       unit: string;
       active: boolean;
       salePrice: Prisma.Decimal | null;
+      categoryId: string | null;
+      category: { name: string; nameAr: string | null } | null;
     },
     stock: StockLevel[],
   ): PartListItemDto {
@@ -108,6 +165,9 @@ export class InventoryService {
       nameAr: x.nameAr,
       brand: x.brand,
       unit: x.unit,
+      categoryId: x.categoryId,
+      categoryName: x.category?.name ?? null,
+      categoryNameAr: x.category?.nameAr ?? null,
       active: x.active,
       onHand: qty(level.onHand),
       value: money(level.value),
@@ -119,6 +179,7 @@ export class InventoryService {
   async get(scope: CompanyScope, p: Principal, partId: string): Promise<PartDto> {
     const part = await this.prisma.part.findUnique({
       where: { companyId_id: { companyId: scope.companyId, id: partId } },
+      include: { category: true },
     });
     if (!part) throw notFound('Part');
     const where = this.branchWhere(scope);
@@ -220,11 +281,19 @@ export class InventoryService {
     };
   }
 
+  /** A chosen category must be an active one of this company. */
+  private async checkCategory(tx: Prisma.TransactionClient, companyId: string, categoryId?: string | null) {
+    if (!categoryId) return;
+    if (!(await tx.partCategory.findFirst({ where: { id: categoryId, companyId, active: true } })))
+      throw unprocessable('Choose an active category of this company');
+  }
+
   async create(scope: CompanyScope, p: Principal, input: CreatePartInput, ctx: AuditContext) {
     if (!(await this.can(p, scope.companyId, 'inventory.manage')))
       throw forbidden('Only stock managers for the whole company add parts to the catalogue');
     try {
       const id = await this.prisma.$transaction(async (tx) => {
+        await this.checkCategory(tx, scope.companyId, input.categoryId);
         const part = await tx.part.create({ data: { companyId: scope.companyId, ...input } });
         await writeAudit(tx, ctx, {
           action: 'inventory.part.create',
@@ -246,9 +315,14 @@ export class InventoryService {
     if (!(await this.can(p, scope.companyId, 'inventory.manage')))
       throw forbidden('Only stock managers for the whole company change the catalogue');
     await this.prisma.$transaction(async (tx) => {
+      const current = await tx.part.findFirst({ where: { id: partId, companyId: scope.companyId } });
+      // A part keeps a category that was switched off later; only a new choice must be active.
+      if (input.categoryId !== current?.categoryId)
+        await this.checkCategory(tx, scope.companyId, input.categoryId);
       const n = await tx.part.updateMany({
         where: { id: partId, companyId: scope.companyId, version: input.version },
         data: {
+          categoryId: input.categoryId,
           name: input.name,
           nameAr: input.nameAr,
           brand: input.brand,
@@ -448,7 +522,7 @@ export class InventoryService {
       async (tx) => {
         const stock = await tx.stock.findMany({
           where: { companyId: scope.companyId, ...where },
-          include: { part: true },
+          include: { part: { include: { category: true } } },
         });
         const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });
         const ledger = settings?.inventoryAccountId
@@ -475,12 +549,32 @@ export class InventoryService {
         partId: r.part.id,
         sku: r.part.sku,
         name: r.part.name,
+        nameAr: r.part.nameAr,
         unit: r.part.unit,
+        categoryId: r.part.categoryId,
+        categoryName: r.part.category?.name ?? null,
+        categoryNameAr: r.part.category?.nameAr ?? null,
         onHand: qty(r.level.onHand),
         averageCost: averageCost(r.level)?.toFixed(4) ?? null,
         value: money(r.level.value),
       }));
     const total = data.stock.reduce((s, r) => s.plus(r.value), new D(0));
+    // The same stock rows, grouped: the category values add up to the total.
+    const groups = new Map<
+      string | null,
+      { name: string | null; nameAr: string | null; parts: number; value: Prisma.Decimal }
+    >();
+    for (const { part, level } of byPart.values()) {
+      const g = groups.get(part.categoryId) ?? {
+        name: part.category?.name ?? null,
+        nameAr: part.category?.nameAr ?? null,
+        parts: 0,
+        value: new D(0),
+      };
+      g.parts += level.onHand.greaterThan(0) ? 1 : 0;
+      g.value = g.value.plus(level.value);
+      groups.set(part.categoryId, g);
+    }
     const ledger = data.ledger
       ? new D(data.ledger._sum.debit ?? 0).minus(data.ledger._sum.credit ?? 0)
       : null;
@@ -489,6 +583,17 @@ export class InventoryService {
       asOf: asOf.toISOString(),
       currency: company.baseCurrency,
       rows,
+      categories: [...groups]
+        .filter(([, g]) => g.parts > 0)
+        .sort(([, a], [, b]) => b.value.comparedTo(a.value))
+        .map(([categoryId, g]) => ({
+          categoryId,
+          name: g.name,
+          nameAr: g.nameAr,
+          parts: g.parts,
+          value: money(g.value),
+          sharePct: share(g.value, total),
+        })),
       totalValue: money(total),
       ledgerBalance: ledger ? money(ledger) : null,
       reconciled: !!ledger && ledger.toDecimalPlaces(2).equals(total),

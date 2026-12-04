@@ -5,6 +5,8 @@ import {
   createPartSchema,
   quantitySchema,
   receiveStockSchema,
+  createPartCategorySchema,
+  partListQuerySchema,
 } from './inventory';
 
 const u = '00000000-0000-4000-8000-000000000001';
@@ -74,5 +76,19 @@ describe('parts on jobs', () => {
     expect(partPriceSchema.safeParse({ version: 1, salePrice: '0' }).success).toBe(false);
     expect(addJobPartSchema.safeParse({ partId: u, quantity: '4.5' }).success).toBe(true);
     expect(addJobPartSchema.safeParse({ partId: u, quantity: '0' }).success).toBe(false);
+  });
+});
+
+describe('part categories', () => {
+  it('needs a name and keeps the category choice explicit', () => {
+    expect(createPartCategorySchema.safeParse({ name: '  ' }).success).toBe(false);
+    expect(createPartCategorySchema.parse({ name: ' Brakes ', nameAr: '' })).toEqual({
+      name: 'Brakes',
+      nameAr: null,
+    });
+    const part = { sku: 'a1', name: 'Pad', unit: 'set' };
+    expect(createPartSchema.parse(part).categoryId).toBeUndefined();
+    expect(createPartSchema.safeParse({ ...part, categoryId: 'x' }).success).toBe(false);
+    expect(partListQuerySchema.parse({ categoryId: 'none' }).categoryId).toBe('none');
   });
 });

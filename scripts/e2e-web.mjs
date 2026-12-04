@@ -1588,16 +1588,44 @@ async function main() {
           'stock accounts saved',
         );
 
+        await page.goto(`${base()}/parts/categories`);
+        const newCategory = page.getByRole('form', { name: 'Add category' });
+        await newCategory.getByLabel('Name', { exact: true }).fill('Lubricants');
+        await newCategory.getByRole('button', { name: 'Add category' }).click();
+        await page.locator('[data-category=Lubricants]').waitFor();
         await page.goto(`${base()}/parts`);
         await page.getByText('No parts yet.').waitFor();
         const add = page.getByRole('form', { name: 'Add part' });
         await add.getByLabel('SKU').fill('oil-5w30');
         await add.getByLabel('Name', { exact: true }).fill('Engine oil 5W-30');
         await add.getByLabel('Unit').selectOption('litre');
+        await add.getByLabel('Category').selectOption({ label: 'Lubricants' });
         await Promise.all([
           page.waitForURL(/\/parts\/[0-9a-f-]{36}$/),
           add.getByRole('button', { name: 'Add part' }).click(),
         ]);
+        await page.locator('[data-part-category]', { hasText: 'Lubricants' }).waitFor();
+        const partUrl = page.url();
+        // The category links to its parts; "No category" leaves this one out.
+        await page.goto(`${base()}/parts/categories`);
+        await page.getByRole('link', { name: 'View parts (1)' }).click();
+        await page.locator('tr[data-part="OIL-5W30"]').waitFor();
+        // Filters show as removable chips; stock choices carry counts and the empty result says how to go back.
+        await page.locator('[data-active-filter=category]').waitFor();
+        await page.locator('[data-stock-filter=none]', { hasText: '1' }).click();
+        await page.waitForURL(/stock=none/);
+        await page.locator('[data-active-filter=category]').click();
+        await page.waitForURL((u) => !u.searchParams.has('category'));
+        await page.locator('[data-stock-filter=in]', { hasText: '0' }).click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.getByRole('link', { name: 'Clear filters' }).first().click();
+        await page.locator('tr[data-part="OIL-5W30"]').waitFor();
+        await page.getByRole('searchbox', { name: 'Search SKU, name or brand' }).fill('zzzz');
+        await page.getByRole('button', { name: 'Search', exact: true }).last().click();
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.goto(`${base()}/parts?category=none`);
+        await page.getByText('No rows match this filter.').waitFor();
+        await page.goto(partUrl);
         const stock = page.locator('[data-branch-stock=DOH]');
         const receive = async (q, c, ref) => {
           const f = page.getByRole('form', { name: 'Receive stock DOH' });

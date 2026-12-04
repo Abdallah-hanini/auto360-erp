@@ -26,6 +26,14 @@ export const unitCostSchema = z
   .trim()
   .regex(/^\d{1,10}(\.\d{1,4})?$/, 'a cost, e.g. 12.5');
 
+export const createPartCategorySchema = z.object({
+  name: z.string().trim().min(1, 'give the category a name').max(100),
+  nameAr: optionalText(100),
+});
+export type CreatePartCategoryInput = z.infer<typeof createPartCategorySchema>;
+export const updatePartCategorySchema = createPartCategorySchema.extend({ version, active: z.boolean() });
+export type UpdatePartCategoryInput = z.infer<typeof updatePartCategorySchema>;
+
 export const createPartSchema = z.object({
   sku: z
     .string()
@@ -36,6 +44,8 @@ export const createPartSchema = z.object({
   nameAr: optionalText(200),
   brand: optionalText(80),
   unit: z.enum(PART_UNITS),
+  /** Left out: unchanged on update. Null: no category. */
+  categoryId: z.string().uuid().nullable().optional(),
 });
 export type CreatePartInput = z.infer<typeof createPartSchema>;
 
@@ -74,6 +84,12 @@ export type AdjustStockInput = z.infer<typeof adjustStockSchema>;
 
 export const partListQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
+  /** A category, or "none" for parts without one. */
+  categoryId: z.union([z.string().uuid(), z.literal('none')]).optional(),
+  /** An exact brand name. */
+  brand: z.string().trim().min(1).max(80).optional(),
+  /** Stock in the branches looked at: on hand, none, or at or below a reorder point. */
+  stock: z.enum(['in', 'none', 'reorder']).optional(),
   branchId: z.string().uuid().optional(),
   includeInactive: z.enum(['true', 'false']).optional(),
 });

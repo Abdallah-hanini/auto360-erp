@@ -262,3 +262,154 @@ describe('valuation and guarantees', () => {
     ).rejects.toThrow(/stock_starts_empty/);
   });
 });
+
+describe('part categories', () => {
+  type Category = { id: string; name: string; active: boolean; version: number; partCount: number };
+  const categories = async (t: string) =>
+    (await a(t).get(`${base()}/part-categories`).expect(200)).body as {
+      categories: Category[];
+      canManage: boolean;
+    };
+
+  it('are added by company-wide stock managers only, once per name', async () => {
+    await a('viewer').post(`${base()}/part-categories`, { name: 'Brakes' }).expect(403);
+    await a('storekeeper').post(`${base()}/part-categories`, { name: 'Brakes' }).expect(403);
+    await a('admin').post(`${base()}/part-categories`, { name: 'Brakes', nameAr: 'الفرامل' }).expect(201);
+    await a('admin').post(`${base()}/part-categories`, { name: 'BRAKES' }).expect(409);
+    await a('admin').post(`${base()}/part-categories`, { name: '  ' }).expect(400);
+    const seen = await categories('viewer');
+    expect(seen.canManage).toBe(false);
+    expect(seen.categories).toHaveLength(1);
+    ids.brakes = seen.categories[0]!.id;
+  });
+
+  it('group parts, filter the list and are checked on assignment', async () => {
+    const part = (
+      await a('admin')
+        .post(`${base()}/parts`, { sku: 'CAT-1', name: 'Brake pad', unit: 'set', categoryId: ids.brakes })
+        .expect(201)
+    ).body;
+    expect(part.categoryName).toBe('Brakes');
+    await a('admin').post(`${base()}/parts`, { sku: 'CAT-2', name: 'Loose', unit: 'each' }).expect(201);
+    const skus = async (query: string) =>
+      (await a('admin').get(`${base()}/parts?${query}`).expect(200)).body.parts.map(
+        (x: { sku: string }) => x.sku,
+      );
+    expect(await skus(`categoryId=${ids.brakes}`)).toEqual(['CAT-1']);
+    expect(await skus('categoryId=none')).toContain('CAT-2');
+    expect(await skus('categoryId=none')).not.toContain('CAT-1');
+    await a('admin')
+      .post(`${base()}/parts`, { sku: 'CAT-3', name: 'x', unit: 'each', categoryId: randomUUID() })
+      .expect(422);
+
+    // Left out: unchanged. Null: removed.
+    const patch = (body: object) => a('admin').patch(`${base()}/parts/${part.id}`, body);
+    const kept = (await patch({ version: 1, name: 'Brake pad', active: true }).expect(200)).body;
+    expect(kept.categoryId).toBe(ids.brakes);
+
+    // Switched off: the part keeps it, but it cannot be chosen again.
+    const [brakes] = (await categories('admin')).categories;
+    expect(brakes!.partCount).toBe(1);
+    await a('admin')
+      .patch(`${base()}/part-categories/${ids.brakes}`, {
+        version: brakes!.version,
+        name: 'Brakes',
+        active: false,
+      })
+      .expect(200);
+    await patch({ version: 2, name: 'Brake pad', active: true, categoryId: ids.brakes }).expect(200);
+    const removed = (
+      await patch({ version: 3, name: 'Brake pad', active: true, categoryId: null }).expect(200)
+    ).body;
+    expect(removed.categoryId).toBeNull();
+    await patch({ version: 4, name: 'Brake pad', active: true, categoryId: ids.brakes }).expect(422);
+    await a('admin')
+      .patch(`${base()}/part-categories/${ids.brakes}`, {
+        version: brakes!.version,
+        name: 'Stale',
+        active: true,
+      })
+      .expect(409);
+  });
+
+  it('filter by brand, stock and reorder point, and count each choice', async () => {
+    const add = async (sku: string, brand: string) =>
+      (await a('admin').post(`${base()}/parts`, { sku, name: 'Filtered', brand, unit: 'each' }).expect(201))
+        .body.id as string;
+    const held = await add('FAC-1', 'Nordfil');
+    const empty = await add('FAC-2', 'Nordfil');
+    await add('FAC-3', 'Voltix');
+    await receive('admin', held, 'DOH', '4', '10').expect(201);
+    await a('admin')
+      .put(`${base()}/parts/${held}/reorder-levels/${ids.DOH}`, { minQuantity: '5', reorderQuantity: '5' })
+      .expect(200);
+    const list = async (query: string, t = 'admin') =>
+      (await a(t).get(`${base()}/parts?q=Filtered&${query}`).expect(200)).body;
+    const skus = async (query: string, t = 'admin') =>
+      (await list(query, t)).parts.map((x: { sku: string }) => x.sku);
+
+    expect(await skus('brand=Nordfil')).toEqual(['FAC-1', 'FAC-2']);
+    expect(await skus('stock=in')).toEqual(['FAC-1']);
+    expect(await skus('stock=none')).toEqual(['FAC-2', 'FAC-3']);
+    expect(await skus('stock=reorder')).toEqual(['FAC-1']);
+    expect(await skus(`stock=in&branchId=${ids.WAK}`)).toEqual([]);
+    // A viewer at the other branch sees no stock there, and cannot ask about this one.
+    expect(await skus('stock=in', 'viewer')).toEqual([]);
+    await a('viewer').get(`${base()}/parts?branchId=${ids.DOH}`).expect(404);
+    await a('admin').get(`${base()}/parts?stock=plenty`).expect(400);
+
+    // Each count applies every other filter, not its own.
+    const nordfil = await list('brand=Nordfil&stock=none');
+    expect(nordfil.total).toBe(1);
+    expect(nordfil.parts[0].id).toBe(empty);
+    expect(nordfil.facets.stock).toEqual({ all: 2, in: 1, none: 1, reorder: 1 });
+    expect(nordfil.facets.brands).toEqual([
+      { brand: 'Nordfil', count: 1 },
+      { brand: 'Voltix', count: 1 },
+    ]);
+    expect(nordfil.facets.categories).toEqual([{ categoryId: null, count: 1 }]);
+    expect((await list('stock=reorder')).parts[0].needsReorder).toBe(true);
+  });
+
+  it('add up their stock to the valuation, within the caller’s branches', async () => {
+    const read = async (path: string, t = 'admin') => (await a(t).get(`${base()}/${path}`).expect(200)).body;
+    const cats = await read('part-categories');
+    const value = await read('inventory/valuation');
+    const sum = (xs: string[]) => xs.reduce((n, x) => n + Number(x), 0).toFixed(2);
+    expect(cats.totalValue).toBe(value.totalValue);
+    expect(
+      sum([
+        cats.uncategorised.stockValue,
+        ...cats.categories.map((c: { stockValue: string }) => c.stockValue),
+      ]),
+    ).toBe(value.totalValue);
+    expect(sum(value.categories.map((c: { value: string }) => c.value))).toBe(value.totalValue);
+    expect((await read('part-categories', 'viewer')).totalValue).toBe(
+      (await read('inventory/valuation', 'viewer')).totalValue,
+    );
+  });
+
+  it('stay inside their company, also in the database', async () => {
+    const owner = await createUser(prisma);
+    const other = (
+      await api(app, tok.admin)
+        .post('/companies', {
+          code: `J${uid()}`,
+          legalName: 'Other company',
+          baseCurrency: 'QAR',
+          timezone: 'Asia/Qatar',
+          initialAdminUserId: owner.id,
+        })
+        .expect(201)
+    ).body.id as string;
+    const foreign = await prisma.partCategory.create({ data: { companyId: other, name: 'Foreign' } });
+    await a('admin')
+      .post(`${base()}/parts`, { sku: 'CAT-4', name: 'x', unit: 'each', categoryId: foreign.id })
+      .expect(422);
+    await expect(
+      prisma.part.create({
+        data: { companyId, sku: 'CAT-5', name: 'x', unit: 'each', categoryId: foreign.id },
+      }),
+    ).rejects.toThrow();
+  });
+});

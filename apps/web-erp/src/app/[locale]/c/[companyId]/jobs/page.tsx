@@ -4,8 +4,9 @@ import { OPEN_JOB_STATUSES } from '@erp/validation';
 import { Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import { Badge, buttonPrimary, EmptyState, Ltr, PageHeader, Table, Tabs, td, th } from '@/components/ui';
+import { Badge, buttonPrimary, EmptyState, Ltr, PageHeader, Tabs } from '@/components/ui';
 import { MyClockBanner } from '@/components/workshop/Labour';
 import { JobStatus } from '@/components/workshop/JobStatus';
 import { attempt } from '@/lib/api';
@@ -218,51 +219,47 @@ function JobTable({
   const t = createTranslator(locale);
   if (!jobs.length) return <EmptyState icon={<Wrench aria-hidden size={18} />}>{t('job.empty')}</EmptyState>;
   return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
-      <Table caption={t('job.title')}>
-        <thead>
-          <tr>
-            <th scope="col" className={th}>
-              {t('job.number')}
-            </th>
-            <th scope="col" className={th}>
-              {t('common.status')}
-            </th>
-            <th scope="col" className={th}>
-              {t('job.vehicle')}
-            </th>
-            <th scope="col" className={th}>
-              {t('job.customer')}
-            </th>
-            <th scope="col" className={th}>
-              {t('job.technician')}
-            </th>
-            <th scope="col" className={th}>
-              {t('ledger.date')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.map((j) => (
-            <tr key={j.id}>
-              <th scope="row" className={`${td} text-start font-medium`}>
-                <Link href={`${base}/${j.id}`} className="text-[var(--color-primary)] hover:underline">
-                  <Ltr>{j.number}</Ltr>
-                </Link>
-              </th>
-              <td className={td}>
-                <JobStatus status={j.status} locale={locale} />
-              </td>
-              <td className={td}>
-                <Ltr>{j.plate}</Ltr> · {j.vehicleName}
-              </td>
-              <td className={td}>{j.customerName}</td>
-              <td className={td}>{j.technicianNames.join(', ') || '—'}</td>
-              <td className={`${td} whitespace-nowrap`}>{formatDateTime(locale, j.createdAt, timeZone)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+    <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]">
+      <DataTable
+        locale={locale}
+        tableId="jobs"
+        caption={t('job.title')}
+        exportName="job-cards"
+        limit={200}
+        columns={[
+          { key: 'number', label: t('job.number'), primary: true },
+          { key: 'status', label: t('common.status') },
+          { key: 'vehicle', label: t('job.vehicle') },
+          { key: 'customer', label: t('job.customer') },
+          { key: 'technician', label: t('job.technician') },
+          { key: 'date', label: t('ledger.date') },
+        ]}
+        rows={jobs.map((j) => ({
+          id: j.id,
+          values: [
+            j.number,
+            t(`job.status.${j.status}` as 'job.status.draft'),
+            `${j.plate} · ${j.vehicleName}`,
+            j.customerName,
+            j.technicianNames.join(', ') || null,
+            j.createdAt,
+          ],
+          cells: [
+            <Link key="n" href={`${base}/${j.id}`} className="text-[var(--color-primary)] hover:underline">
+              <Ltr>{j.number}</Ltr>
+            </Link>,
+            <JobStatus key="s" status={j.status} locale={locale} />,
+            <span key="v">
+              <Ltr>{j.plate}</Ltr> · {j.vehicleName}
+            </span>,
+            j.customerName,
+            j.technicianNames.join(', ') || '—',
+            <span key="d" className="whitespace-nowrap">
+              {formatDateTime(locale, j.createdAt, timeZone)}
+            </span>,
+          ],
+        }))}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { JobParts } from '@erp/api-client';
+import { SearchSelect } from '@/components/SearchSelect';
 import { createTranslator, formatDateTime, type Locale, type MessageKey } from '@erp/localization';
 import { randomUUID } from 'node:crypto';
 import { jobPartAction, type JobPartOp } from '@/app/[locale]/c/[companyId]/inventory-actions';
@@ -165,13 +166,15 @@ export function JobPartsCard({
             >
               <label className={fieldLabel}>
                 {t('jp.part')}
-                <select name="partId" className={`${inputClass} w-72`}>
-                  {data.choices.map((c) => (
-                    <option key={c.partId} value={c.partId}>
-                      {`${c.sku} — ${c.name} (${c.available} ${t(`inv.unit.${c.unit}` as MessageKey)})`}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect
+                  locale={locale}
+                  name="partId"
+                  className="w-72"
+                  options={data.choices.map((c) => ({
+                    value: c.partId,
+                    label: `${c.sku} — ${c.name} (${c.available} ${t(`inv.unit.${c.unit}` as MessageKey)})`,
+                  }))}
+                />
               </label>
               <label className={fieldLabel}>
                 {t('inv.quantity')}
@@ -195,13 +198,15 @@ export function JobPartsCard({
           >
             <label className={fieldLabel}>
               {t('so.part')}
-              <select name="partId" className={`${inputClass} w-72`}>
-                {data.orderChoices.map((c) => (
-                  <option key={c.partId} value={c.partId}>
-                    {`${c.sku} — ${c.name} (${c.available} ${t(`inv.unit.${c.unit}` as MessageKey)})`}
-                  </option>
-                ))}
-              </select>
+              <SearchSelect
+                locale={locale}
+                name="partId"
+                className="w-72"
+                options={data.orderChoices.map((c) => ({
+                  value: c.partId,
+                  label: `${c.sku} — ${c.name} (${c.available} ${t(`inv.unit.${c.unit}` as MessageKey)})`,
+                }))}
+              />
             </label>
             <label className={fieldLabel}>
               {t('inv.quantity')}
@@ -209,14 +214,15 @@ export function JobPartsCard({
             </label>
             <label className={fieldLabel}>
               {t('pur.supplier')}
-              <select name="supplierId" defaultValue="" className={`${inputClass} w-44`}>
-                <option value="">{t('so.noSupplier')}</option>
-                {data.suppliers.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
+              <SearchSelect
+                locale={locale}
+                name="supplierId"
+                className="w-44"
+                options={[
+                  { value: '', label: t('so.noSupplier') },
+                  ...data.suppliers.map((x) => ({ value: x.id, label: x.name })),
+                ]}
+              />
             </label>
             <label className={fieldLabel}>
               {t('so.orderRef')}

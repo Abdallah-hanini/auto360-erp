@@ -3,21 +3,10 @@ import { createTranslator, formatDateTime, isLocale } from '@erp/localization';
 import { ReceiptText } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { BillStatus } from '@/components/purchasing/BillStatus';
-import {
-  Card,
-  EmptyState,
-  Ltr,
-  Notice,
-  PageHeader,
-  Table,
-  td,
-  tdNum,
-  th,
-  thNum,
-  Tabs,
-} from '@/components/ui';
+import { Card, EmptyState, Ltr, Notice, PageHeader, Tabs } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -88,68 +77,54 @@ export default async function SupplierBillsPage({
         <EmptyState icon={<ReceiptText aria-hidden size={18} />}>{t('pur.noBills')}</EmptyState>
       ) : (
         <Card title={t('pur.bills')} flush>
-          <Table caption={t('pur.bills')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('inv.number')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('pur.supplier')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('pur.invoiceNo')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('pur.dueDate')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.status')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('pur.total')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('pur.balance')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {bills.map((b) => (
-                <tr key={b.id} data-bill={b.number}>
-                  <td className={td}>
-                    <Link
-                      href={`${base}/supplier-bills/${b.id}`}
-                      className="font-medium text-[var(--color-primary)] hover:underline"
-                    >
-                      <Ltr>{b.number}</Ltr>
-                    </Link>
-                    <div className="text-xs text-[var(--color-text-muted)]">{b.branchCode}</div>
-                  </td>
-                  <td className={td}>
-                    <Link href={`${base}/suppliers/${b.supplierId}`} className="hover:underline">
-                      {b.supplierName}
-                    </Link>
-                  </td>
-                  <td className={td}>
-                    <Ltr>{b.supplierInvoiceNo}</Ltr>
-                  </td>
-                  <td className={td}>
-                    <Ltr>{b.dueDate}</Ltr>
-                  </td>
-                  <td className={td}>
-                    <BillStatus locale={locale} status={b.status} overdue={b.overdue} />
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{b.total}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{b.balance}</Ltr>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            locale={locale}
+            tableId="supplier-bills"
+            caption={t('pur.bills')}
+            exportName="supplier-bills"
+            limit={1000}
+            columns={[
+              { key: 'number', label: t('inv.number') },
+              { key: 'supplier', label: t('pur.supplier') },
+              { key: 'invoice', label: t('pur.invoiceNo') },
+              { key: 'due', label: t('pur.dueDate') },
+              { key: 'status', label: t('common.status') },
+              { key: 'total', label: t('pur.total'), numeric: true },
+              { key: 'balance', label: t('pur.balance'), numeric: true },
+            ]}
+            rows={bills.map((b) => ({
+              id: b.id,
+              attrs: { 'data-bill': b.number },
+              values: [
+                b.number,
+                b.supplierName,
+                b.supplierInvoiceNo,
+                b.dueDate,
+                b.status,
+                b.total,
+                b.balance,
+              ],
+              cells: [
+                <span key="n">
+                  <Link
+                    href={`${base}/supplier-bills/${b.id}`}
+                    className="font-medium text-[var(--color-primary)] hover:underline"
+                  >
+                    <Ltr>{b.number}</Ltr>
+                  </Link>
+                  <span className="block text-xs text-[var(--color-text-muted)]">{b.branchCode}</span>
+                </span>,
+                <Link key="s" href={`${base}/suppliers/${b.supplierId}`} className="hover:underline">
+                  {b.supplierName}
+                </Link>,
+                <Ltr key="i">{b.supplierInvoiceNo}</Ltr>,
+                <Ltr key="d">{b.dueDate}</Ltr>,
+                <BillStatus key="st" locale={locale} status={b.status} overdue={b.overdue} />,
+                <Ltr key="t">{b.total}</Ltr>,
+                <Ltr key="b">{b.balance}</Ltr>,
+              ],
+            }))}
+          />
         </Card>
       )}
     </>

@@ -580,8 +580,8 @@ async function main() {
         const options = await page.locator('#f-account option').allInnerTexts();
         assert(!options.some((o) => /^1 — /.test(o)), `header offered: ${options}`);
         await page.locator('#f-account').selectOption({ label: '3100 — Owner capital' });
-        await page.getByLabel('From').fill(CUR_FROM);
-        await page.getByLabel('To').fill(CUR_TO);
+        await page.getByLabel('From', { exact: true }).fill(CUR_FROM);
+        await page.getByLabel('To', { exact: true }).fill(CUR_TO);
         await Promise.all([page.waitForURL(/account=/), page.getByRole('button', { name: 'Apply' }).click()]);
         await page.getByRole('heading', { name: '3100 — Owner capital' }).waitFor();
         assert(/100\.10\s*Cr/.test(await page.locator('tbody').innerText()), 'credit balance not shown');
@@ -1364,7 +1364,7 @@ async function main() {
       await page.getByLabel('Last name').fill('Cashier');
       await page.getByLabel('Username').fill(staffUser);
       await page.getByLabel('Email').fill(`${staffUser}@shop.invalid`);
-      await page.getByLabel('Role').selectOption({ label: 'Journal viewer' });
+      await page.getByLabel('Role', { exact: true }).selectOption({ label: 'Journal viewer' });
       await page.getByRole('button', { name: 'Add staff member' }).click();
       const secret = page.getByTestId('temporary-password');
       await secret.waitFor();
@@ -1386,7 +1386,7 @@ async function main() {
       await page.getByLabel('Last name').fill('Person');
       await page.getByLabel('Username').fill(staffUser);
       await page.getByLabel('Email').fill(`other-${staffUser}@shop.invalid`);
-      await page.getByLabel('Role').selectOption({ label: 'Journal viewer' });
+      await page.getByLabel('Role', { exact: true }).selectOption({ label: 'Journal viewer' });
       await page.getByRole('button', { name: 'Add staff member' }).click();
       const alert = page.locator('form [role=alert]');
       await alert.waitFor();
@@ -1432,7 +1432,7 @@ async function main() {
       await page.goto(`${WEB}${staffProfile}`);
       await page.getByRole('heading', { name: 'Sara Cashier' }).waitFor();
       const access = page.locator('#access-title').locator('xpath=../..');
-      await access.getByLabel('Role').selectOption({ label: 'Company administrator' });
+      await access.getByLabel('Role', { exact: true }).selectOption({ label: 'Company administrator' });
       await access.getByRole('button', { name: 'Give a role' }).click();
       await access.getByText('Company administrator').first().waitFor();
       const item = access.locator('li', { hasText: 'Company administrator' });
@@ -1467,7 +1467,7 @@ async function main() {
         // Sara (not on the job) is made an inspector for a moment and passes the quality check.
         await page.goto(`${WEB}${staffProfile}`);
         const access = page.locator('#access-title').locator('xpath=../..');
-        await access.getByLabel('Role').selectOption({ label: 'Company administrator' });
+        await access.getByLabel('Role', { exact: true }).selectOption({ label: 'Company administrator' });
         await access.getByRole('button', { name: 'Give a role' }).click();
         await access.getByText('Company administrator').first().waitFor();
         await staffPage.goto(jobUrl);

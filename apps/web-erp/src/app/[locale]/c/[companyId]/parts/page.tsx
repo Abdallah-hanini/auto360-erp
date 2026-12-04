@@ -4,6 +4,7 @@ import { PART_UNITS } from '@erp/validation';
 import { Package } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
   buttonPrimary,
@@ -16,11 +17,6 @@ import {
   JumpAction,
   Ltr,
   PageHeader,
-  Table,
-  td,
-  tdNum,
-  th,
-  thNum,
 } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { attempt } from '@/lib/api';
@@ -84,58 +80,54 @@ export default async function PartsPage({
         </EmptyState>
       ) : (
         <Card title={t('inv.parts')} flush>
-          <Table caption={t('inv.parts')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('inv.sku')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('bay.name')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('inv.unit')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.onHand')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.avgCost')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.value')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.data.parts.map((p) => (
-                <tr key={p.id} data-part={p.sku}>
-                  <td className={td}>
-                    <Link
-                      href={`${base}/parts/${p.id}`}
-                      className="font-medium text-[var(--color-primary)] hover:underline"
-                    >
-                      <Ltr>{p.sku}</Ltr>
-                    </Link>
-                  </td>
-                  <td className={td}>
-                    {locale === 'ar' && p.nameAr ? p.nameAr : p.name}
+          <DataTable
+            locale={locale}
+            tableId="parts"
+            caption={t('inv.parts')}
+            exportName="parts"
+            limit={500}
+            columns={[
+              { key: 'sku', label: t('inv.sku') },
+              { key: 'name', label: t('bay.name') },
+              { key: 'unit', label: t('inv.unit') },
+              { key: 'onHand', label: t('inv.onHand'), numeric: true },
+              { key: 'cost', label: t('inv.avgCost'), numeric: true },
+              { key: 'value', label: t('inv.value'), numeric: true },
+            ]}
+            rows={res.data.parts.map((p) => {
+              const name = locale === 'ar' && p.nameAr ? p.nameAr : p.name;
+              const unit = t(`inv.unit.${p.unit}` as MessageKey);
+              return {
+                id: p.id,
+                attrs: { 'data-part': p.sku },
+                values: [
+                  p.sku,
+                  p.brand ? `${name} · ${p.brand}` : name,
+                  unit,
+                  p.onHand,
+                  p.averageCost ?? null,
+                  p.value,
+                ],
+                cells: [
+                  <Link
+                    key="s"
+                    href={`${base}/parts/${p.id}`}
+                    className="font-medium text-[var(--color-primary)] hover:underline"
+                  >
+                    <Ltr>{p.sku}</Ltr>
+                  </Link>,
+                  <span key="n">
+                    {name}
                     {p.brand ? <span className="text-[var(--color-text-muted)]"> · {p.brand}</span> : null}
-                  </td>
-                  <td className={td}>{t(`inv.unit.${p.unit}` as MessageKey)}</td>
-                  <td className={tdNum}>
-                    <Ltr>{p.onHand}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{p.averageCost ?? '—'}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{p.value}</Ltr>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+                  </span>,
+                  unit,
+                  <Ltr key="h">{p.onHand}</Ltr>,
+                  <Ltr key="c">{p.averageCost ?? '—'}</Ltr>,
+                  <Ltr key="v">{p.value}</Ltr>,
+                ],
+              };
+            })}
+          />
         </Card>
       )}
       {res.data.canCreate ? (

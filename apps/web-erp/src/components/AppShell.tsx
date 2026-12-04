@@ -1,15 +1,20 @@
 import { createTranslator, getDirection, type Locale } from '@erp/localization';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { FLASH_COOKIE } from '@/lib/flash';
 import { sidebarCollapsed, themePreference } from '@/lib/preferences';
 import { currentPath } from '@/lib/session';
 import { Breadcrumbs, LanguageSwitch, type Crumb } from './shell/HeaderLinks';
 import { QuickJump } from './shell/CommandPalette';
+import { NavigationProgress } from './shell/NavigationProgress';
 import { HeaderSearch } from './shell/HeaderSearch';
 import { NotificationBell } from './shell/NotificationBell';
 import { DemoBar } from './shell/DemoBar';
 import { CompanySwitcher, ProfileMenu } from './shell/Menus';
 import { DesktopSidebar, MobileNav, type SidebarGroup } from './shell/Sidebar';
+import { ThemeSwitcher } from './shell/ThemeSwitcher';
+import { Toaster } from './shell/Toaster';
 
 export type { Crumb };
 
@@ -54,6 +59,7 @@ export async function AppShell({
   const path = await currentPath();
   const switchHref = path.replace(/^\/(en|ar)(?=\/|$|\?)/, `/${other}`);
   const [collapsed, theme] = await Promise.all([sidebarCollapsed(), themePreference()]);
+  const flash = (await cookies()).get(FLASH_COOKIE)?.value;
   const hasNav = groups.some((g) => g.items.length);
   // Inside a company the company is the root of the trail; elsewhere the trail starts at Home.
   const trail: Crumb[] = sectionBase ? crumbs : [{ href: `/${locale}`, label: t('common.home') }, ...crumbs];
@@ -119,6 +125,7 @@ export async function AppShell({
               >
                 <LanguageSwitch locale={locale} />
               </Suspense>
+              <ThemeSwitcher locale={locale} initial={theme} />
               {notifications ? (
                 <NotificationBell
                   locale={locale}
@@ -133,7 +140,6 @@ export async function AppShell({
                     locale={locale}
                     name={user.name}
                     email={user.email}
-                    theme={theme}
                     newCompanyHref={
                       canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
                     }
@@ -150,6 +156,10 @@ export async function AppShell({
           {children}
         </main>
       </div>
+      <Toaster locale={locale} flash={flash} />
+      <Suspense fallback={null}>
+        <NavigationProgress locale={locale} />
+      </Suspense>
     </div>
   );
 }

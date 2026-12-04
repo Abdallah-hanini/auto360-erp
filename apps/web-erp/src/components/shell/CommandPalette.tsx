@@ -71,10 +71,10 @@ export function CommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px]" />
+        <Dialog.Overlay className="erp-fade fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px]" />
         <Dialog.Content
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
-          className="fixed inset-x-4 top-[12vh] z-50 mx-auto max-w-xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] shadow-[var(--shadow-raised)]"
+          className="erp-fade fixed inset-x-4 top-[12vh] z-50 mx-auto max-w-xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] shadow-[var(--shadow-raised)]"
         >
           <Dialog.Title className="sr-only">{t('palette.title')}</Dialog.Title>
           <Dialog.Description className="sr-only">{t('palette.help')}</Dialog.Description>

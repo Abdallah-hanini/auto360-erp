@@ -1,4 +1,5 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, formatDateTime, groupDigits, isLocale, type MessageKey } from '@erp/localization';
 import { Archive, Boxes, RefreshCw, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import { ReportActions } from '@/components/reports/ReportActions';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Amount, LedgerFilters } from '@/components/reports/LedgerParts';
 import { branchOptions, Reconciliation } from '@/components/reports/Statements';
-import { Badge, Card, EmptyState, Ltr, PageHeader, Table, td, tdNum, th, thNum } from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 import { ledgerRange } from '@/lib/ledger';
@@ -122,45 +123,42 @@ export default async function StockMovementPage({
             {res.data.parts.length === 0 ? (
               <EmptyState>{t('inv.noStock')}</EmptyState>
             ) : (
-              <Table caption={t('rpt.byPart')}>
-                <thead>
-                  <tr>
-                    <th scope="col" className={th}>
-                      {t('inv.sku')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.opening')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.received')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.issued')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.closing')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.issuedCost')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.closingValue')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.turnover')}
-                    </th>
-                    <th scope="col" className={th}>
-                      {t('rpt.lastIssue')}
-                    </th>
-                    <th scope="col" className={th}>
-                      {t('rpt.classCol')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {res.data.parts.map((p) => (
-                    <tr key={p.partId} data-stock-part={p.sku} data-class={p.class}>
-                      <td className={td}>
+              <DataTable
+                locale={locale}
+                tableId="stock-movement"
+                caption={t('rpt.byPart')}
+                pageSize={Infinity}
+                columns={[
+                  { key: 'sku', label: t('inv.sku') },
+                  { key: 'opening', label: t('rpt.opening'), numeric: true },
+                  { key: 'received', label: t('rpt.received'), numeric: true },
+                  { key: 'issued', label: t('rpt.issued'), numeric: true },
+                  { key: 'closing', label: t('rpt.closing'), numeric: true },
+                  { key: 'issuedCost', label: t('rpt.issuedCost'), numeric: true },
+                  { key: 'closingValue', label: t('rpt.closingValue'), numeric: true },
+                  { key: 'turnover', label: t('rpt.turnover'), numeric: true },
+                  { key: 'lastIssue', label: t('rpt.lastIssue') },
+                  { key: 'class', label: t('rpt.classCol') },
+                ]}
+                rows={res.data.parts.map((p) => {
+                  const cls = t(`rpt.class.${p.class}` as MessageKey);
+                  return {
+                    id: p.partId,
+                    attrs: { 'data-stock-part': p.sku, 'data-class': p.class },
+                    values: [
+                      `${p.sku} ${p.name}`,
+                      p.openingQty,
+                      p.receivedQty,
+                      p.issuedQty,
+                      p.closingQty,
+                      p.issuedValue,
+                      p.closingValue,
+                      p.turnover ?? null,
+                      p.lastIssueDate ?? null,
+                      cls,
+                    ],
+                    cells: [
+                      <span key="s">
                         <Link
                           href={`${base}/parts/${p.partId}`}
                           className="text-[var(--color-primary)] hover:underline"
@@ -168,40 +166,22 @@ export default async function StockMovementPage({
                           <Ltr>{p.sku}</Ltr>
                         </Link>{' '}
                         {p.name}
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{p.openingQty}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{p.receivedQty}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{p.issuedQty}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{p.closingQty}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Amount value={p.issuedValue} />
-                      </td>
-                      <td className={tdNum}>
-                        <Amount value={p.closingValue} />
-                      </td>
-                      <td className={tdNum}>
-                        <Ltr>{p.turnover ?? '—'}</Ltr>
-                      </td>
-                      <td className={td}>
-                        <Ltr>{p.lastIssueDate ?? '—'}</Ltr>
-                      </td>
-                      <td className={td}>
-                        <Badge tone={TONE[p.class as keyof typeof TONE] ?? 'neutral'}>
-                          {t(`rpt.class.${p.class}` as MessageKey)}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+                      </span>,
+                      <Ltr key="o">{p.openingQty}</Ltr>,
+                      <Ltr key="r">{p.receivedQty}</Ltr>,
+                      <Ltr key="i">{p.issuedQty}</Ltr>,
+                      <Ltr key="c">{p.closingQty}</Ltr>,
+                      <Amount key="ic" value={p.issuedValue} />,
+                      <Amount key="cv" value={p.closingValue} />,
+                      <Ltr key="t">{p.turnover ?? '—'}</Ltr>,
+                      <Ltr key="l">{p.lastIssueDate ?? '—'}</Ltr>,
+                      <Badge key="b" tone={TONE[p.class as keyof typeof TONE] ?? 'neutral'}>
+                        {cls}
+                      </Badge>,
+                    ],
+                  };
+                })}
+              />
             )}
           </Card>
           <p className="text-xs text-[var(--color-text-muted)]">{t('rpt.stockNote')}</p>

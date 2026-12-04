@@ -4,10 +4,9 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { createTranslator, type Locale } from '@erp/localization';
 import { Building2, Check, ChevronDown, ChevronsUpDown, LogOut, Plus, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
-import { ThemeMenu } from './ThemeMenu';
 
 const panel =
-  'z-50 min-w-60 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1.5 text-[var(--color-text)] shadow-[var(--shadow-raised)]';
+  'erp-pop z-50 min-w-60 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1.5 text-[var(--color-text)] shadow-[var(--shadow-raised)]';
 const item =
   'flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-none data-[highlighted]:bg-[var(--color-surface-muted)]';
 
@@ -73,13 +72,11 @@ export function ProfileMenu({
   locale,
   name,
   email,
-  theme,
   newCompanyHref,
 }: {
   locale: Locale;
   name: string;
   email?: string;
-  theme: 'light' | 'dark' | 'system';
   /** Platform administrators: create another company (when the company switcher is hidden). */
   newCompanyHref?: string;
 }) {
@@ -96,7 +93,7 @@ export function ProfileMenu({
         aria-label={`${t('nav.profile')}: ${name}`}
         className="flex min-h-10 items-center gap-2.5 rounded-full p-0.5 pe-0.5 transition-colors hover:bg-[var(--color-surface-muted)] xl:rounded-[var(--radius-control)] xl:pe-2.5"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-hover)] text-[13px] font-semibold text-[var(--color-on-primary)]">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-[13px] font-semibold text-[var(--color-on-primary)]">
           {initials || <UserRound aria-hidden size={18} />}
         </span>
         <span className="hidden max-w-36 truncate text-sm font-medium xl:block">{name}</span>
@@ -118,21 +115,17 @@ export function ProfileMenu({
             ) : null}
           </div>
           <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
-          <div className="py-1">
-            <ThemeMenu locale={locale} initial={theme} />
-          </div>
           {newCompanyHref ? (
             <>
-              <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
               <Dropdown.Item asChild className={item}>
                 <Link href={newCompanyHref}>
                   <Plus aria-hidden size={16} />
                   {t('company.new')}
                 </Link>
               </Dropdown.Item>
+              <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
             </>
           ) : null}
-          <Dropdown.Separator className="my-1 h-px bg-[var(--color-border)]" />
           <form action="/session/logout" method="post">
             <input type="hidden" name="switch" value="1" />
             <input type="hidden" name="locale" value={locale} />

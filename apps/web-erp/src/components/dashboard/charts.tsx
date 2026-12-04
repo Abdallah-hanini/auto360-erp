@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useThemeVersion } from './useThemeVersion';
 
 export interface Series {
   name: string;
@@ -28,19 +29,13 @@ export function TrendChart({
   label: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
+  const theme = useThemeVersion();
   useEffect(() => {
     let disposed = false;
     let chart: { dispose: () => void; resize: () => void } | undefined;
     const onResize = () => chart?.resize();
     (async () => {
-      const echarts = await import('echarts/core');
-      const [{ BarChart, LineChart }, { GridComponent, TooltipComponent, LegendComponent }, { SVGRenderer }] =
-        await Promise.all([
-          import('echarts/charts'),
-          import('echarts/components'),
-          import('echarts/renderers'),
-        ]);
-      echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, LegendComponent, SVGRenderer]);
+      const { echarts } = await import('@/lib/echarts');
       if (disposed || !el.current) return;
       const css = getComputedStyle(document.documentElement);
       const v = (name: string) => css.getPropertyValue(name).trim();
@@ -66,7 +61,13 @@ export function TrendChart({
           align: rtl ? 'right' : 'left',
           textStyle: { color: v('--color-text') },
         },
-        tooltip: { trigger: 'axis', valueFormatter: (x: number) => fmt(x) },
+        tooltip: {
+          trigger: 'axis',
+          valueFormatter: (x: number) => fmt(x),
+          backgroundColor: v('--color-surface-raised'),
+          borderColor: v('--color-border-strong'),
+          textStyle: { color: v('--color-text') },
+        },
         // Time runs left-to-right in both languages (docs/DECISIONS.md T-28).
         xAxis: {
           type: 'category',
@@ -98,7 +99,7 @@ export function TrendChart({
       window.removeEventListener('resize', onResize);
       chart?.dispose();
     };
-  }, [categories, series, rtl]);
+  }, [categories, series, rtl, theme]);
   // dir="ltr": SVG text would otherwise inherit RTL and flip every label anchor (overlaps).
   return <div ref={el} role="img" aria-label={label} dir="ltr" style={{ height }} className="w-full" />;
 }

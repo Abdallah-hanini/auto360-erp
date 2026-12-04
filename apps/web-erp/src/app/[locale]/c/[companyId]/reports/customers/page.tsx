@@ -1,4 +1,5 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, formatDateTime, isLocale } from '@erp/localization';
 import { Repeat, UserCheck, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Amount, LedgerFilters } from '@/components/reports/LedgerParts';
 import { branchOptions } from '@/components/reports/Statements';
-import { Badge, Card, EmptyState, Ltr, PageHeader, Table, td, tdNum, th, thNum } from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 import { ledgerRange } from '@/lib/ledger';
@@ -93,50 +94,41 @@ export default async function CustomersReportPage({
             {res.data.topCustomers.length === 0 ? (
               <EmptyState>{t('rpt.nothing')}</EmptyState>
             ) : (
-              <Table caption={t('rpt.topCustomers')}>
-                <thead>
-                  <tr>
-                    <th scope="col" className={th}>
-                      {t('rpt.customer')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.invoices')}
-                    </th>
-                    <th scope="col" className={th}>
-                      {t('rpt.lastInvoice')}
-                    </th>
-                    <th scope="col" className={thNum}>
-                      {t('rpt.salesExTax')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {res.data.topCustomers.map((c) => (
-                    <tr key={c.customerId} data-customer={c.name}>
-                      <td className={td}>
-                        {can('crm.customer.read') ? (
-                          <Link
-                            href={`${base}/customers/${c.customerId}`}
-                            className="text-[var(--color-primary)] hover:underline"
-                          >
-                            {c.name}
-                          </Link>
-                        ) : (
-                          c.name
-                        )}{' '}
-                        {c.returning ? <Badge tone="info">{t('rpt.returning')}</Badge> : null}
-                      </td>
-                      <td className={tdNum}>{c.invoices}</td>
-                      <td className={td}>
-                        <Ltr>{c.lastInvoiceDate ?? '—'}</Ltr>
-                      </td>
-                      <td className={tdNum}>
-                        <Amount value={c.sales} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                locale={locale}
+                tableId="top-customers"
+                caption={t('rpt.topCustomers')}
+                pageSize={Infinity}
+                columns={[
+                  { key: 'customer', label: t('rpt.customer') },
+                  { key: 'invoices', label: t('rpt.invoices'), numeric: true },
+                  { key: 'last', label: t('rpt.lastInvoice') },
+                  { key: 'sales', label: t('rpt.salesExTax'), numeric: true },
+                ]}
+                rows={res.data.topCustomers.map((c) => ({
+                  id: c.customerId,
+                  attrs: { 'data-customer': c.name },
+                  values: [c.name, c.invoices, c.lastInvoiceDate ?? null, c.sales],
+                  cells: [
+                    <span key="c">
+                      {can('crm.customer.read') ? (
+                        <Link
+                          href={`${base}/customers/${c.customerId}`}
+                          className="text-[var(--color-primary)] hover:underline"
+                        >
+                          {c.name}
+                        </Link>
+                      ) : (
+                        c.name
+                      )}{' '}
+                      {c.returning ? <Badge tone="info">{t('rpt.returning')}</Badge> : null}
+                    </span>,
+                    c.invoices,
+                    <Ltr key="l">{c.lastInvoiceDate ?? '—'}</Ltr>,
+                    <Amount key="s" value={c.sales} />,
+                  ],
+                }))}
+              />
             )}
           </Card>
           <p className="text-xs text-[var(--color-text-muted)]">{t('rpt.customersNote')}</p>

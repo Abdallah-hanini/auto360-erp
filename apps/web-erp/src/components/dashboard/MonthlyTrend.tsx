@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { axisMonths, longMonth } from '@/lib/chart-months';
+import { useThemeVersion } from './useThemeVersion';
 
 export interface TrendMonth {
   month: string;
@@ -50,28 +51,15 @@ export function MonthlyTrend({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<SeriesKey[]>([]);
-  const [theme, setTheme] = useState(0);
-  const hasPartial = months.some((m) => m.month === partialMonth);
-
   // Colours are read from CSS when drawing, so draw again when the theme changes.
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme((n) => n + 1));
-    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
-  }, []);
+  const theme = useThemeVersion();
+  const hasPartial = months.some((m) => m.month === partialMonth);
 
   useEffect(() => {
     let disposed = false;
     let dispose = () => {};
     (async () => {
-      const echarts = await import('echarts/core');
-      const [{ BarChart, LineChart }, { GridComponent, TooltipComponent }, { SVGRenderer }] =
-        await Promise.all([
-          import('echarts/charts'),
-          import('echarts/components'),
-          import('echarts/renderers'),
-        ]);
-      echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+      const { echarts } = await import('@/lib/echarts');
       const node = el.current;
       if (disposed || !node) return;
       const css = getComputedStyle(node);

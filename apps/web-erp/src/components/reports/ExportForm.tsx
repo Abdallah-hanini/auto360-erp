@@ -1,5 +1,6 @@
 'use client';
 
+import { SearchSelect } from '@/components/SearchSelect';
 import { createTranslator, type Locale, type MessageKey } from '@erp/localization';
 import type { ExportKind } from '@erp/validation';
 import { useActionState, useState, type ReactNode } from 'react';
@@ -149,14 +150,16 @@ export function ExportForm({
             label={t('ledger.account')}
             error={err.accountId ? t('export.accountRequired') : undefined}
           >
-            <select id="e-account" name="accountId" defaultValue={v.accountId ?? ''} className={inputClass}>
-              <option value="">{t('ledger.chooseAccount')}</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
+            <SearchSelect
+              locale={locale}
+              id="e-account"
+              name="accountId"
+              defaultValue={v.accountId ?? ''}
+              options={[
+                { value: '', label: t('ledger.chooseAccount') },
+                ...accounts.map((a) => ({ value: a.id, label: a.label })),
+              ]}
+            />
           </Field>
         ) : null}
         {formats}

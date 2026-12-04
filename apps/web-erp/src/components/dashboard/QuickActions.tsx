@@ -6,7 +6,8 @@ import { buttonSecondary } from '@/components/ui';
 const ACTIONS: { path: string; label: MessageKey; permission: string; icon: LucideIcon }[] = [
   { path: 'jobs/new', label: 'dash.quickJob', permission: 'workshop.job.manage', icon: Wrench },
   {
-    path: 'appointments/new',
+    // A booking starts from a free slot on the board; the form needs the branch and time.
+    path: 'appointments',
     label: 'dash.quickAppointment',
     permission: 'workshop.job.manage',
     icon: CalendarPlus,

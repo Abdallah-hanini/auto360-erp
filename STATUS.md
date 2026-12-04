@@ -12,6 +12,13 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-04: Four themes and interaction polish
+
+- Ivory Luxury (default), Modern Light, Midnight Luxury, Slate Professional and System, from a header switcher; see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) and section 10 of [docs/UI_TRANSFORMATION.md](docs/UI_TRANSFORMATION.md), which lists what is not done.
+- Assumption: the theme is a per-browser preference, not saved on the user account. The default changed from "System" to Ivory.
+- Security: presentation only; the preference cookie is read against a fixed list.
+- Evidence: format, lint, typecheck, unit tests, build; browser suite 55/55 on a temporary database; theme check on six screens with axe. API integration tests not run (API unchanged).
+
 ## 2026-12-03: API read performance, first increment
 
 - Measured at volume (synthetic, 172,000 journals), then fixed: the stock movement report failing with 500, and slow search, dashboard, alerts, targets, low stock, aging and statements. Before and after figures, causes and what was not measured: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
@@ -32,12 +39,16 @@
 - `apps/api/scripts/migrate-deploy.sh` runs `prisma migrate deploy` only when `VERCEL_ENV=production`; preview and development builds skip it, and a build without `VERCEL_ENV` fails.
 - Open (owner): `auto360-api` has not deployed: the build finds no `postgresql://` address in `DATABASE_URL` or `DIRECT_URL`. Preview and Production share those entries; Preview needs its own database.
 
+## 2026-12-04: Warm minimal redesign pass
+
+- New identity across the web ERP (and, through the tokens, the mobile apps); shared data table, searchable dropdowns, saved notification, navigation progress bar, three dashboard panels. Scope, defects fixed and what is not done: [docs/UI_TRANSFORMATION.md](docs/UI_TRANSFORMATION.md) section 9. No API, database or permission change.
+- Evidence: lint, type check and build; 331 unit tests; browser suite 55/55 on a temporary database (includes the accessibility scan, permissions and the business workflows); a headless sweep of 58 screens on local synthetic data at 1440, 768 and 390 px in English and Arabic. API integration tests not rerun (no API change in this pass).
+
 ## 2026-12-04: Faster and easier local use
 
 - `pnpm start:local` (Windows: `scripts/start-local.cmd`) builds and runs the system in one step; local database only.
 - Live alerts are reused per caller for `ALERTS_CACHE_SECONDS` (default 30, 0 = off). Permissions and settings are still read on every request; `asOf` shows when figures were computed. Stock or payment changes can take up to that long to show in alerts.
-- Web: loading placeholder inside a company, dashboard shortcuts by permission, collapsible sidebar groups and favourites (kept in the browser).
-- Effect of the loading placeholder: a missing record inside a company still shows the not-found page, but with HTTP status 200 because the response has started.
+- Web: loading placeholder inside a company (removed later the same day: it left forms stuck on "Saving…"), dashboard shortcuts by permission, collapsible sidebar groups and favourites (kept in the browser).
 - Checked: API unit tests (including the cache), analytics, serverless and notification integration tests on a throwaway database, web and localization checks, headless run of the production build. The full integration and browser suites were not rerun.
 
 ## 2026-12-04: Monthly trend chart (executive dashboard)

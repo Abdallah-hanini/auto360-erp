@@ -3,8 +3,9 @@ import { createTranslator, formatDateTime, isLocale, type MessageKey } from '@er
 import { Boxes } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import { Badge, Card, EmptyState, Ltr, PageHeader, Table, td, tdNum, th, thNum } from '@/components/ui';
+import { Badge, Card, EmptyState, Ltr, PageHeader, td } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -55,61 +56,46 @@ export default async function StockPage({
         <EmptyState icon={<Boxes aria-hidden size={18} />}>{t('inv.noStock')}</EmptyState>
       ) : (
         <Card title={t('inv.stockValue')} flush>
-          <Table caption={t('inv.stockValue')}>
-            <thead>
+          <DataTable
+            locale={locale}
+            tableId="stock"
+            caption={t('inv.stockValue')}
+            exportName="stock-value"
+            columns={[
+              { key: 'sku', label: t('inv.sku') },
+              { key: 'name', label: t('bay.name') },
+              { key: 'onHand', label: t('inv.onHand'), numeric: true },
+              { key: 'cost', label: t('inv.avgCost'), numeric: true },
+              { key: 'value', label: t('inv.value'), numeric: true },
+            ]}
+            rows={v.rows.map((r) => {
+              const onHand = `${r.onHand} ${t(`inv.unit.${r.unit}` as MessageKey)}`;
+              return {
+                id: r.partId,
+                values: [r.sku, r.name, r.onHand, r.averageCost ?? null, r.value],
+                cells: [
+                  <Link
+                    key="s"
+                    href={`${base}/parts/${r.partId}`}
+                    className="text-[var(--color-primary)] hover:underline"
+                  >
+                    <Ltr>{r.sku}</Ltr>
+                  </Link>,
+                  r.name,
+                  <Ltr key="h">{onHand}</Ltr>,
+                  <Ltr key="c">{r.averageCost ?? '—'}</Ltr>,
+                  <Ltr key="v">{r.value}</Ltr>,
+                ],
+              };
+            })}
+            footer={
               <tr>
-                <th scope="col" className={th}>
-                  {t('inv.sku')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('bay.name')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.onHand')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.avgCost')}
-                </th>
-                <th scope="col" className={thNum}>
-                  {t('inv.value')}
+                <th scope="row" colSpan={99} className={`${td} text-end font-semibold`}>
+                  {t('labour.total')}: <Ltr>{`${v.totalValue} ${v.currency}`}</Ltr>
                 </th>
               </tr>
-            </thead>
-            <tbody>
-              {v.rows.map((r) => (
-                <tr key={r.partId}>
-                  <td className={td}>
-                    <Link
-                      href={`${base}/parts/${r.partId}`}
-                      className="text-[var(--color-primary)] hover:underline"
-                    >
-                      <Ltr>{r.sku}</Ltr>
-                    </Link>
-                  </td>
-                  <td className={td}>{r.name}</td>
-                  <td className={tdNum}>
-                    <Ltr>{`${r.onHand} ${t(`inv.unit.${r.unit}` as MessageKey)}`}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{r.averageCost ?? '—'}</Ltr>
-                  </td>
-                  <td className={tdNum}>
-                    <Ltr>{r.value}</Ltr>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" colSpan={4} className={`${td} text-start font-semibold`}>
-                  {t('labour.total')}
-                </th>
-                <td className={`${tdNum} font-semibold`}>
-                  <Ltr>{v.totalValue}</Ltr>
-                </td>
-              </tr>
-            </tfoot>
-          </Table>
+            }
+          />
         </Card>
       )}
     </>

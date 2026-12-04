@@ -1,5 +1,6 @@
 'use client';
 
+import { SearchSelect } from '@/components/SearchSelect';
 import { createTranslator, groupDigits, type Locale } from '@erp/localization';
 import { formatMinorUnits, MONEY_PATTERN, toMinorUnits } from '@erp/validation';
 import { useActionState, useMemo, useState } from 'react';
@@ -151,19 +152,16 @@ export function JournalForm({
                   <label className="sr-only" htmlFor={`je-acc-${l.key}`}>
                     {`${t('journal.account')} ${i + 1}`}
                   </label>
-                  <select
+                  <SearchSelect
+                    locale={locale}
                     id={`je-acc-${l.key}`}
-                    className={inputClass}
                     value={l.accountId}
-                    onChange={(e) => update(l.key, { accountId: e.target.value })}
-                  >
-                    <option value="">{t('journal.chooseAccount')}</option>
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={(accountId) => update(l.key, { accountId })}
+                    options={[
+                      { value: '', label: t('journal.chooseAccount') },
+                      ...accounts.map((a) => ({ value: a.id, label: a.label })),
+                    ]}
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="sr-only" htmlFor={`je-dr-${l.key}`}>

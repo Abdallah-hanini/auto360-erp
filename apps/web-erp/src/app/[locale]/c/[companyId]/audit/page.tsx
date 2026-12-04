@@ -1,10 +1,11 @@
 import { unwrap } from '@erp/api-client';
+import { DataTable } from '@/components/DataTable';
 import { createTranslator, formatDateTime, isLocale } from '@erp/localization';
 import { ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ProblemNotice } from '@/components/ProblemNotice';
-import { buttonSecondary, Card, EmptyState, Ltr, PageHeader, Table, td, th } from '@/components/ui';
+import { buttonSecondary, Card, EmptyState, Ltr, PageHeader } from '@/components/ui';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 
@@ -39,50 +40,36 @@ export default async function AuditPage({
         ) : page.data.items.length === 0 ? (
           <EmptyState icon={<ShieldCheck aria-hidden size={18} />}>{t('audit.empty')}</EmptyState>
         ) : (
-          <Table caption={t('nav.audit')}>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t('audit.when')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('audit.action')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('audit.entity')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('audit.actor')}
-                </th>
-                <th scope="col" className={th}>
-                  {t('common.reason')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.data.items.map((e) => (
-                <tr key={e.id}>
-                  <td className={td}>{formatDateTime(locale, e.occurredAt, company.timezone)}</td>
-                  <td className={td}>
-                    <Ltr>{e.action}</Ltr>
-                  </td>
-                  <td className={td}>
-                    <Ltr>
-                      {e.entityType} {e.entityId.slice(0, 8)}
-                    </Ltr>
-                  </td>
-                  <td className={td}>
-                    {e.actorUserId === me.user.id ? (
-                      me.user.displayName
-                    ) : (
-                      <Ltr>{e.actorUserId?.slice(0, 8) ?? '—'}</Ltr>
-                    )}
-                  </td>
-                  <td className={td}>{e.reason ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            locale={locale}
+            tableId="audit"
+            caption={t('nav.audit')}
+            pageSize={Infinity}
+            note={cursor || page.data.nextCursor ? t('table.thisPage') : undefined}
+            columns={[
+              { key: 'when', label: t('audit.when') },
+              { key: 'action', label: t('audit.action') },
+              { key: 'entity', label: t('audit.entity') },
+              { key: 'actor', label: t('audit.actor') },
+              { key: 'reason', label: t('common.reason') },
+            ]}
+            rows={page.data.items.map((e) => {
+              const entity = `${e.entityType} ${e.entityId.slice(0, 8)}`;
+              const actor =
+                e.actorUserId === me.user.id ? me.user.displayName : (e.actorUserId?.slice(0, 8) ?? '—');
+              return {
+                id: e.id,
+                values: [e.occurredAt, e.action, entity, actor, e.reason ?? null],
+                cells: [
+                  formatDateTime(locale, e.occurredAt, company.timezone),
+                  <Ltr key="a">{e.action}</Ltr>,
+                  <Ltr key="e">{entity}</Ltr>,
+                  e.actorUserId === me.user.id ? actor : <Ltr key="u">{actor}</Ltr>,
+                  e.reason ?? '',
+                ],
+              };
+            })}
+          />
         )}
         {page.ok && (cursor || page.data.nextCursor) ? (
           <nav className="mt-4 flex gap-2" aria-label={t('nav.audit')}>

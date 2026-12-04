@@ -16,6 +16,7 @@ import { MonthlyTrend } from '@/components/dashboard/MonthlyTrend';
 import { QuickActions } from '@/components/dashboard/QuickActions';
 import { StreamedAlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
+import { Operations } from '@/components/dashboard/Operations';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
   buttonSecondary,
@@ -76,6 +77,7 @@ export default async function ExecutiveDashboard({
         can={can}
         title={companyName(company, locale)}
         alerts={<StreamedAlertsCard api={api} companyId={companyId} locale={locale} base={base} />}
+        operations={<Operations api={api} companyId={companyId} locale={locale} base={base} can={can} />}
       />
     );
 
@@ -195,6 +197,8 @@ export default async function ExecutiveDashboard({
       ) : (
         <DashboardBody partialMonth={now} locale={locale} base={base} data={summary.data} />
       )}
+
+      <Operations api={api} companyId={companyId} locale={locale} base={base} can={can} />
     </>
   );
 }
@@ -495,12 +499,14 @@ function CompanyLinks({
   can,
   title,
   alerts,
+  operations,
 }: {
   locale: Locale;
   base: string;
   can: (p: string) => boolean;
   title: string;
   alerts: ReactNode;
+  operations: ReactNode;
 }) {
   const t = createTranslator(locale);
   const areas = [
@@ -515,6 +521,7 @@ function CompanyLinks({
       <PageHeader title={title}>{t('overview.intro')}</PageHeader>
       <QuickActions locale={locale} base={base} can={can} />
       {alerts}
+      {operations}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {areas.map((a) => (
           <li key={a.href}>

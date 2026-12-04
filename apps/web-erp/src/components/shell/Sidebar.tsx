@@ -257,7 +257,7 @@ function Brand({ collapsed, companyName }: { collapsed: boolean; companyName?: s
         collapsed && 'justify-center px-0',
       )}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[var(--color-sidebar-accent)] to-[#2a9bb8] text-[#06191f] shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_4px_12px_-4px_rgb(0_0_0/0.5)]">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-sidebar-accent)]/35 bg-[var(--color-sidebar-active)] text-[var(--color-sidebar-accent)]">
         <CarFront aria-hidden size={18} strokeWidth={2.2} />
       </span>
       {collapsed ? null : (
@@ -343,7 +343,7 @@ export function MobileNav({
         <Menu aria-hidden size={18} />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]" />
+        <Dialog.Overlay className="erp-fade fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]" />
         <Dialog.Content
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
           className="erp-sidebar fixed inset-y-0 start-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-e border-[var(--color-sidebar-border)] bg-[var(--color-sidebar)] text-[var(--color-sidebar-text)] shadow-[var(--shadow-raised)]"

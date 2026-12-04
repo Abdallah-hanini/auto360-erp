@@ -126,3 +126,45 @@ Status: ✅ done in this slice · ◐ restyled through shared components (layout
   - form sections on the settings pages; a layout pass on appointments, bays, labour time, journals, ledger and trial balance;
   - widen the accessibility scan to every page.
 - **Mobile apps:** a separate track (docs/MOBILE.md), sharing the same tokens.
+
+## 9. Identity v4 and redesign pass (2026-12-04)
+
+The owner asked for a complete "warm minimal luxury" redesign of the product.
+
+### Audit
+
+Almost every screen is built from `components/ui.tsx` and the tested colour tokens, so identity, type, spacing and shape change in one place and reach every module. The shell already had grouped collapsible navigation, breadcrumbs, search, quick jump, notifications and a profile menu. Gaps: lists without sorting, column choice or export; long dropdowns without search; no confirmation after saving; a dashboard without workshop, inventory or recent-transaction panels. Not in the product at all, so not redesigned: HR and employees, a separate expenses module, point of sale, purchase orders. Both mobile apps are still foundations (status screen; customer development sign-in).
+
+### Done
+
+- Identity v4 (docs/DESIGN_SYSTEM.md) on every web screen; the mobile apps take the same colours from the token package.
+- `DataTable` on customers, vehicles, parts, stock value, suppliers, supplier bills, special orders, transfers, job cards (list), users, journals and audit (current page only), chart of accounts (filter and columns; tree order kept), and the receivables, payables, low-stock, stock-movement and top-customer reports (all rows, no browser CSV). Printing includes every matching row.
+- `SearchSelect` for long dropdowns; "Changes saved" notification; navigation progress bar.
+- Dashboard: open work, inventory value (with ledger match) and recent journals, by permission.
+- Charts load only the ECharts parts used (src/lib/echarts.ts): dashboard script 1832 → 1296 kB uncompressed, measured on the production build.
+- Transfers also use DataTable; short forms outline and focus a refused field.
+- Fixed a flaky session test that could fail on random ciphertext.
+
+### Defects found and fixed
+
+- The route `loading.tsx` added earlier the same day left forms stuck on "Saving…" after a successful save. Removed; do not add route-level loading files over server-action forms without running the browser suite.
+- The "New appointment" shortcut led to a not-found page; it now opens the appointment board.
+- Favourite buttons made some field labels ambiguous to the browser suite; those selectors are now exact.
+
+### Not done
+
+- Server-side filtering and sorting across all pages of journals and audit. The appointment day view, financial statements and small summaries keep plain tables on purpose.
+- Bulk changes: only selection for export. No bulk edit or delete was invented for financial or stock records.
+- Server-side filters and pages for lists beyond the API's caps; the table says when a cap is reached.
+- Short inline forms show the first error above the form; refused fields are outlined and focused, but without their own message.
+- Report comparison periods and drill-down exist only where they did before.
+- CSV from a table is made in the browser from rows already shown, so it is not written to the audit trail; the audited exports remain in the export centre.
+- Not tested: real phones or tablets, the mobile apps on a device, browsers other than Chromium.
+
+## 10. Theme system and polish (2026-12-04)
+
+Done: four global themes with a header switcher; champagne accent rule under page titles; menus, dialogs and toasts ease in (off under reduced motion); buttons give press feedback; headings of long tables stay in view; both chart types redraw on a theme change; demo-mode surfaces follow the theme.
+
+Checked on the production build with the synthetic demo company: dashboard, customers, job cards, new journal, low stock and users in all four themes (axe WCAG A/AA: no violations; screenshots reviewed for a sample); Arabic at 390 px in three themes without horizontal overflow; no console errors.
+
+Not done from the wider brief: point of sale, HR, expenses and purchase orders (modules do not exist); server-side pagination and filtering for the long lists; table context menus; loading skeletons on navigation (a progress bar is used); customer activity timeline and segmentation; server-stored theme preference; mobile app screens and device testing.

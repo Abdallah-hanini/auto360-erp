@@ -12,6 +12,13 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Intermittent hydration error, still open
+
+- CI `verify` on `main` ec22643 failed once: React #418 on the audit log page (55/56). The next run on `main` (7b48a3d) passed.
+- Not reproduced here: 220 loads of the audit page (also with slowed processor and network) and 8 full browser runs, all 56/56. Cause unknown; the same error was seen earlier on other pages.
+- Prepared: CI keeps the server and browser HTML as artifact `e2e-diag` when it happens again.
+- Production: `auto360-api` still has no successful production deployment; `DATABASE_URL` was missing from its settings when last checked.
+
 ## 2026-12-05: Remaining library advisories and branch protection
 
 - Branch `fix/library-advisories`: `zod` 3.25.76 → 4.6.7 (`z.guid()` keeps the accepted identifiers as before; the money message and the DTO contract test adapted), `deepmerge-ts` ^8.0.2 and `cross-spawn` ^7.1.2 overrides. Default validation messages for rules without our own text are now zod 4's wording.

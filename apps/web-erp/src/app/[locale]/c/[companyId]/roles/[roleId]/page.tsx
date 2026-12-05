@@ -75,6 +75,7 @@ export default async function RolePage({
             <ActionButton
               locale={locale}
               label={t('roles.delete')}
+              confirm={{ title: t('confirm.deleteRole.title'), body: t('confirm.deleteRole.body') }}
               className={buttonSecondary}
               action={deleteRoleAction.bind(null, locale, companyId, role.id)}
             />

@@ -3,7 +3,7 @@ import { BookText, CalendarPlus, Package, UserPlus, Wrench, type LucideIcon } fr
 import Link from 'next/link';
 import { buttonSecondary } from '@/components/ui';
 
-const ACTIONS: { path: string; label: MessageKey; permission: string; icon: LucideIcon }[] = [
+export const ACTIONS: { path: string; label: MessageKey; permission: string; icon: LucideIcon }[] = [
   { path: 'jobs/new', label: 'dash.quickJob', permission: 'workshop.job.manage', icon: Wrench },
   {
     // A booking starts from a free slot on the board; the form needs the branch and time.

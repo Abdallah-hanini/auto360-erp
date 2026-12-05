@@ -2,6 +2,7 @@ import { createTranslator, isLocale } from '@erp/localization';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { ACTIONS } from '@/components/dashboard/QuickActions';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { companyName, loadCompany } from '@/lib/context';
 import { companyNavigation } from '@/lib/navigation';
@@ -41,6 +42,11 @@ export default async function CompanyLayout({
       sectionBase={base}
       searchHref={`${base}/search`}
       notifications={{ inboxHref: `${base}/notifications`, countHref: `${base}/notifications/count` }}
+      // Only the entries that start a new record; the rest are in the sidebar.
+      quickCreate={ACTIONS.filter((a) => a.path !== 'parts' && can(a.permission)).map((a) => ({
+        href: `${base}/${a.path}`,
+        label: t(a.label),
+      }))}
       companies={me.companies.map((c) => ({ id: c.companyId, name: companyName(c, locale), code: c.code }))}
       currentCompany={{ id: company.id, name }}
       canCreateCompany={me.user.isPlatformAdmin}

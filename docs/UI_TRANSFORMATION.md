@@ -192,3 +192,9 @@ Parts → Categories: add, rename (English and Arabic), switch off. A part takes
 - Branch, day, view and filters live in the URL. The week strip moves between days and marks closed ones; day figures and status counts are for the chosen day.
 - Day view: one row per slot with bays as marks and words, a card per booking, a note for cars still on a bay, and booking from a free time. List view for scanning and export.
 - Status is always written, with colour only as a second cue.
+
+## 15. Confirmations, New menu and money owed (2026-12-05)
+
+- `ActionButton` takes `confirm`: a dialog (Cancel or Escape leaves everything as it is) before removing a role from a person, deleting a role, resetting a password and removing a photo. Use it for any one-click action that cannot simply be undone. Forms that already require a reason (journal reversal, period close, voiding time) are unchanged.
+- Header "New" menu: the dashboard's permitted shortcuts on every company page, from 640 px up.
+- Dashboard "Money owed": totals from the two aging reports as of today, with links; a mismatch with the control account is flagged.

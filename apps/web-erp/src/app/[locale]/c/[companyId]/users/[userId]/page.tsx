@@ -96,6 +96,7 @@ export default async function UserPage({
                 <ActionButton
                   locale={locale}
                   label={t('users.remove')}
+                  confirm={{ title: t('confirm.removeRole.title'), body: t('confirm.removeRole.body') }}
                   className={buttonSecondary}
                   action={revokeAssignmentAction.bind(null, locale, companyId, u.id, a.assignmentId)}
                 />
@@ -152,6 +153,7 @@ export default async function UserPage({
                 <ActionButton
                   locale={locale}
                   label={t('users.resetPassword')}
+                  confirm={{ title: t('confirm.resetPassword.title'), body: t('confirm.resetPassword.body') }}
                   className={buttonSecondary}
                   secretTitle={t('users.resetPassword')}
                   action={resetPasswordAction.bind(null, locale, companyId, u.id)}

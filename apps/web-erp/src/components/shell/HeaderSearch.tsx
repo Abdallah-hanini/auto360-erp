@@ -16,7 +16,7 @@ function isTyping(el: EventTarget | null): boolean {
 
 /**
  * WEB-237 entry point in the header: a plain GET form to the search page (works without
- * JavaScript). Phones get a search icon link instead of the field.
+ * JavaScript). Below 1280 px a search icon link replaces the field.
  */
 export function HeaderSearch({ locale, action }: { locale: Locale; action: string }) {
   const t = createTranslator(locale);
@@ -40,7 +40,7 @@ export function HeaderSearch({ locale, action }: { locale: Locale; action: strin
   }, []);
   return (
     <>
-      <form role="search" action={action} method="get" className="relative hidden lg:block">
+      <form role="search" action={action} method="get" className="relative hidden xl:block">
         <label htmlFor="global-search" className="sr-only">
           {t('search.label')}
         </label>
@@ -61,7 +61,7 @@ export function HeaderSearch({ locale, action }: { locale: Locale; action: strin
           defaultValue={current}
           placeholder={t('search.placeholder')}
           aria-describedby="global-search-hint"
-          className="h-9 w-60 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-surface-muted)] ps-9 pe-9 text-sm transition-[border-color,box-shadow,background-color] outline-none placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:shadow-[var(--shadow-focus)] xl:w-80"
+          className="h-9 w-48 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-surface-muted)] ps-9 pe-9 text-sm transition-[border-color,box-shadow,background-color] outline-none placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:shadow-[var(--shadow-focus)] 2xl:w-80"
         />
         <kbd
           aria-hidden
@@ -76,7 +76,7 @@ export function HeaderSearch({ locale, action }: { locale: Locale; action: strin
       <Link
         href={action}
         aria-label={t('search.label')}
-        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] lg:hidden"
+        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] xl:hidden"
       >
         <Search aria-hidden size={18} />
       </Link>

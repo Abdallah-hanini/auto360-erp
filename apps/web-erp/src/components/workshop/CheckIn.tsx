@@ -169,6 +169,7 @@ export function PhotosCard({
                   <ActionButton
                     locale={locale}
                     label={t('photo.remove')}
+                    confirm={{ title: t('confirm.removePhoto.title'), body: t('confirm.removePhoto.body') }}
                     className={buttonGhost}
                     action={remove(ph.id)}
                   />

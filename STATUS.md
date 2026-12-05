@@ -22,7 +22,7 @@
 
 - Owner's database brief: audit first. Report and diagrams in `docs/database/`. Verdict: no rebuild needed; main risks are database privileges, no statement limits, untested restore and report speed.
 - Migration `20261210090000_lookup_indexes` (a customer's vehicles; a part's movements). Measured on synthetic volume; costs some insert speed on stock movements.
-- Not applied to production. Merging to `main` applies it there.
+- Merged (#12) and applied to production at 21:03Z on 2026-12-05: 32 migrations completed, both indexes valid, API ready.
 - Run: build, type-check, lint, unit, migration drift check, API integration 318/318.
 - Newer than the entries below: demo mode is on in production (view only, synthetic company).
 

@@ -3,19 +3,12 @@
 import { createTranslator, type Locale } from '@erp/localization';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { UNREAD_EVENT, useUnreadCount } from './unread';
 
-/** Window event the inbox page sends after changes, so the badge updates at once. */
-export const UNREAD_EVENT = 'erp:unread-count';
-const POLL_MS = 30_000;
+export { UNREAD_EVENT };
 
-/**
- * Header bell with the unread count, fetched in the browser (layouts are not re-rendered on
- * navigation, so a server-rendered count would go stale). Refreshes on navigation, every 30 s
- * while the tab is visible, and when the inbox reports a change. Failure shows no number rather
- * than a wrong one.
- */
+/** Header bell with the unread count. */
 export function NotificationBell({
   locale,
   inboxHref,
@@ -26,30 +19,7 @@ export function NotificationBell({
   countHref: string;
 }) {
   const t = createTranslator(locale);
-  const path = usePathname();
-  const [count, setCount] = useState<number | null>(null);
-  const refresh = useCallback(async () => {
-    try {
-      const res = await fetch(countHref, { cache: 'no-store' });
-      setCount(res.ok ? ((await res.json()) as { unreadCount: number }).unreadCount : null);
-    } catch {
-      setCount(null);
-    }
-  }, [countHref]);
-  useEffect(() => {
-    void refresh();
-  }, [refresh, path]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh();
-    }, POLL_MS);
-    const onEvent = (e: Event) => setCount((e as CustomEvent<number>).detail);
-    window.addEventListener(UNREAD_EVENT, onEvent);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener(UNREAD_EVENT, onEvent);
-    };
-  }, [refresh]);
+  const count = useUnreadCount(countHref);
   const label = count
     ? `${t('notify.bell')}: ${t('notify.unreadCount').replace('{n}', String(count))}`
     : t('notify.bell');

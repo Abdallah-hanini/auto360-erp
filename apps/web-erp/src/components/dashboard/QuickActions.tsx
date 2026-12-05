@@ -31,7 +31,10 @@ export function QuickActions({
   const allowed = ACTIONS.filter((a) => can(a.permission));
   if (!allowed.length) return null;
   return (
-    <nav aria-label={t('dash.quickActions')} className="mb-5 print:hidden">
+    <nav
+      aria-label={t('dash.quickActions')} // On phones the bottom bar's "New" and "Modules" offer the same.
+      className="mb-5 max-md:hidden print:hidden"
+    >
       <ul className="flex flex-wrap gap-2">
         {allowed.map(({ path, label, icon: Icon }) => (
           <li key={path}>

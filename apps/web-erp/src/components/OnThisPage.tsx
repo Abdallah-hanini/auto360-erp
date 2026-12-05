@@ -29,7 +29,7 @@ export function OnThisPage({ label, items }: { label: string; items: { id: strin
   return (
     <nav
       aria-label={label}
-      className="sticky top-16 z-20 -mx-4 mb-5 border-b border-[var(--color-border)] bg-[var(--color-background)]/90 px-4 backdrop-blur-md sm:-mx-8 sm:px-8 print:hidden"
+      className="sticky top-14 z-20 -mx-3 mb-5 border-b border-[var(--color-border)] bg-[var(--color-background)]/90 px-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16 md:-mx-8 md:px-8 print:hidden"
     >
       <ul className="scroll-quiet flex gap-1 overflow-x-auto py-2">
         {shown.map((i) => (
@@ -38,7 +38,7 @@ export function OnThisPage({ label, items }: { label: string; items: { id: strin
               href={`#${i.id}`}
               aria-current={active === i.id ? 'location' : undefined}
               className={cn(
-                'inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                'erp-tap inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
                 active === i.id
                   ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                   : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]',

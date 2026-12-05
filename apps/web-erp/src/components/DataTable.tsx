@@ -28,6 +28,8 @@ export interface DataRow {
 }
 
 const PAGE = 25;
+/** Fields a phone card shows before "All details". */
+const CARD_FIELDS = 4;
 
 /**
  * Table over the rows the server returned: quick filter, sorting, column choice (kept in this
@@ -73,6 +75,7 @@ export function DataTable({
   const [page, setPage] = useState(0);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [hidden, toggleHidden] = useStoredList(`erp.cols.${tableId}`);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
 
   // Paper gets every matching row, not only the page on screen.
   const [printing, setPrinting] = useState(false);
@@ -94,6 +97,9 @@ export function DataTable({
   const current = Math.min(page, pages - 1);
   const shown = size === Infinity ? order : order.slice(current * size, (current + 1) * size);
   const cols = columns.map((c, i) => ({ ...c, i })).filter((c) => c.primary || !hidden.includes(c.key));
+  const others = cols.filter((c) => !c.primary);
+  // One hidden field would not be worth a button.
+  const extra = new Set(others.length > CARD_FIELDS + 1 ? others.slice(CARD_FIELDS).map((c) => c.key) : []);
   const selected = order.filter((i) => picked.has(rows[i]!.id));
   const allShown = shown.length > 0 && shown.every((i) => picked.has(rows[i]!.id));
 
@@ -151,6 +157,35 @@ export function DataTable({
             className={cn(inputClass, 'min-h-9 ps-9')}
           />
         </span>
+        {sortable ? (
+          // Phone cards have no headings to press. The label stands beside the list, so the list's
+          // name is "Sort by" and not every column name among its choices.
+          <div className="flex w-full items-center gap-2 text-[13px] text-[var(--color-text-muted)] md:hidden">
+            <label htmlFor={`${id}-sort`} className="shrink-0">
+              {t('table.sort')}
+            </label>
+            <select
+              id={`${id}-sort`}
+              data-sort
+              className={cn(inputClass, 'min-w-0 flex-1')}
+              value={sort ? `${sort.column}:${sort.descending ? 'd' : 'a'}` : ''}
+              onChange={(e) => {
+                const [column, direction] = e.target.value.split(':');
+                setSort(e.target.value ? { column: Number(column), descending: direction === 'd' } : null);
+                setPage(0);
+              }}
+            >
+              <option value="">{t('table.sortDefault')}</option>
+              {cols.flatMap((c) =>
+                (['a', 'd'] as const).map((d) => (
+                  <option key={`${c.key}:${d}`} value={`${c.i}:${d}`}>
+                    {c.label} ({t(d === 'a' ? 'table.ascending' : 'table.descending')})
+                  </option>
+                )),
+              )}
+            </select>
+          </div>
+        ) : null}
         <span className="ms-auto flex flex-wrap items-center gap-2">
           {selected.length ? (
             <button type="button" className={small} onClick={() => setPicked(new Set())}>
@@ -252,9 +287,9 @@ export function DataTable({
           {shown.map((i) => {
             const row = rows[i]!;
             return (
-              <tr key={row.id} {...row.attrs}>
+              <tr key={row.id} {...row.attrs} data-open={opened.has(row.id) || undefined}>
                 {exportName ? (
-                  <td className={cn(td, 'w-0 pe-0 print:hidden')}>
+                  <td data-select className={cn(td, 'w-0 pe-0 print:hidden')}>
                     <input
                       type="checkbox"
                       className="size-4"
@@ -270,11 +305,34 @@ export function DataTable({
                       {row.cells[c.i]}
                     </th>
                   ) : (
-                    <td key={c.key} className={c.numeric ? tdNum : td}>
+                    <td
+                      key={c.key}
+                      className={c.numeric ? tdNum : td}
+                      // On phones the first fields show; the others open with the card's button.
+                      data-extra={extra.has(c.key) || undefined}
+                    >
                       {row.cells[c.i]}
                     </td>
                   ),
                 )}
+                {extra.size ? (
+                  <td data-toggle className="hidden print:hidden">
+                    <button
+                      type="button"
+                      aria-expanded={opened.has(row.id)}
+                      className={cn(small, 'w-full')}
+                      onClick={() =>
+                        setOpened((before) => {
+                          const next = new Set(before);
+                          if (!next.delete(row.id)) next.add(row.id);
+                          return next;
+                        })
+                      }
+                    >
+                      {t(opened.has(row.id) ? 'table.less' : 'table.more')}
+                    </button>
+                  </td>
+                ) : null}
               </tr>
             );
           })}

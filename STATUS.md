@@ -12,6 +12,12 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Phone experience, slice 1
+
+- Owner's mobile brief. Audit and details in `docs/MOBILE_UX.md`. Below 768 px: bottom bar with a module picker, simpler header, tables as cards, touch-sized fields, folded filters, compact dashboard.
+- Measured on 61 screens: no sideways page scroll from 320 to 1440 px; one table (permission grid) still wider than a phone by design.
+- Not tested on a real device or Safari. Module-by-module redesign is still to do.
+
 ## 2026-12-05: Cloud API and database reachable
 
 - Observed (read-only), after the owner added the database settings and redeployed: `/api/v1/health/ready` returns 200 with the database up; Neon database `erp` has 61 tables and a migration history; the web sign-in page returns 200.

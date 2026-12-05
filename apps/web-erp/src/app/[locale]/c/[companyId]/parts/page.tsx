@@ -115,7 +115,7 @@ export default async function PartsPage({
         {t('inv.partsHelp')}
       </PageHeader>
 
-      <div className={`${filterBar} flex flex-col gap-4`}>
+      <div data-filterbar className={`${filterBar} flex flex-col gap-4`}>
         <PartSearch
           locale={locale}
           action={list}
@@ -141,7 +141,7 @@ export default async function PartsPage({
           </div>
         </nav>
         {all.length > 0 ? (
-          <nav aria-label={t('inv.category')}>
+          <nav data-more-filter aria-label={t('inv.category')}>
             <ul className="flex flex-wrap gap-2">
               <li>
                 <FilterChip

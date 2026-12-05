@@ -1,7 +1,7 @@
 'use client';
 
 import { createTranslator, type Locale } from '@erp/localization';
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sectionFor } from '@/lib/navigation';
@@ -70,6 +70,53 @@ export function Breadcrumbs({
         ))}
       </ol>
     </nav>
+  );
+}
+
+/**
+ * Phone header: the section on screen, and below a section a way back to it. Takes the place of
+ * the breadcrumb trail, which does not fit.
+ */
+export function MobileTitle({
+  locale,
+  title,
+  titleHref,
+  sectionBase,
+  groups,
+}: {
+  locale: Locale;
+  title: string;
+  titleHref: string;
+  sectionBase?: string;
+  groups: SidebarGroup[];
+}) {
+  const t = createTranslator(locale);
+  const path = usePathname();
+  const section =
+    sectionBase && path !== sectionBase
+      ? (sectionFor(groups, path, sectionBase) ??
+        PAGES_OUTSIDE_MENU.map((p) => ({ href: `${sectionBase}/${p.path}`, label: t(p.label) })).find(
+          (p) => path === p.href || path.startsWith(`${p.href}/`),
+        ))
+      : undefined;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+      {section && path !== section.href ? (
+        <Link
+          href={section.href}
+          aria-label={t('shell.back').replace('{name}', section.label)}
+          className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+        >
+          <ChevronLeft aria-hidden size={20} className="rtl:-scale-x-100" />
+        </Link>
+      ) : null}
+      <Link href={section?.href ?? titleHref} className="min-w-0 py-1">
+        <span className="block truncate text-[15px] leading-5 font-semibold">{section?.label ?? title}</span>
+        {section ? (
+          <span className="block truncate text-[11px] leading-4 text-[var(--color-text-muted)]">{title}</span>
+        ) : null}
+      </Link>
+    </div>
   );
 }
 

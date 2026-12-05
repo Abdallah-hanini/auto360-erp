@@ -12,11 +12,17 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Phone experience, slice 1
+
+- Owner's mobile brief. Audit and details in `docs/MOBILE_UX.md`. Below 768 px: bottom bar with a module picker, simpler header, tables as cards, touch-sized fields, folded filters, compact dashboard.
+- Measured on 61 screens: no sideways page scroll from 320 to 1440 px; one table (permission grid) still wider than a phone by design.
+- Not tested on a real device or Safari. Module-by-module redesign is still to do.
+
 ## 2026-12-05: Database audit, phase 1, and two lookup indexes
 
 - Owner's database brief: audit first. Report and diagrams in `docs/database/`. Verdict: no rebuild needed; main risks are database privileges, no statement limits, untested restore and report speed.
 - Migration `20261210090000_lookup_indexes` (a customer's vehicles; a part's movements). Measured on synthetic volume; costs some insert speed on stock movements.
-- Not applied to production. Merging to `main` applies it there.
+- Merged (#12) and applied to production at 21:03Z on 2026-12-05: 32 migrations completed, both indexes valid, API ready.
 - Run: build, type-check, lint, unit, migration drift check, API integration 318/318.
 - Newer than the entries below: demo mode is on in production (view only, synthetic company).
 

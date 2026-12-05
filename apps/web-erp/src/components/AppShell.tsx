@@ -2,14 +2,16 @@ import { createTranslator, getDirection, type Locale } from '@erp/localization';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { FLASH_COOKIE } from '@/lib/flash';
 import { sidebarCollapsed, themePreference } from '@/lib/preferences';
 import { currentPath } from '@/lib/session';
-import { Breadcrumbs, LanguageSwitch, type Crumb } from './shell/HeaderLinks';
+import { Breadcrumbs, LanguageSwitch, MobileTitle, type Crumb } from './shell/HeaderLinks';
 import { QuickJump } from './shell/CommandPalette';
 import { NavigationProgress } from './shell/NavigationProgress';
 import { HeaderSearch } from './shell/HeaderSearch';
 import { NotificationBell } from './shell/NotificationBell';
+import { MobileTabBar } from './shell/MobileTabBar';
 import { QuickCreate } from './shell/QuickCreate';
 import { DemoBar } from './shell/DemoBar';
 import { CompanySwitcher, ProfileMenu } from './shell/Menus';
@@ -85,8 +87,15 @@ export async function AppShell({
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="sticky top-0 z-30 print:hidden">
-          <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 px-4 backdrop-blur-md backdrop-saturate-150 sm:px-7">
-            {hasNav ? <MobileNav locale={locale} groups={groups} companyName={currentCompany?.name} /> : null}
+          <header className="flex h-14 shrink-0 items-center gap-1 border-b md:h-16 md:gap-3 border-[var(--color-border)] bg-[var(--color-surface)]/90 px-2 backdrop-blur-md backdrop-saturate-150 sm:px-4 lg:px-7">
+            {hasNav ? (
+              <MobileNav
+                locale={locale}
+                groups={groups}
+                companyName={currentCompany?.name}
+                userName={user?.name}
+              />
+            ) : null}
             {!hasNav ? (
               <Link href={`/${locale}`} className="flex items-center gap-2 font-bold" dir="ltr">
                 <span className="rounded-md bg-[var(--color-primary)] px-2 py-1 text-xs tracking-wide text-[var(--color-on-primary)]">
@@ -95,71 +104,96 @@ export async function AppShell({
               </Link>
             ) : null}
             <Breadcrumbs locale={locale} trail={trail} sectionBase={sectionBase} groups={groups} />
-            <div className="min-w-0 flex-1 truncate font-semibold md:hidden">
-              <Link href={titleHref}>{title}</Link>
-            </div>
+            <MobileTitle
+              locale={locale}
+              title={title}
+              titleHref={titleHref}
+              sectionBase={sectionBase}
+              groups={groups}
+            />
             <div className="ms-auto flex items-center gap-1">
               {/* No Suspense here: React sent a boundary this size as a late piece of every page and
                   swapped it in while the page was starting (suspected cause of hydration error #418).
                   Only company pages pass searchHref, and they are rendered on request. */}
               {searchHref ? <HeaderSearch locale={locale} action={searchHref} /> : null}
-              {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
-              {user && companies.length > 1 ? (
-                <span className="hidden sm:block">
-                  <CompanySwitcher
+              {/* On phones what follows lives in the bottom bar and its account sheet. */}
+              <div className={cn('items-center gap-1', hasNav && user ? 'hidden md:flex' : 'flex')}>
+                {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
+                {user && companies.length > 1 ? (
+                  <span className="hidden sm:block">
+                    <CompanySwitcher
+                      locale={locale}
+                      current={currentCompany}
+                      companies={companies}
+                      canCreate={canCreateCompany}
+                    />
+                  </span>
+                ) : null}
+                <Suspense
+                  fallback={
+                    <Link
+                      href={switchHref}
+                      hrefLang={other}
+                      lang={other}
+                      className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 text-sm font-semibold"
+                    >
+                      {t('common.switchLanguage')}
+                    </Link>
+                  }
+                >
+                  <LanguageSwitch locale={locale} />
+                </Suspense>
+                <QuickCreate locale={locale} items={quickCreate} />
+                <ThemeSwitcher locale={locale} initial={theme} />
+                {notifications ? (
+                  <NotificationBell
                     locale={locale}
-                    current={currentCompany}
-                    companies={companies}
-                    canCreate={canCreateCompany}
+                    inboxHref={notifications.inboxHref}
+                    countHref={notifications.countHref}
                   />
-                </span>
-              ) : null}
-              <Suspense
-                fallback={
-                  <Link
-                    href={switchHref}
-                    hrefLang={other}
-                    lang={other}
-                    className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-[var(--color-border)] px-3 text-sm font-semibold"
-                  >
-                    {t('common.switchLanguage')}
-                  </Link>
-                }
-              >
-                <LanguageSwitch locale={locale} />
-              </Suspense>
-              <QuickCreate locale={locale} items={quickCreate} />
-              <ThemeSwitcher locale={locale} initial={theme} />
-              {notifications ? (
-                <NotificationBell
-                  locale={locale}
-                  inboxHref={notifications.inboxHref}
-                  countHref={notifications.countHref}
-                />
-              ) : null}
-              {user ? (
-                <>
-                  <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-[var(--color-border)] sm:block" />
-                  <ProfileMenu
-                    locale={locale}
-                    name={user.name}
-                    email={user.email}
-                    newCompanyHref={
-                      canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
-                    }
-                  />
-                </>
-              ) : null}
+                ) : null}
+                {user ? (
+                  <>
+                    <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-[var(--color-border)] sm:block" />
+                    <ProfileMenu
+                      locale={locale}
+                      name={user.name}
+                      email={user.email}
+                      newCompanyHref={
+                        canCreateCompany && companies.length <= 1 ? `/${locale}/companies/new` : undefined
+                      }
+                    />
+                  </>
+                ) : null}
+              </div>
             </div>
           </header>
           {user ? <DemoBar locale={locale} companyId={currentCompany?.id} /> : null}
         </div>
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main
+          id="main"
+          className={cn(
+            'mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 sm:px-6 md:px-8 md:py-8',
+            hasNav && user && 'max-md:pb-24',
+          )}
+        >
           {/* On paper the header is hidden, so the company is named here instead. */}
           <p className="mb-2 hidden text-sm font-semibold print:block">{title}</p>
           {children}
         </main>
       </div>
+      {hasNav && user ? (
+        <MobileTabBar
+          locale={locale}
+          groups={groups}
+          quickCreate={quickCreate}
+          notifications={notifications}
+          user={user}
+          companies={companies}
+          currentCompanyId={currentCompany?.id}
+          theme={theme}
+        />
+      ) : null}
       <Toaster locale={locale} flash={flash} />
       <Suspense fallback={null}>
         <NavigationProgress locale={locale} />

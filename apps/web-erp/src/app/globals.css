@@ -386,3 +386,158 @@ html[dir='rtl'] .erp-progress {
   --trend-expenses: #d95926;
   --trend-profit: #199e70;
 }
+
+/* ── Phones (below 768 px) ─────────────────────────────────────────────────── */
+
+/* Bottom sheets slide up. */
+.erp-sheet[data-state='open'] {
+  animation: erp-sheet 180ms ease-out;
+}
+@keyframes erp-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  /* 16 px text keeps phones from zooming into a focused field; 44 px is a comfortable target. */
+  input:not([type='checkbox'], [type='radio'], [type='hidden']),
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 20px;
+    height: 20px;
+  }
+  .erp-tap,
+  main summary {
+    min-height: 44px;
+  }
+  header :is(a, button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-demo-bar] button {
+    min-height: 40px;
+  }
+  /* Nothing in a form may be wider than the screen (file pickers, fieldsets). */
+  fieldset {
+    min-width: 0;
+  }
+  main :is(form, input, select, textarea) {
+    max-width: 100%;
+  }
+  /* Secondary filters wait behind their button. */
+  [data-filterbar]:not(:has([data-filters='open'])) [data-more-filter] {
+    display: none;
+  }
+  /* The bottom bar gets out of the way of the on-screen keyboard. */
+  body:has(main input:not([type='checkbox'], [type='radio']):focus, main textarea:focus) [data-tabbar] {
+    display: none;
+  }
+  [data-toast] {
+    margin-block-end: 4.5rem;
+  }
+
+  /* Tables as cards: one record each, every value beside its column name. */
+  table[data-stacked],
+  table[data-stacked] > tbody,
+  table[data-stacked] > tfoot {
+    display: block;
+    width: 100%;
+  }
+  table[data-stacked] > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  table[data-stacked] tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  table[data-stacked] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  table[data-stacked] tr > :is(td, th) {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    width: auto;
+    min-width: 0;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    text-align: end;
+    white-space: normal;
+    text-transform: none;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+  table[data-stacked] tr > :is(td, th)[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    flex: 0 1 auto;
+    max-width: 45%;
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    overflow-wrap: normal;
+  }
+  /* The record's identifier heads its card. */
+  table[data-stacked] tbody tr > th {
+    justify-content: flex-start;
+    padding-block-end: 0.35rem;
+    font-size: 0.9375rem;
+    text-align: start;
+  }
+  table[data-stacked] tbody tr > th::before {
+    display: none;
+  }
+  /* Links in a card are pressed with a thumb: a taller hit area, the same look. */
+  table[data-stacked] tbody a:not(.erp-tap) {
+    display: inline-block;
+    padding-block: 0.75rem;
+    margin-block: -0.5rem;
+  }
+  /* The headings are off screen on phones (sorting has its own list there). */
+  table[data-stacked] > thead :is(button, input) {
+    visibility: hidden;
+  }
+  table[data-stacked] tr > :is(td, th)[data-label=''] {
+    justify-content: flex-start;
+    text-align: start;
+  }
+  table[data-stacked] tr > td:empty {
+    display: none;
+  }
+  table[data-stacked] tr > td[data-select] {
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-end: 1rem;
+    padding: 0;
+  }
+  table[data-stacked] tr:has(> td[data-select]) > th {
+    padding-inline-end: 2.5rem;
+  }
+  table[data-stacked] tr:not([data-open]) > td[data-extra] {
+    display: none;
+  }
+  table[data-stacked] tr > td[data-toggle] {
+    display: block;
+    padding-block-start: 0.5rem;
+  }
+  table[data-stacked] tr > td[data-toggle]::before {
+    display: none;
+  }
+}

@@ -29,6 +29,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListTree,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -56,7 +57,7 @@ export interface SidebarGroup {
   items: SidebarItem[];
 }
 
-const icons = {
+export const icons = {
   LayoutDashboard,
   BookText,
   BookOpen,
@@ -327,10 +328,12 @@ export function MobileNav({
   locale,
   groups,
   companyName,
+  userName,
 }: {
   locale: Locale;
   groups: SidebarGroup[];
   companyName?: string;
+  userName?: string;
 }) {
   const t = createTranslator(locale);
   const [open, setOpen] = useState(false);
@@ -366,6 +369,21 @@ export function MobileNav({
             label={t('nav.mainLabel')}
             onNavigate={() => setOpen(false)}
           />
+          {userName ? (
+            <div className="flex items-center gap-3 border-t border-[var(--color-sidebar-border)] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <p className="min-w-0 flex-1 truncate text-sm font-medium">{userName}</p>
+              <form action="/session/logout" method="post">
+                <input type="hidden" name="locale" value={locale} />
+                <button
+                  type="submit"
+                  className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm text-[var(--color-sidebar-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-sidebar-text)]"
+                >
+                  <LogOut aria-hidden size={16} className="rtl:-scale-x-100" />
+                  {t('auth.signOut')}
+                </button>
+              </form>
+            </div>
+          ) : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

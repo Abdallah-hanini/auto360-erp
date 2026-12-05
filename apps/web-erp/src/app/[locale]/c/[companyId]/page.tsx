@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TrendChart } from '@/components/dashboard/charts';
 import { MonthlyTrend } from '@/components/dashboard/MonthlyTrend';
+import { FilterToggle } from '@/components/FilterToggle';
 import { QuickActions } from '@/components/dashboard/QuickActions';
 import { StreamedAlertsCard } from '@/components/dashboard/AlertsCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
@@ -126,9 +127,9 @@ export default async function ExecutiveDashboard({
 
       <QuickActions locale={locale} base={base} can={can} />
 
-      <div className={filterBar}>
+      <div data-filterbar className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('dash.filters')}>
-          <div className="flex flex-col gap-1.5">
+          <div data-more-filter className="flex flex-col gap-1.5">
             <label htmlFor="f-from" className="text-[13px] font-medium">
               {t('dash.from')}
             </label>
@@ -141,7 +142,7 @@ export default async function ExecutiveDashboard({
               dir="ltr"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div data-more-filter className="flex flex-col gap-1.5">
             <label htmlFor="f-to" className="text-[13px] font-medium">
               {t('dash.to')}
             </label>
@@ -155,7 +156,7 @@ export default async function ExecutiveDashboard({
             />
           </div>
           {branches.ok && branches.data.length ? (
-            <div className="flex flex-col gap-1.5">
+            <div data-more-filter className="flex flex-col gap-1.5">
               <label htmlFor="f-branch" className="text-[13px] font-medium">
                 {t('common.branch')}
               </label>
@@ -172,9 +173,10 @@ export default async function ExecutiveDashboard({
               </select>
             </div>
           ) : null}
-          <button type="submit" className={buttonSecondary}>
+          <button data-more-filter type="submit" className={buttonSecondary}>
             {t('dash.apply')}
           </button>
+          <FilterToggle locale={locale} />
           <div className={`${segmentGroup} sm:ms-auto`} role="group" aria-label={t('dash.period')}>
             {presets.map((p) => (
               <Link
@@ -250,7 +252,7 @@ function DashboardBody({
       {data.scope === 'branches' ? <Notice>{t('dash.scopeBranches')}</Notice> : null}
       <section
         aria-label={t('dash.title')}
-        className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+        className="mb-4 grid grid-cols-2 gap-2 md:mb-6 md:gap-4 xl:grid-cols-3 2xl:grid-cols-6"
       >
         <KpiCard
           label={t('dash.revenue')}

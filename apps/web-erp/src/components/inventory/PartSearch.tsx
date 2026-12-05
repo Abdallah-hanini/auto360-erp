@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition, type FormEvent } from 'react';
 import { parsePartFilters, partsHref, type PartFilters } from '@/lib/part-filters';
+import { FilterToggle } from '../FilterToggle';
 import { buttonPrimary, fieldLabel, inputClass } from '../ui';
 
 /**
@@ -62,7 +63,7 @@ export function PartSearch({
         <input key={filters.q} type="search" name="q" defaultValue={filters.q} className={inputClass} />
       </label>
       {listed.length > 0 ? (
-        <label className={fieldLabel}>
+        <label data-more-filter className={fieldLabel}>
           {t('inv.brand')}
           <select
             key={filters.brand}
@@ -80,7 +81,7 @@ export function PartSearch({
         </label>
       ) : null}
       {branches.length > 1 ? (
-        <label className={fieldLabel}>
+        <label data-more-filter className={fieldLabel}>
           {t('inv.stockAt')}
           <select
             key={filters.branch}
@@ -97,7 +98,7 @@ export function PartSearch({
           </select>
         </label>
       ) : null}
-      <label className="flex min-h-10 items-center gap-2 text-[13px] font-medium">
+      <label data-more-filter className="flex min-h-10 items-center gap-2 text-[13px] font-medium">
         <input
           key={String(filters.inactive)}
           type="checkbox"
@@ -112,6 +113,10 @@ export function PartSearch({
         <Search aria-hidden size={15} />
         {t('inv.searchButton')}
       </button>
+      <FilterToggle
+        locale={locale}
+        active={!!(filters.brand || filters.branch || filters.inactive || filters.category)}
+      />
     </form>
   );
 }

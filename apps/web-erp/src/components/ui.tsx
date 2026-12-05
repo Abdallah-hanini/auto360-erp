@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { TableCards } from './TableCards';
 
 /**
  * AUTO360 component library (docs/DESIGN_SYSTEM.md, identity v4, warm minimal luxury). Logical CSS properties keep
@@ -27,7 +28,7 @@ export function PageHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className="relative mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-[var(--color-border)] pb-6 after:absolute after:start-0 after:-bottom-px after:h-0.5 after:w-12 after:bg-[var(--color-accent)] print:after:hidden">
+    <div className="relative mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[var(--color-border)] pb-4 md:mb-8 md:gap-y-4 md:pb-6 after:absolute after:start-0 after:-bottom-px after:h-0.5 after:w-12 after:bg-[var(--color-accent)] print:after:hidden">
       {/* At least 18rem (or the full width): on phones the actions wrap below the title. */}
       <div className="min-w-[min(100%,18rem)] flex-1">
         {back ? (
@@ -46,7 +47,9 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-[30px] leading-10 font-semibold text-balance">{title}</h1>
+        <h1 className="text-[22px] leading-8 font-semibold text-balance md:text-[30px] md:leading-10">
+          {title}
+        </h1>
         {children ? (
           <div className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--color-text-muted)]">{children}</div>
         ) : null}
@@ -89,12 +92,12 @@ export function Card({
       id={id}
       aria-labelledby={title && id ? `${id}-title` : undefined}
       className={cn(
-        'mb-6 scroll-mt-36 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]',
+        'mb-4 scroll-mt-36 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] md:mb-6',
         className,
       )}
     >
       {title ? (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:px-7 sm:py-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-7 sm:py-5">
           {description ? (
             <div className="min-w-0">
               {heading}
@@ -106,7 +109,7 @@ export function Card({
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
       ) : null}
-      <div className={flush ? '' : 'p-5 sm:p-7'}>{children}</div>
+      <div className={flush ? '' : 'p-4 sm:p-7'}>{children}</div>
     </section>
   );
 }
@@ -156,7 +159,7 @@ export function Tabs({
               href={i.href}
               aria-current={i.current ? 'page' : undefined}
               className={cn(
-                'inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap',
+                'erp-tap inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap',
                 i.current
                   ? 'border-[var(--color-primary)] text-[var(--color-text)]'
                   : 'border-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]',
@@ -266,7 +269,7 @@ export function Skeleton({ className }: { className?: string }) {
 // ── controls ─────────────────────────────────────────────────────────────────
 
 const buttonBase =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,translate] duration-150 active:translate-y-px focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-55';
+  'erp-tap inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,translate] duration-150 active:translate-y-px focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-55';
 export const buttonPrimary = `${buttonBase} bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--color-primary-hover)]`;
 export const buttonSecondary = `${buttonBase} border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-control)] hover:bg-[var(--color-surface-muted)]`;
 export const buttonGhost = `${buttonBase} text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]`;
@@ -319,9 +322,12 @@ export function Table({
   caption,
   children,
   sticky,
+  stack = true,
 }: {
   caption: string;
   children: ReactNode;
+  /** Off where columns are compared across rows (a grid of ticks): the table scrolls instead. */
+  stack?: boolean;
   /** Long tables: the rows scroll under headings that stay in view. */
   sticky?: boolean;
 }) {
@@ -341,6 +347,7 @@ export function Table({
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
+      {stack ? <TableCards /> : null}
     </div>
   );
 }
@@ -397,7 +404,7 @@ export const filterBar =
 export const segmentGroup =
   'inline-flex flex-wrap gap-0.5 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-0.5';
 export const segmentItem =
-  'inline-flex min-h-9 items-center rounded-[6px] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] aria-[current=true]:bg-[var(--color-surface)] aria-[current=true]:text-[var(--color-text)] aria-[current=true]:shadow-[var(--shadow-control)]';
+  'erp-tap inline-flex min-h-9 items-center rounded-[6px] px-3 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] aria-[current=true]:bg-[var(--color-surface)] aria-[current=true]:text-[var(--color-text)] aria-[current=true]:shadow-[var(--shadow-control)]';
 
 /** A page-header action that jumps to a form further down the same page (e.g. "Add part"). */
 export function JumpAction({ href, label }: { href: `#${string}`; label: string }) {

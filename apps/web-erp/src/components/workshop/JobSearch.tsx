@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition, type FormEvent } from 'react';
 import { jobsHref, parseJobFilters, type JobFilters } from '@/lib/job-filters';
+import { FilterToggle } from '../FilterToggle';
 import { buttonPrimary, fieldLabel, inputClass } from '../ui';
 
 /**
@@ -61,7 +62,7 @@ export function JobSearch({
         {t('job.search')}
         <input key={filters.q} type="search" name="q" defaultValue={filters.q} className={inputClass} />
       </label>
-      <label className={fieldLabel}>
+      <label data-more-filter className={fieldLabel}>
         {t('job.technician')}
         <select
           key={filters.technician}
@@ -79,7 +80,7 @@ export function JobSearch({
         </select>
       </label>
       {branches.length > 1 ? (
-        <label className={fieldLabel}>
+        <label data-more-filter className={fieldLabel}>
           {t('job.branch')}
           <select
             key={filters.branch}
@@ -100,6 +101,7 @@ export function JobSearch({
         <Search aria-hidden size={15} />
         {t('inv.searchButton')}
       </button>
+      <FilterToggle locale={locale} active={!!(filters.technician || filters.branch || filters.category)} />
     </form>
   );
 }

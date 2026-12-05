@@ -156,7 +156,7 @@ export default async function JobsPage({
         />
       ) : null}
 
-      <div className={`${filterBar} flex flex-col gap-4`}>
+      <div data-filterbar className={`${filterBar} flex flex-col gap-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label={t('job.showing.label')} className={segmentGroup}>
             {JOB_SCOPES.map((s) => (
@@ -195,7 +195,7 @@ export default async function JobsPage({
           mine={can('workshop.job.work')}
         />
         {categories.data.categories.length > 0 ? (
-          <nav aria-label={t('inv.category')}>
+          <nav data-more-filter aria-label={t('inv.category')}>
             <ul className="flex flex-wrap gap-2">
               <li>
                 <FilterChip

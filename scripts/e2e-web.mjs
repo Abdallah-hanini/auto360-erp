@@ -1318,6 +1318,52 @@ async function main() {
       },
     );
 
+    await check('Phones get a bottom bar, a module picker, card tables and no sideways scroll', async () => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      try {
+        for (const path of ['', 'journals', 'parts', 'jobs', 'roles', 'settings/company']) {
+          await page.goto(`${WEB}/en/c/${companyId}/${path}`);
+          await page.waitForLoadState('networkidle');
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${path || 'dashboard'}: ${wide}px of sideways scroll at 320 px`);
+        }
+        await page.goto(`${WEB}/en/c/${companyId}/journals`);
+        const table = page.locator('main table[data-stacked]').first();
+        await table.waitFor();
+        assert(
+          (await table.evaluate((t) => t.scrollWidth - t.parentElement.clientWidth)) <= 0,
+          'cards are wider than the screen',
+        );
+        await page.locator('main select[data-sort]').first().waitFor();
+        const bar = page.getByRole('navigation', { name: 'Quick navigation' });
+        await bar.getByRole('button', { name: 'Modules' }).click();
+        const sheet = page.getByRole('dialog', { name: 'Modules' });
+        await sheet.getByRole('searchbox', { name: 'Find a page' }).fill('vehic');
+        await sheet.getByRole('link', { name: 'Vehicles' }).click();
+        await page.waitForURL(/\/vehicles$/);
+        await sheet.waitFor({ state: 'hidden' });
+        await bar.getByRole('button', { name: 'Modules' }).click();
+        await sheet.locator('[data-modules="recent"]').getByRole('link', { name: 'Vehicles' }).waitFor();
+        await page.keyboard.press('Escape');
+        await bar.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('dialog').getByRole('link', { name: 'New job card' }).click();
+        await page.waitForURL(/\/jobs\/new$/);
+        await page.getByRole('link', { name: /^Back to / }).click();
+        await page.waitForURL(/\/jobs$/);
+        // Secondary filters wait behind their button.
+        const technician = page.locator('main select[name="technician"]');
+        assert(!(await technician.isVisible()), 'secondary filters should start folded');
+        await page.getByRole('button', { name: 'More filters' }).click();
+        await technician.waitFor();
+        await bar.getByRole('button', { name: 'Account' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).waitFor();
+        await page.keyboard.press('Escape');
+        await shot('phone-jobs');
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
+    });
+
     await check(
       'Arabic pages are right-to-left with translated navigation, and fit a phone screen',
       async () => {

@@ -44,3 +44,17 @@ export function useStoredList(name: string): [string[], (key: string) => void] {
   );
   return [list, toggle];
 }
+
+/** Replaces a stored list through the given change (used for the log of opened pages). */
+export function updateStoredList(name: string, change: (list: string[]) => string[]) {
+  try {
+    const before = parseList(read(name));
+    const after = change(before);
+    if (after === before) return;
+    window.localStorage.setItem(name, JSON.stringify(after));
+  } catch (err) {
+    console.warn('preference not saved:', err);
+    return;
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}

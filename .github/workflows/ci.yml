@@ -77,9 +77,19 @@ jobs:
         env:
           # The dev Keycloak registers the web app on 3001 (ERP_PUBLIC_URL in docker-compose.yml).
           E2E_WEB_PORT: '3001'
+          # An intermittent hydration error (STATUS.md): keep the server and browser HTML when it happens.
+          E2E_DIAG_DIR: ${{ runner.temp }}/e2e-diag
         run: |
           pnpm auth:up
           pnpm test:e2e-web
+      - name: Keep hydration error evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-diag
+          path: ${{ runner.temp }}/e2e-diag
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Builds the shop-server image and runs the full production stack (Caddy HTTPS, Keycloak, API,
   # worker, web, backups), then signs in through Keycloak in a browser and checks backup/restore.

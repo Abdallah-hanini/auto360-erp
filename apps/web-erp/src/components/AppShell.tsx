@@ -99,11 +99,10 @@ export async function AppShell({
               <Link href={titleHref}>{title}</Link>
             </div>
             <div className="ms-auto flex items-center gap-1">
-              {searchHref ? (
-                <Suspense fallback={null}>
-                  <HeaderSearch locale={locale} action={searchHref} />
-                </Suspense>
-              ) : null}
+              {/* No Suspense here: React sent a boundary this size as a late piece of every page and
+                  swapped it in while the page was starting (suspected cause of hydration error #418).
+                  Only company pages pass searchHref, and they are rendered on request. */}
+              {searchHref ? <HeaderSearch locale={locale} action={searchHref} /> : null}
               {hasNav ? <QuickJump locale={locale} groups={groups} /> : null}
               {user && companies.length > 1 ? (
                 <span className="hidden sm:block">

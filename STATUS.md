@@ -12,6 +12,12 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Cloud API and database reachable
+
+- Observed (read-only), after the owner added the database settings and redeployed: `/api/v1/health/ready` returns 200 with the database up; Neon database `erp` has 61 tables and a migration history; the web sign-in page returns 200.
+- Not yet verified: first owner account, signing in, any page behind sign-in, backups and restore.
+- Open: demo-mode settings were added to the API project after its last deployment, so they take effect at the next one; `AUTH_SETUP_TOKEN` and `CRON_SECRET` also apply to previews.
+
 ## 2026-12-05: Redesign brief, gap slice (confirmations, New menu, money owed)
 
 - Compared parts of the owner's new redesign brief with the web ERP; most had been built earlier (docs/UI_TRANSFORMATION.md). Not a full section-by-section audit.
@@ -20,6 +26,20 @@
 - No API, schema or permission changes. The server still enforces every action.
 - Run: build, type-check, lint, unit tests, browser 58/58 (two new checks).
 - Not done from the brief: POS, HR, payroll and purchase orders (modules do not exist), server-side paging of long lists, bulk changes, a full accessibility scan of every screen.
+
+## 2026-12-05: Likely cause of hydration error #418 removed (not proven)
+
+- Evidence from CI (pull request #7, accounts page, artifact `e2e-diag`): server and browser bodies show the same content; the server page had one late piece, the header search, swapped in after the page by React's delayed reveal. Next 15.5.29 bundles a React 19.2 canary that sends large `Suspense` boundaries this way; on this PC 80 of 80 company pages did.
+- Change: `AppShell` no longer wraps `HeaderSearch` in `Suspense` (company pages are rendered on request). Afterwards 0 of 80 pages send a late piece.
+- Not proven: the error was not reproduced here, including 135 loads timed around the swap on a slowed processor. The CI evidence step stays so a recurrence is captured.
+- Run: type-check, lint, web unit tests, build, browser 56/56.
+
+## 2026-12-05: Intermittent hydration error, still open
+
+- CI `verify` on `main` ec22643 failed once: React #418 on the audit log page (55/56). The next run on `main` (7b48a3d) passed.
+- Not reproduced here: 220 loads of the audit page (also with slowed processor and network) and 8 full browser runs, all 56/56. Cause unknown; the same error was seen earlier on other pages.
+- Prepared: CI keeps the server and browser HTML as artifact `e2e-diag` when it happens again.
+- Production: `auto360-api` still has no successful production deployment; `DATABASE_URL` was missing from its settings when last checked.
 
 ## 2026-12-05: Remaining library advisories and branch protection
 

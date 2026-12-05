@@ -5,7 +5,16 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_*", "API_INTERNAL_URL"]
+      "env": [
+        "NEXT_PUBLIC_*",
+        "API_INTERNAL_URL",
+        "AUTH_MODE",
+        "WEB_PUBLIC_URL",
+        "API_RUNTIME",
+        "API_CORS_ORIGINS",
+        "LOG_LEVEL"
+      ],
+      "passThroughEnv": ["WEB_SESSION_SECRET", "AUTH_SECRET", "AUTH_SETUP_TOKEN", "CRON_SECRET", "DIRECT_URL"]
     },
     "typecheck": { "dependsOn": ["^build"] },
     "lint": { "dependsOn": ["^build"] },

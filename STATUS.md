@@ -12,6 +12,20 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Likely cause of hydration error #418 removed (not proven)
+
+- Evidence from CI (pull request #7, accounts page, artifact `e2e-diag`): server and browser bodies show the same content; the server page had one late piece, the header search, swapped in after the page by React's delayed reveal. Next 15.5.29 bundles a React 19.2 canary that sends large `Suspense` boundaries this way; on this PC 80 of 80 company pages did.
+- Change: `AppShell` no longer wraps `HeaderSearch` in `Suspense` (company pages are rendered on request). Afterwards 0 of 80 pages send a late piece.
+- Not proven: the error was not reproduced here, including 135 loads timed around the swap on a slowed processor. The CI evidence step stays so a recurrence is captured.
+- Run: type-check, lint, web unit tests, build, browser 56/56.
+
+## 2026-12-05: Intermittent hydration error, still open
+
+- CI `verify` on `main` ec22643 failed once: React #418 on the audit log page (55/56). The next run on `main` (7b48a3d) passed.
+- Not reproduced here: 220 loads of the audit page (also with slowed processor and network) and 8 full browser runs, all 56/56. Cause unknown; the same error was seen earlier on other pages.
+- Prepared: CI keeps the server and browser HTML as artifact `e2e-diag` when it happens again.
+- Production: `auto360-api` still has no successful production deployment; `DATABASE_URL` was missing from its settings when last checked.
+
 ## 2026-12-05: Remaining library advisories and branch protection
 
 - Branch `fix/library-advisories`: `zod` 3.25.76 → 4.6.7 (`z.guid()` keeps the accepted identifiers as before; the money message and the DTO contract test adapted), `deepmerge-ts` ^8.0.2 and `cross-spawn` ^7.1.2 overrides. Default validation messages for rules without our own text are now zod 4's wording.

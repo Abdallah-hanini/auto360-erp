@@ -17,12 +17,91 @@ Details and history: [STATUS.md](STATUS.md).
 Read in this order: [CLAUDE.md](CLAUDE.md) (engineering charter) → [docs/BRD.md](docs/BRD.md) → [SRS](docs/SRS.md) → [ARCHITECTURE](docs/ARCHITECTURE.md) → [DATA](docs/DATA.md) → [ACCOUNTING](docs/ACCOUNTING.md) → [REPORTING](docs/REPORTING.md) → [MOBILE](docs/MOBILE.md) → [SECURITY_QA](docs/SECURITY_QA.md) → [ROADMAP](docs/ROADMAP.md).
 Planning: [Phase 0 plan](docs/PHASE0_PLAN.md) · [Phase 1 plan](docs/PHASE1_PLAN.md) · [Phase 1 ERD](docs/ERD_PHASE1.md) · [Traceability matrix](docs/TRACEABILITY.md) · [Decisions and open questions](docs/DECISIONS.md) · [Original master specification](docs/spec/MASTER_SPECIFICATION.md).
 
+## The system
+
+A modular monolith: one API holds the business rules, and every client calls it through a typed client generated from its OpenAPI contract (`/api/v1`, 156 paths, 192 operations). PostgreSQL is the only source of truth.
+
+```mermaid
+flowchart LR
+  web["Web ERP<br/>Next.js, English and Arabic"] --> api["API<br/>NestJS, /api/v1"]
+  cust["Customer app<br/>Expo (early)"] --> api
+  mgr["Manager app<br/>Expo (foundation)"] --> api
+  api --> db[("PostgreSQL<br/>authoritative")]
+  api -. cache .-> cache[("Redis cache")]
+  api -. jobs .-> queue[("Redis queue<br/>BullMQ")]
+  queue --> api
+  queue --> worker["Worker<br/>(heartbeat only today)"]
+  api --- idp["Sign-in: built in,<br/>or Keycloak (OIDC)"]
+```
+
+The diagram shows the shop-server and local set-up, where exports are processed inside the API process. In the cloud set-up the API runs as a Vercel function without Redis queues: exports and follow-up work run inside the request, and a daily scheduled call checks alerts.
+
+### Modules
+
+| Area | What it covers |
+| --- | --- |
+| Customers and vehicles | Customer records and their vehicles |
+| Workshop | Appointments, bays, job cards and job categories, labour time |
+| Sales | Quotes and approvals, invoices, payments |
+| Inventory | Parts and categories, stock, movements, transfers, special orders |
+| Purchasing | Suppliers, purchase documents, supplier bills |
+| Accounting | Chart of accounts, journals, fiscal periods, ledger, trial balance |
+| Reports | Sales, profit and loss, balance sheet, cash flow, receivables, payables, tax, stock, operations, customers, targets; exports |
+| Planning | Targets, reorder points and dashboard alerts |
+| Administration | Companies, branches, users, roles and permissions, settings, audit log, notifications, search |
+
+### How data is protected
+
+- Company, branch, ownership and role checks run on the server; scope and totals sent by a client are not trusted.
+- Money uses decimal arithmetic. Posted journals and stock movements are corrected by reversal, not edited.
+- Stock and money changes are atomic, with database constraints, idempotency and concurrency control.
+- Built-in sign-in stores passwords as salted scrypt hashes.
+
+The full rules are in [CLAUDE.md](CLAUDE.md) and [SECURITY_QA](docs/SECURITY_QA.md).
+
+## Technology
+
+| Layer | Technology |
+| --- | --- |
+| Language and runtime | TypeScript 5.9, Node.js 22 |
+| Monorepo | pnpm 10.28 workspaces, Turborepo 2 |
+| API | NestJS 11 (Express), OpenAPI via Swagger, Zod 4 |
+| Database | PostgreSQL 16, Prisma 6 with reviewed SQL migrations |
+| Cache and jobs | Redis 7, BullMQ 5, ioredis |
+| Web | Next.js 15, React 19, Tailwind CSS 4, Radix UI, Lucide icons, ECharts 6 |
+| Mobile | Expo SDK 54, React Native 0.81, Expo Router, TanStack Query |
+| Sign-in | Built-in accounts, or Keycloak 26 (OpenID Connect, `openid-client`, `jose`) |
+| API contract | `openapi-typescript` and `openapi-fetch` |
+| Files and logging | ExcelJS (spreadsheet exports), sharp (images), Pino (logs), Helmet (HTTP headers) |
+| Hosting | Vercel and Neon (cloud), or Docker Compose with Caddy (shop server) |
+
+## Tools
+
+| Purpose | Tool |
+| --- | --- |
+| Unit and integration tests | Jest, Supertest, Testing Library for React Native |
+| Browser tests and accessibility checks | Playwright, axe-core |
+| Code quality | TypeScript type-check, ESLint 9, Prettier 3 |
+| Continuous integration | GitHub Actions (`verify` and `deploy-verify`) |
+| Local services | Docker Compose: PostgreSQL, two Redis instances, Keycloak |
+
+| Command | What it does |
+| --- | --- |
+| `pnpm start:local` | Builds and runs the whole system on this PC |
+| `pnpm dev` | Development mode with reload |
+| `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` | Build and checks |
+| `pnpm test:smoke`, `pnpm test:e2e-web` | Browser tests |
+| `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down` | Local database and Redis |
+| `pnpm contracts:generate` | Regenerates the API contract and types |
+| `pnpm demo:showcase` | Builds a sample company for demonstrations |
+| `pnpm deploy:verify` | Checks a running shop server |
+
 ## Layout
 
 ```
 apps/
   api/              NestJS REST API (/api/v1, OpenAPI, RFC 9457 errors, Prisma)
-  worker/           BullMQ background worker (shop-server set-up)
+  worker/           BullMQ background worker (shop-server set-up; heartbeat only today)
   web-erp/          Next.js ERP web client (en/ar, RTL)
   customer-mobile/  Expo app for customers   (com.example.erp.customer — placeholder id)
   manager-mobile/   Expo app for managers    (com.example.erp.manager  — placeholder id)

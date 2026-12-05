@@ -1,8 +1,18 @@
-# Automotive ERP
+# AUTO360 — Automotive ERP
 
-Workshop, parts retail/wholesale, inventory, accounting, HR and CRM for automotive businesses, with three mandatory clients: a Next.js web ERP, a customer mobile app and a separate manager mobile app.
+Workshop, parts and inventory, purchasing, accounting and reporting for automotive businesses, in English and Arabic (right-to-left). The full release has three clients: a Next.js web ERP, a customer mobile app and a separate manager mobile app.
 
-**Status:** Phase 0 is approved. Phase 1 is in progress: identity, organization and accounting are done in the API and the web ERP (staff sign-in through Keycloak), and the manager app comes next. See [STATUS.md](STATUS.md).
+## Status (December 2026)
+
+| Area | State |
+| --- | --- |
+| Web ERP and API: workshop, appointments, quotes, invoices and payments, parts and stock, purchasing, accounting, reports, users and roles | Built and tested (browser and API integration tests in CI) |
+| Customer mobile app | Early: sign-in and a home screen |
+| Manager mobile app | Foundation screen only |
+| Point of sale, online payments, HR and payroll, SMS/WhatsApp | Not built; some wait for owner decisions ([DECISIONS](docs/DECISIONS.md)) |
+| Cloud production (Vercel + Neon) | **Not working yet:** the web app is deployed, the API and database are not set up. See [STATUS.md](STATUS.md) |
+
+Details and history: [STATUS.md](STATUS.md).
 
 Read in this order: [CLAUDE.md](CLAUDE.md) (engineering charter) → [docs/BRD.md](docs/BRD.md) → [SRS](docs/SRS.md) → [ARCHITECTURE](docs/ARCHITECTURE.md) → [DATA](docs/DATA.md) → [ACCOUNTING](docs/ACCOUNTING.md) → [REPORTING](docs/REPORTING.md) → [MOBILE](docs/MOBILE.md) → [SECURITY_QA](docs/SECURITY_QA.md) → [ROADMAP](docs/ROADMAP.md).
 Planning: [Phase 0 plan](docs/PHASE0_PLAN.md) · [Phase 1 plan](docs/PHASE1_PLAN.md) · [Phase 1 ERD](docs/ERD_PHASE1.md) · [Traceability matrix](docs/TRACEABILITY.md) · [Decisions and open questions](docs/DECISIONS.md) · [Original master specification](docs/spec/MASTER_SPECIFICATION.md).
@@ -12,31 +22,34 @@ Planning: [Phase 0 plan](docs/PHASE0_PLAN.md) · [Phase 1 plan](docs/PHASE1_PLAN
 ```
 apps/
   api/              NestJS REST API (/api/v1, OpenAPI, RFC 9457 errors, Prisma)
-  worker/           BullMQ background worker
+  worker/           BullMQ background worker (shop-server set-up)
   web-erp/          Next.js ERP web client (en/ar, RTL)
   customer-mobile/  Expo app for customers   (com.example.erp.customer — placeholder id)
   manager-mobile/   Expo app for managers    (com.example.erp.manager  — placeholder id)
 packages/
   contracts/        openapi.json generated from the API + derived TypeScript types
   api-client/       typed client (openapi-fetch) used by all three clients
-  validation/       Zod schemas (environment today; shared input rules later)
+  validation/       shared Zod schemas: environment settings and input rules
   localization/     en/ar catalogs, RTL direction, locale helpers
   design-tokens/    colors (WCAG-checked), spacing, type, touch targets
   web-ui/           React components for the web
   mobile-ui/        React Native components for both apps (UI only, no shared permissions)
   config/           shared ESLint / TypeScript / Jest presets
-scripts/smoke.mjs   end-to-end smoke test (API + worker + web in Chromium)
-docker-compose.yml  local PostgreSQL 16, cache Redis, queue Redis
+deploy/             shop-server (Windows PC) production stack
+marketing/          interactive product film and videos
+scripts/            local start, smoke test, browser tests, sample company
+docker-compose.yml  local PostgreSQL 16, cache Redis, queue Redis, Keycloak
 ```
 
 ## Prerequisites
 
-Node 22 (`.nvmrc`), pnpm 10.28 (`corepack enable`), Docker with Compose. Target deployment is the shop's Windows PC (Docker Desktop + WSL 2); see [docs/DECISIONS.md](docs/DECISIONS.md) L-01 to L-06.
+Node 22 (`.nvmrc`), pnpm 10.28 (`corepack enable`), Docker with Compose.
 
 ## Run locally
 
 ```bash
-cd my_shope
+git clone https://github.com/Abdallah-hanini/auto360-erp.git
+cd auto360-erp
 pnpm install
 cp .env.example .env && cp apps/api/.env.example apps/api/.env
 cp apps/worker/.env.example apps/worker/.env && cp apps/web-erp/.env.example apps/web-erp/.env.local
@@ -65,9 +78,23 @@ Starts the database, Redis and sign-in server, applies migrations, builds, runs 
 
 Passwordless, view-only sign-in for demonstrations, off by default: [docs/DEMO_MODE.md](docs/DEMO_MODE.md).
 
-## Shop server (Windows PC)
+## Product film
 
-Production runs on one Windows PC in the shop with Docker Desktop: HTTPS on the shop Wi-Fi, a local Keycloak for sign-in, and automatic backups. The owner's step-by-step guide is [docs/DEPLOY_WINDOWS.md](docs/DEPLOY_WINDOWS.md). Files are in `deploy/`. `pnpm deploy:verify --env-file <file>` checks a running server end to end.
+An interactive introduction at `/en/experience` and `/ar/experience` (no sign-in; pictures of synthetic demo data only), plus 30-second vertical videos. See [marketing/interactive-video](marketing/interactive-video/README.md).
+
+## Deployment
+
+Two supported set-ups:
+
+| | Cloud (chosen 2026-12-01) | Shop server |
+| --- | --- | --- |
+| Runs on | Vercel (web and API), Neon PostgreSQL | One Windows PC with Docker Desktop |
+| Sign-in | Built into the app (`AUTH_MODE=builtin`) | Local Keycloak |
+| Guide | [DEPLOYMENT](docs/DEPLOYMENT.md), [ROLLBACK](docs/ROLLBACK.md), [PRODUCTION_CHECKLIST](docs/PRODUCTION_CHECKLIST.md) | [DEPLOY_WINDOWS](docs/DEPLOY_WINDOWS.md), files in `deploy/` |
+
+Every push to `main` builds both Vercel projects; the API's production build applies database migrations first. Secrets are entered in the hosting settings and never committed. `pnpm deploy:verify --env-file <file>` checks a running shop server end to end.
+
+## Local sign-in (Keycloak)
 
 For local development, `pnpm auth:up` starts Keycloak at http://localhost:8080 with the same `erp` realm. To sign in to the local web app:
 1. Copy `apps/web-erp/.env.example` to `apps/web-erp/.env.local`.
@@ -76,7 +103,7 @@ For local development, `pnpm auth:up` starts Keycloak at http://localhost:8080 w
 
 ## Sign-in and first administrator
 
-The API is an OIDC resource server: it verifies bearer tokens from the provider set by `OIDC_ISSUER`, `OIDC_AUDIENCE` and `OIDC_JWKS_URL` (see `apps/api/.env.example`). Without them, every endpoint except health returns 401. Production refuses to start without them.
+With `AUTH_MODE=builtin` the API signs staff in itself; the first owner is created once, as described in [DEPLOYMENT](docs/DEPLOYMENT.md). With `AUTH_MODE=oidc` (the default) the API is an OIDC resource server: it verifies bearer tokens from the provider set by `OIDC_ISSUER`, `OIDC_AUDIENCE` and `OIDC_JWKS_URL` (see `apps/api/.env.example`). Without them, every endpoint except health returns 401. Production refuses to start without them.
 
 Users are never created automatically. Provision the first platform administrator from their OIDC identity:
 
@@ -101,7 +128,7 @@ pnpm auth:up && pnpm test:e2e-web                      # signs in through dev Ke
 ```
 
 Integration and smoke tests need the Docker services and fail (they never skip) when those are missing.
-CI runs the same steps: `.github/workflows/ci.yml`.
+CI runs the same steps (`.github/workflows/ci.yml`), plus a check of the shop-server stack. Changes reach `main` through pull requests that must pass both CI jobs (`verify` and `deploy-verify`).
 
 ## Changing the API contract
 

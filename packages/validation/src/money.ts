@@ -35,7 +35,10 @@ export function minorUnits(code: string): number {
 export const MONEY_PATTERN = /^(0|[1-9]\d{0,13})(\.\d{1,6})?$/;
 export const moneyString = z
   .string({
-    invalid_type_error: 'must be a decimal string, e.g. "125.50" (JSON numbers are not accepted for money)',
+    error: (issue) =>
+      issue.input === undefined
+        ? undefined
+        : 'must be a decimal string, e.g. "125.50" (JSON numbers are not accepted for money)',
   })
   .regex(MONEY_PATTERN, 'must be a non-negative decimal string, e.g. "125.50"');
 

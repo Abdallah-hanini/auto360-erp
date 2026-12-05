@@ -43,7 +43,7 @@ import { PurchasingService } from './purchasing.service';
 
 const id404 = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 const ctxOf = (p: Principal, requestId?: string) => ({ actorUserId: p.userId, requestId });
-const branchQuery = z.object({ branchId: z.string().uuid() });
+const branchQuery = z.object({ branchId: z.guid() });
 
 /**
  * Suppliers, bills and payments (T-76). Reading: purchasing.read (bills in branch scope).

@@ -45,7 +45,7 @@ export const createPartSchema = z.object({
   brand: optionalText(80),
   unit: z.enum(PART_UNITS),
   /** Left out: unchanged on update. Null: no category. */
-  categoryId: z.string().uuid().nullable().optional(),
+  categoryId: z.guid().nullable().optional(),
 });
 export type CreatePartInput = z.infer<typeof createPartSchema>;
 
@@ -56,25 +56,25 @@ export type UpdatePartInput = z.infer<typeof updatePartSchema>;
 
 /** Goods received at a branch at a cost (supplier delivery or opening stock). */
 export const receiveStockSchema = z.object({
-  branchId: z.string().uuid(),
+  branchId: z.guid(),
   /** The supplier who delivered (T-76); none for opening stock. Bills match receipts by supplier. */
-  supplierId: z.string().uuid().nullable().optional(),
+  supplierId: z.guid().nullable().optional(),
   quantity: quantitySchema,
   unitCost: unitCostSchema,
   reference: z.string().trim().min(1, 'give the supplier delivery note or invoice number').max(80),
-  idempotencyKey: z.string().uuid(),
+  idempotencyKey: z.guid(),
 });
 export type ReceiveStockInput = z.infer<typeof receiveStockSchema>;
 
 /** A counted difference: out at the average cost; in at a given cost. Always with a reason. */
 export const adjustStockSchema = z
   .object({
-    branchId: z.string().uuid(),
+    branchId: z.guid(),
     direction: z.enum(['in', 'out']),
     quantity: quantitySchema,
     unitCost: unitCostSchema.optional().nullable(),
     reason: z.string().trim().min(3).max(300),
-    idempotencyKey: z.string().uuid(),
+    idempotencyKey: z.guid(),
   })
   .refine((v) => v.direction === 'out' || !!v.unitCost, {
     message: 'give the cost of the units found',
@@ -85,12 +85,12 @@ export type AdjustStockInput = z.infer<typeof adjustStockSchema>;
 export const partListQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   /** A category, or "none" for parts without one. */
-  categoryId: z.union([z.string().uuid(), z.literal('none')]).optional(),
+  categoryId: z.union([z.guid(), z.literal('none')]).optional(),
   /** An exact brand name. */
   brand: z.string().trim().min(1).max(80).optional(),
   /** Stock in the branches looked at: on hand, none, or at or below a reorder point. */
   stock: z.enum(['in', 'none', 'reorder']).optional(),
-  branchId: z.string().uuid().optional(),
+  branchId: z.guid().optional(),
   includeInactive: z.enum(['true', 'false']).optional(),
 });
 export type PartListQuery = z.infer<typeof partListQuerySchema>;
@@ -110,7 +110,7 @@ export const partPriceSchema = z.object({
 export type PartPriceInput = z.infer<typeof partPriceSchema>;
 
 /** Reserve a part from the job's branch stock for the job. */
-export const addJobPartSchema = z.object({ partId: z.string().uuid(), quantity: quantitySchema });
+export const addJobPartSchema = z.object({ partId: z.guid(), quantity: quantitySchema });
 export type AddJobPartInput = z.infer<typeof addJobPartSchema>;
 
 export const JOB_PART_STATUSES = [
@@ -121,16 +121,16 @@ export const JOB_PART_STATUSES = [
   'released',
   'cancelled',
 ] as const;
-export const jobPartStepSchema = z.object({ idempotencyKey: z.string().uuid() });
+export const jobPartStepSchema = z.object({ idempotencyKey: z.guid() });
 export type JobPartStepInput = z.infer<typeof jobPartStepSchema>;
 
 // ── special orders (T-77) ───────────────────────────────────────────────────
 
 /** Order a part for a job when the branch has too little (after the customer authorised). */
 export const orderJobPartSchema = z.object({
-  partId: z.string().uuid(),
+  partId: z.guid(),
   quantity: quantitySchema,
-  supplierId: z.string().uuid().nullable().optional(),
+  supplierId: z.guid().nullable().optional(),
   /** The supplier's order or confirmation reference, if any. */
   orderRef: optionalText(80),
 });
@@ -141,7 +141,7 @@ export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
 
 export const specialOrderListQuerySchema = z.object({
   status: z.enum(['open', 'all']).optional(),
-  branchId: z.string().uuid().optional(),
+  branchId: z.guid().optional(),
 });
 export type SpecialOrderListQuery = z.infer<typeof specialOrderListQuerySchema>;
 
@@ -149,15 +149,15 @@ export type SpecialOrderListQuery = z.infer<typeof specialOrderListQuerySchema>;
 
 export const createTransferSchema = z
   .object({
-    fromBranchId: z.string().uuid(),
-    toBranchId: z.string().uuid(),
+    fromBranchId: z.guid(),
+    toBranchId: z.guid(),
     lines: z
-      .array(z.object({ partId: z.string().uuid(), quantity: quantitySchema }))
+      .array(z.object({ partId: z.guid(), quantity: quantitySchema }))
       .min(1, 'add at least one part')
       .max(50)
       .refine((l) => new Set(l.map((x) => x.partId)).size === l.length, 'a part is listed twice'),
     note: optionalText(300),
-    idempotencyKey: z.string().uuid(),
+    idempotencyKey: z.guid(),
   })
   .refine((v) => v.fromBranchId !== v.toBranchId, {
     message: 'choose another branch to send to',

@@ -6,6 +6,8 @@ packages:
 overrides:
   'next>postcss': ^8.5.18
   effect: ^3.22.1
+  deepmerge-ts: ^8.0.2
+  'cross-spawn@^7': ^7.1.2
 
 # pnpm 10 blocks dependency lifecycle scripts unless they are listed here.
 onlyBuiltDependencies:

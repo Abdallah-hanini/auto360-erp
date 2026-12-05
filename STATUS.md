@@ -12,6 +12,14 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Remaining library advisories and branch protection
+
+- Branch `fix/library-advisories`: `zod` 3.25.76 → 4.6.7 (`z.guid()` keeps the accepted identifiers as before; the money message and the DTO contract test adapted), `deepmerge-ts` ^8.0.2 and `cross-spawn` ^7.1.2 overrides. Default validation messages for rules without our own text are now zod 4's wording.
+- Open: `uuid` 8 inside `exceljs` (moderate; the flaw is in functions exceljs does not call) and advisories in the mobile build tools (the mobile apps are not deployed).
+- Run locally: format, type-check, lint, unit tests, build, contracts, API integration 318/318 and schema drift, worker 2/2, smoke 11/11, browser 56/56.
+- GitHub (repository now named `auto360-erp`, stays public by owner choice): `main` requires `verify` and `deploy-verify`, also for administrators; no force push or deletion.
+- Owner decisions: the product film stays public; the owner edits the Vercel settings. The API stays undeployed until `DATABASE_URL` holds a `postgresql://` address.
+
 ## 2026-12-05: Fix for the failing checks and two library advisories
 
 - CI cause on the latest branch: the browser suite ran with the 30-second alerts reuse on, so the dashboard did not show the new "sales behind target" alert at once. Reproduced locally (55/56); `scripts/e2e-web.mjs` now sets `ALERTS_CACHE_SECONDS=0` (56/56). Users can still wait up to 30 seconds after saving a target.

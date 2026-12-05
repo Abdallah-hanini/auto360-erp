@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // Customers, vehicles and workshop job cards (WMS-001, WMS-006, WMS-010, WMS-011).
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) =>
   z

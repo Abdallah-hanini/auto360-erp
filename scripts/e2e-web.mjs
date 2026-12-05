@@ -1488,6 +1488,13 @@ async function main() {
       await access.getByText('Company administrator').first().waitFor();
       const item = access.locator('li', { hasText: 'Company administrator' });
       await item.getByRole('button', { name: 'Remove' }).click();
+      // Nothing happens until the question is answered, and Cancel keeps the role.
+      const ask = page.getByRole('dialog', { name: 'Remove this role?' });
+      await ask.getByRole('button', { name: 'Cancel' }).click();
+      await ask.waitFor({ state: 'detached' });
+      await item.waitFor();
+      await item.getByRole('button', { name: 'Remove' }).click();
+      await ask.getByRole('button', { name: 'Remove' }).click();
       await item.waitFor({ state: 'detached' });
       await shot('user-profile-en');
       // The staff member is told, in their inbox, that a role was given and removed.
@@ -1533,6 +1540,7 @@ async function main() {
           .locator('li', { hasText: 'Company administrator' })
           .getByRole('button', { name: 'Remove' })
           .click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
         await item.waitFor({ state: 'detached' });
 
         // The accountant's chart additions and posting accounts.
@@ -2097,6 +2105,59 @@ async function main() {
         await page.locator('tr[data-alert-event="sales_behind_target"][data-status=resolved]').waitFor();
       },
     );
+
+    await check('Header New menu and the dashboard’s money owed, on desktop and a phone', async () => {
+      await page.goto(base());
+      await page.waitForLoadState('networkidle');
+      const totals = {};
+      for (const key of ['receivables', 'payables']) {
+        const row = page.locator(`li[data-owed=${key}]`);
+        totals[key] = (await row.locator('.tabular [dir=ltr]').innerText()).trim();
+      }
+      for (const key of ['receivables', 'payables']) {
+        await page.goto(`${base()}/reports/${key}`);
+        await page.waitForLoadState('networkidle');
+        // With nothing open the report has no table, and the dashboard must then say zero.
+        const foot = page.locator('main table tfoot');
+        const report = (await foot.count()) ? await foot.first().innerText() : '0.00';
+        assert(report.includes(totals[key]), `${key}: dashboard ${totals[key]} is not in ${report}`);
+      }
+      await page.getByRole('button', { name: 'Start something new' }).click();
+      await Promise.all([
+        page.waitForURL(/\/jobs\/new/),
+        page.getByRole('menuitem', { name: 'New job card' }).click(),
+      ]);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${WEB}/ar/c/${companyId}`);
+      await page.waitForLoadState('networkidle');
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      assert(width <= 390, `the Arabic dashboard is ${width} px wide on a phone`);
+    });
+
+    await check('Deleting a role asks first', async () => {
+      await page.goto(`${base()}/roles`);
+      const form = page.locator('#new-role-title').locator('xpath=../..');
+      await form.getByLabel('Code').fill('TEMP_ROLE');
+      await form.getByLabel('Name', { exact: true }).fill('Temporary role');
+      await form.locator('input[name=permissions][value="accounting.account.read"]').check();
+      await Promise.all([
+        page.waitForURL(/\/roles\/[0-9a-f-]{36}$/),
+        form.getByRole('button', { name: 'New role' }).click(),
+      ]);
+      await page.getByRole('button', { name: 'Delete role' }).click();
+      const ask = page.getByRole('dialog', { name: 'Delete this role?' });
+      const r = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
+      assert(!r.violations.some((v) => ['serious', 'critical'].includes(v.impact)), 'dialog accessibility');
+      await page.keyboard.press('Escape');
+      await ask.waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'Delete role' }).click();
+      await Promise.all([
+        page.waitForURL(/\/roles(\?|#|$)/),
+        ask.getByRole('button', { name: 'Delete role' }).click(),
+      ]);
+      assert((await page.getByText('Temporary role').count()) === 0, 'role still listed');
+    });
 
     await check('Quick jump: Ctrl+K, type, Enter opens the page', async () => {
       await page.goto(`${base()}/jobs`);

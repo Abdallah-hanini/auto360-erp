@@ -27,7 +27,7 @@ export function CompanySwitcher({
     <Dropdown.Root dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <Dropdown.Trigger
         aria-label={t('nav.switchCompany')}
-        className="flex min-h-10 max-w-56 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors hover:bg-[var(--color-surface-muted)]"
+        className="flex min-h-10 max-w-40 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium 2xl:max-w-56 transition-colors hover:bg-[var(--color-surface-muted)]"
       >
         <Building2 aria-hidden size={16} className="shrink-0 text-[var(--color-text-muted)]" />
         <span className="truncate">{current?.name ?? t('nav.companies')}</span>

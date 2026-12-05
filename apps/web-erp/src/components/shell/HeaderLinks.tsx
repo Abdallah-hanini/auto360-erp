@@ -48,10 +48,17 @@ export function Breadcrumbs({
     <nav aria-label={t('nav.breadcrumb')} className="hidden min-w-0 flex-1 md:block">
       <ol className="flex items-center gap-1 text-sm text-[var(--color-text-muted)]">
         {all.map((c, i) => (
-          <li key={`${c.href}-${i}`} className="flex min-w-0 items-center gap-1">
+          <li
+            key={`${c.href}-${i}`}
+            className={`flex items-center gap-1 ${i === all.length - 1 && all.length > 1 ? 'shrink-0' : 'min-w-0'}`}
+          >
             {i > 0 ? <ChevronRight aria-hidden size={14} className="shrink-0 rtl:-scale-x-100" /> : null}
             {i === all.length - 1 ? (
-              <span aria-current="page" className="shrink-0 font-medium text-[var(--color-text)]">
+              <span
+                aria-current="page"
+                title={c.label}
+                className={`font-medium text-[var(--color-text)] ${all.length === 1 ? 'truncate' : 'shrink-0'}`}
+              >
                 {c.label}
               </span>
             ) : (

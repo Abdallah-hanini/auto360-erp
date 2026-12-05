@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { attempt, type Api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { loadCompany } from '@/lib/context';
+import { asOfDate } from '@/lib/ledger';
 import { ProblemNotice } from '../ProblemNotice';
 import { Badge, Card, Ltr, Skeleton, TextLink } from '../ui';
 
@@ -29,6 +31,7 @@ export function Operations(props: Props) {
     props.can('accounting.journal.read')
       ? { key: 'journals', title: 'dash.recentJournals', Body: Recent }
       : null,
+    props.can('reports.financial.read') ? { key: 'owed', title: 'dash.owed', Body: Owed } : null,
   ].filter((p) => p !== null);
   if (!panels.length) return null;
   const t = createTranslator(props.locale);
@@ -37,7 +40,7 @@ export function Operations(props: Props) {
       className={cn(
         'grid grid-cols-1 gap-x-6',
         panels.length > 1 && 'lg:grid-cols-2',
-        panels.length > 2 && 'xl:grid-cols-3',
+        panels.length === 3 && 'xl:grid-cols-3',
       )}
     >
       {panels.map(({ key, title, Body }) => (
@@ -127,6 +130,51 @@ async function Inventory({ api, companyId, locale, base }: Props) {
         <TextLink href={`${base}/stock`}>{t('dash.viewAll')}</TextLink>
       </p>
     </>
+  );
+}
+
+/** Open customer invoices and supplier bills as of today, from the two aging reports. */
+async function Owed({ api, companyId, locale, base }: Props) {
+  const t = createTranslator(locale);
+  const ctx = await loadCompany(companyId);
+  if (!ctx.ok) return null;
+  const query = { asOf: asOfDate(ctx.data.company.timezone, {}) };
+  const params = { params: { path: { companyId }, query } };
+  const [ar, ap] = await Promise.all([
+    attempt(async () =>
+      unwrap(await api.GET('/api/v1/companies/{companyId}/reports/receivables-aging', params)),
+    ),
+    attempt(async () =>
+      unwrap(await api.GET('/api/v1/companies/{companyId}/reports/payables-aging', params)),
+    ),
+  ]);
+  const rows = [
+    { key: 'receivables', label: t('dash.receivable'), res: ar },
+    { key: 'payables', label: t('dash.payable'), res: ap },
+  ];
+  return (
+    <ul className="divide-y divide-[var(--color-border)]">
+      {rows.map(({ key, label, res }) => (
+        <li key={key} data-owed={key} className="py-2.5 first:pt-0">
+          {res.ok ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TextLink href={`${base}/reports/${key}`}>{label}</TextLink>
+              <span className="tabular text-xl font-semibold">
+                <Ltr>{groupDigits(res.data.total)}</Ltr>{' '}
+                <span className="text-sm font-medium text-[var(--color-text-muted)]">
+                  {res.data.currency}
+                </span>
+              </span>
+              {res.data.ledgerBalance !== null && !res.data.reconciled ? (
+                <Badge tone="danger">{t('inv.notReconciled')}</Badge>
+              ) : null}
+            </div>
+          ) : (
+            <ProblemNotice result={res} locale={locale} />
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

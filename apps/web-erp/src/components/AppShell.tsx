@@ -10,6 +10,7 @@ import { QuickJump } from './shell/CommandPalette';
 import { NavigationProgress } from './shell/NavigationProgress';
 import { HeaderSearch } from './shell/HeaderSearch';
 import { NotificationBell } from './shell/NotificationBell';
+import { QuickCreate } from './shell/QuickCreate';
 import { DemoBar } from './shell/DemoBar';
 import { CompanySwitcher, ProfileMenu } from './shell/Menus';
 import { DesktopSidebar, MobileNav, type SidebarGroup } from './shell/Sidebar';
@@ -32,6 +33,7 @@ export async function AppShell({
   sectionBase,
   searchHref,
   notifications,
+  quickCreate = [],
   companies = [],
   currentCompany,
   canCreateCompany = false,
@@ -49,6 +51,8 @@ export async function AppShell({
   searchHref?: string;
   /** Company inbox and unread-count endpoint; shows the bell when set. */
   notifications?: { inboxHref: string; countHref: string };
+  /** Shortcuts for the header "new" menu, already filtered by permission. */
+  quickCreate?: { href: string; label: string }[];
   companies?: { id: string; name: string; code: string }[];
   currentCompany?: { id: string; name: string };
   canCreateCompany?: boolean;
@@ -124,6 +128,7 @@ export async function AppShell({
               >
                 <LanguageSwitch locale={locale} />
               </Suspense>
+              <QuickCreate locale={locale} items={quickCreate} />
               <ThemeSwitcher locale={locale} initial={theme} />
               {notifications ? (
                 <NotificationBell

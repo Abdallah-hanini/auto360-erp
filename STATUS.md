@@ -12,6 +12,21 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-05: Cloud API and database reachable
+
+- Observed (read-only), after the owner added the database settings and redeployed: `/api/v1/health/ready` returns 200 with the database up; Neon database `erp` has 61 tables and a migration history; the web sign-in page returns 200.
+- Not yet verified: first owner account, signing in, any page behind sign-in, backups and restore.
+- Open: demo-mode settings were added to the API project after its last deployment, so they take effect at the next one; `AUTH_SETUP_TOKEN` and `CRON_SECRET` also apply to previews.
+
+## 2026-12-05: Redesign brief, gap slice (confirmations, New menu, money owed)
+
+- Compared parts of the owner's new redesign brief with the web ERP; most had been built earlier (docs/UI_TRANSFORMATION.md). Not a full section-by-section audit.
+- Added: a confirmation dialog before removing a user's role, deleting a role, resetting a password or removing a check-in photo; a header "New" menu with the permitted shortcuts (hidden on phones); a dashboard "Money owed" panel from the receivables and payables aging reports (needs `reports.financial.read`).
+- Header room: the search field now appears from 1280 px (an icon below that), the company switcher is narrower below 1536 px and a lone company name shortens itself; measured with the long demo company name at 1024, 1280, 1440 and 1920 px, no clipped breadcrumb on the dashboard or receivables report.
+- No API, schema or permission changes. The server still enforces every action.
+- Run: build, type-check, lint, unit tests, browser 58/58 (two new checks).
+- Not done from the brief: POS, HR, payroll and purchase orders (modules do not exist), server-side paging of long lists, bulk changes, a full accessibility scan of every screen.
+
 ## 2026-12-05: Likely cause of hydration error #418 removed (not proven)
 
 - Evidence from CI (pull request #7, accounts page, artifact `e2e-diag`): server and browser bodies show the same content; the server page had one late piece, the header search, swapped in after the page by React's delayed reveal. Next 15.5.29 bundles a React 19.2 canary that sends large `Suspense` boundaries this way; on this PC 80 of 80 company pages did.

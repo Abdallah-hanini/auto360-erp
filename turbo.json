@@ -14,13 +14,7 @@
         "API_CORS_ORIGINS",
         "LOG_LEVEL"
       ],
-      "passThroughEnv": [
-        "WEB_SESSION_SECRET",
-        "AUTH_SECRET",
-        "AUTH_SETUP_TOKEN",
-        "CRON_SECRET",
-        "DIRECT_URL"
-      ]
+      "passThroughEnv": ["WEB_SESSION_SECRET", "AUTH_SECRET", "AUTH_SETUP_TOKEN", "CRON_SECRET", "DIRECT_URL"]
     },
     "typecheck": { "dependsOn": ["^build"] },
     "lint": { "dependsOn": ["^build"] },

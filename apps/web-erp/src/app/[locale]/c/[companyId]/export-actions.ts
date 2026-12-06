@@ -22,6 +22,10 @@ export async function requestExportAction(
   const asOf = (AS_OF_EXPORT_KINDS as readonly string[]).includes(kind ?? '');
   const params: Record<string, unknown> = asOf ? { to: values.to } : { from: values.from, to: values.to };
   if (blank(values.branchId)) params.branchId = blank(values.branchId);
+  if (kind === 'car_wash') {
+    if (blank(values.serviceId)) params.serviceId = blank(values.serviceId);
+    if (blank(values.staffId)) params.staffId = blank(values.staffId);
+  }
   if (kind === 'trial_balance') params.includeZero = values.includeZero === '1';
   if (kind === 'general_ledger') params.accountId = blank(values.accountId);
   if (kind === 'profit_and_loss') params.compare = values.compare === 'none' ? 'none' : 'previous';

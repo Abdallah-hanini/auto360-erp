@@ -105,6 +105,9 @@ export class AnalyticsService {
     const settings = await this.prisma.postingSettings.findUnique({ where: { companyId: scope.companyId } });
     const labourAcc = settings?.labourRevenueAccountId ?? null;
     const partsAcc = settings?.partsRevenueAccountId ?? null;
+    // Counted once: a wash account shared with labour or parts stays inside theirs.
+    const washId = settings?.washRevenueAccountId ?? null;
+    const washAcc = washId === labourAcc || washId === partsAcc ? null : washId;
     const docs = this.salesDocs(scope.companyId, q, f);
     const r = await this.prisma.$transaction(async (tx) => {
       const [totals] = await tx.$queryRaw<
@@ -117,7 +120,7 @@ export class AnalyticsService {
         WITH d AS (${docs})
         SELECT jl.account_id, coalesce(sum(jl.credit - jl.debit), 0) AS amount
           FROM d JOIN accounting.journal_line jl ON jl.journal_id = d.journal_id
-         WHERE jl.account_id = ANY(${[labourAcc, partsAcc].filter((x): x is string => !!x)}::uuid[])
+         WHERE jl.account_id = ANY(${[labourAcc, partsAcc, washAcc].filter((x): x is string => !!x)}::uuid[])
          GROUP BY jl.account_id`;
       const byBranch = await tx.$queryRaw<{ code: string; invoices: bigint; sales: Dec }[]>`
         WITH d AS (${docs})
@@ -151,6 +154,7 @@ export class AnalyticsService {
       sales: money(sales),
       labourRevenue: money(labour),
       partsRevenue: money(parts),
+      washRevenue: money(amountOf(washAcc)),
       partsSharePct: percent(parts, sales),
       discounts: money(r.totals.discount),
       tax: money(r.totals.tax),
@@ -173,7 +177,7 @@ export class AnalyticsService {
           amount: money(t.amount),
         })),
       topServices: r.top
-        .filter((t) => t.kind === 'labour')
+        .filter((t) => t.kind !== 'part')
         .slice(0, 10)
         .map((t) => ({
           description: t.description,

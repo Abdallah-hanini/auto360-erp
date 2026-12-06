@@ -23,6 +23,7 @@ import { ExportModule } from './exports/export.module';
 import { CrmModule } from './crm/crm.module';
 import { NotificationModule } from './notifications/notification.module';
 import { WorkshopModule } from './workshop/workshop.module';
+import { CarWashModule } from './carwash/carwash.module';
 import { SearchModule } from './search/search.module';
 import { SettingsModule } from './settings/settings.module';
 import { QuoteModule } from './quotes/quote.module';
@@ -77,6 +78,7 @@ export class AppModule {
         NotificationModule,
         CrmModule,
         WorkshopModule,
+        CarWashModule,
         SettingsModule,
         QuoteModule,
         BillingModule,

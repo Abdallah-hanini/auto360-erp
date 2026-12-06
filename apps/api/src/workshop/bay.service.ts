@@ -55,7 +55,12 @@ export class BayService {
     ]);
     const [bays, jobs] = await Promise.all([
       this.prisma.bay.findMany({
-        where: { companyId: scope.companyId, branchId, ...(manage ? {} : { active: true }) },
+        where: {
+          companyId: scope.companyId,
+          branchId,
+          kind: 'workshop',
+          ...(manage ? {} : { active: true }),
+        },
         orderBy: { code: 'asc' },
       }),
       this.prisma.jobCard.findMany({
@@ -151,7 +156,7 @@ export class BayService {
     ctx: AuditContext,
   ): Promise<BayBoardDto> {
     const bay = await this.prisma.bay.findFirst({
-      where: { id: bayId, companyId: scope.companyId },
+      where: { id: bayId, companyId: scope.companyId, kind: 'workshop' },
       include: { jobs: { select: { number: true } } },
     });
     if (!bay || (!scope.allBranches && !scope.branchIds.includes(bay.branchId))) throw notFound('Bay');

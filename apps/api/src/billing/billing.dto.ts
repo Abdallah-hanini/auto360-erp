@@ -28,8 +28,9 @@ export class InvoiceDto {
   @ApiProperty({ example: '2026-11-29' }) invoiceDate!: string;
   @ApiProperty() currency!: string;
   @ApiProperty() customerName!: string;
-  @ApiProperty() quoteId!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) quoteId!: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) quoteNumber!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) washOrderId!: string | null;
   @ApiProperty() subtotal!: string;
   @ApiProperty() discountAmount!: string;
   @ApiProperty() netAmount!: string;
@@ -104,6 +105,7 @@ export class PostingSettingsDto {
   @ApiPropertyOptional({ nullable: true, type: AccountRefDto, description: 'Cost of parts sold' })
   cogsAccount!: AccountRefDto | null;
   @ApiPropertyOptional({ nullable: true, type: AccountRefDto }) partsRevenueAccount!: AccountRefDto | null;
+  @ApiPropertyOptional({ nullable: true, type: AccountRefDto }) washRevenueAccount!: AccountRefDto | null;
   @ApiPropertyOptional({ nullable: true, type: AccountRefDto }) payablesAccount!: AccountRefDto | null;
   @ApiPropertyOptional({ nullable: true, type: AccountRefDto }) inputTaxAccount!: AccountRefDto | null;
   @ApiPropertyOptional({ nullable: true, type: AccountRefDto }) priceVarianceAccount!: AccountRefDto | null;
@@ -126,6 +128,7 @@ export class SetPostingSettingsDto {
   @ApiPropertyOptional({ nullable: true, type: String }) stockAdjustmentAccountId?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) cogsAccountId?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) partsRevenueAccountId?: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) washRevenueAccountId?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) payablesAccountId?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) inputTaxAccountId?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) priceVarianceAccountId?: string | null;

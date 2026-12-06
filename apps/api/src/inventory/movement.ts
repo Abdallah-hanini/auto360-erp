@@ -52,6 +52,7 @@ export async function applyMovement(
     partId: string;
     idempotencyKey: string;
     jobId?: string | null;
+    washOrderId?: string | null;
     supplierId?: string | null;
     transferId?: string | null;
   },
@@ -111,6 +112,7 @@ export async function applyMovement(
       number,
       kind: p.kind,
       jobId: m.jobId ?? null,
+      washOrderId: m.washOrderId ?? null,
       supplierId: m.supplierId ?? null,
       transferId: m.transferId ?? null,
       quantity: p.quantity,

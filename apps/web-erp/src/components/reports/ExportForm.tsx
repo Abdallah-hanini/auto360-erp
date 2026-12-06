@@ -36,6 +36,8 @@ export function ExportForm({
     branchId?: string;
     accountId?: string;
     includeZero?: boolean;
+    serviceId?: string;
+    staffId?: string;
   };
   accounts?: { id: string; label: string }[];
   branches?: { id: string; label: string }[];
@@ -76,6 +78,8 @@ export function ExportForm({
         <input type="hidden" name="to" value={initial.to} />
         <input type="hidden" name="fileLocale" value={locale} />
         {initial.branchId ? <input type="hidden" name="branchId" value={initial.branchId} /> : null}
+        {initial.serviceId ? <input type="hidden" name="serviceId" value={initial.serviceId} /> : null}
+        {initial.staffId ? <input type="hidden" name="staffId" value={initial.staffId} /> : null}
         {initial.accountId ? <input type="hidden" name="accountId" value={initial.accountId} /> : null}
         {initial.includeZero ? <input type="hidden" name="includeZero" value="1" /> : null}
         <div className="w-48">{formats}</div>

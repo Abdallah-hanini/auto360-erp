@@ -7,6 +7,7 @@ import {
   BookText,
   Building2,
   CalendarClock,
+  Droplets,
   Timer,
   LayoutGrid,
   Percent,
@@ -74,6 +75,7 @@ export const icons = {
   Car,
   Contact,
   CalendarClock,
+  Droplets,
   Timer,
   LayoutGrid,
   Percent,
@@ -170,6 +172,10 @@ function NavList({
   const [closed, toggleGroup] = useStoredList('erp.nav.closed');
   const [favourites, toggleFavourite] = useStoredList('erp.nav.favourites');
   const all = groups.flatMap((g) => g.items);
+  // One page, one marked entry: the most specific address that covers it.
+  const current = all
+    .filter((i) => isActive(path, i.href, i.href === first))
+    .reduce((best, i) => (i.href.length > best.length ? i.href : best), '');
   // Only pages this menu still offers: a favourite never outlives the permission for it.
   const starred = favourites.flatMap((k) => all.filter((i) => navKey(i.href) === k));
   const sections = [
@@ -181,7 +187,7 @@ function NavList({
       {sections.map((g, gi) => {
         const lead = g.items[0];
         const groupKey = lead ? navKey(lead.href) : String(gi);
-        const holdsCurrent = g.items.some((i) => isActive(path, i.href, i.href === first));
+        const holdsCurrent = g.items.some((i) => i.href === current);
         const open = collapsed || g.favourite || !g.label || holdsCurrent || !closed.includes(groupKey);
         return (
           <div key={g.favourite ? 'favourites' : groupKey} className="mb-5 last:mb-0">
@@ -215,7 +221,7 @@ function NavList({
                     <li key={i.href} className="group/item relative flex items-center">
                       <NavLink
                         item={i}
-                        active={isActive(path, i.href, i.href === first)}
+                        active={i.href === current}
                         current={!g.favourite}
                         collapsed={collapsed}
                         starred={isStarred}

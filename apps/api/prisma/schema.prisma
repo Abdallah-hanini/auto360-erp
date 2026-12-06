@@ -10,7 +10,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["public", "platform", "iam", "org", "accounting", "reporting", "crm", "workshop", "inventory", "purchasing"]
+  schemas  = ["public", "platform", "iam", "org", "accounting", "reporting", "crm", "workshop", "inventory", "purchasing", "carwash"]
 }
 
 enum RecordStatus {
@@ -39,31 +39,35 @@ model Company {
   addressAr    String?      @map("address_ar")
   phone        String?
 
-  branches        Branch[]
-  roles           Role[]
-  roleAssignments RoleAssignment[]
-  accounts        Account[]
-  fiscalPeriods   FiscalPeriod[]
-  journals        Journal[]
-  journalLines    JournalLine[]
-  exportJobs      ExportJob[]
-  notifications   Notification[]
-  customers       Customer[]
-  vehicles        Vehicle[]
-  jobCards        JobCard[]
-  appointments    Appointment[]
-  logo            CompanyLogo?
-  taxCodes        TaxCode[]
-  taxSettings     TaxSettings?
-  pricingSettings PricingSettings?
-  labourRates     LabourRate[]
-  suppliers       Supplier[]
-  partCategories  PartCategory[]
-  jobCategories   JobCategory[]
-  salesTargets    SalesTarget[]
-  alertSettings   AlertSettings?
-  alertEvents     AlertEvent[]
-  alertCheck      AlertCheck?
+  branches            Branch[]
+  roles               Role[]
+  roleAssignments     RoleAssignment[]
+  accounts            Account[]
+  fiscalPeriods       FiscalPeriod[]
+  journals            Journal[]
+  journalLines        JournalLine[]
+  exportJobs          ExportJob[]
+  notifications       Notification[]
+  customers           Customer[]
+  vehicles            Vehicle[]
+  jobCards            JobCard[]
+  appointments        Appointment[]
+  logo                CompanyLogo?
+  taxCodes            TaxCode[]
+  taxSettings         TaxSettings?
+  pricingSettings     PricingSettings?
+  labourRates         LabourRate[]
+  suppliers           Supplier[]
+  partCategories      PartCategory[]
+  jobCategories       JobCategory[]
+  salesTargets        SalesTarget[]
+  alertSettings       AlertSettings?
+  alertEvents         AlertEvent[]
+  alertCheck          AlertCheck?
+  washServices        WashService[]
+  washOrders          WashOrder[]
+  washCommissionRules WashCommissionRule[]
+  washOffers          WashOffer[]
 
   @@map("company")
   @@schema("org")
@@ -80,7 +84,7 @@ model Branch {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  company          Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  company          Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
   roleAssignments  RoleAssignment[]
   journals         Journal[]
   jobCards         JobCard[]
@@ -92,11 +96,14 @@ model Branch {
   stock            Stock[]
   stockMovements   StockMovement[]
   supplierBills    SupplierBill[]
-  transfersOut     StockTransfer[]   @relation("transferFrom")
-  transfersIn      StockTransfer[]   @relation("transferTo")
+  transfersOut     StockTransfer[]    @relation("transferFrom")
+  transfersIn      StockTransfer[]    @relation("transferTo")
   reorderLevels    ReorderLevel[]
   salesTargets     SalesTarget[]
   alertEvents      AlertEvent[]
+  washSetting      WashBranchSetting?
+  washOrders       WashOrder[]
+  washBookings     WashBooking[]
 
   @@unique([companyId, code])
   @@unique([companyId, id])
@@ -496,10 +503,13 @@ model Customer {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
   vehicles     Vehicle[]
   jobCards     JobCard[]
   appointments Appointment[]
+  washOrders   WashOrder[]
+  washBookings WashBooking[]
+  washLoyalty  WashLoyaltyEntry[]
 
   @@unique([companyId, id])
   @@index([companyId, phone])
@@ -518,6 +528,8 @@ model Vehicle {
   model      String
   year       Int?
   color      String?
+  /// Car wash price class: saloon, suv_small, suv_big or truck; empty until first washed.
+  washClass  String?      @map("wash_class")
   status     RecordStatus @default(active)
   version    Int          @default(1)
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -527,6 +539,8 @@ model Vehicle {
   customer     Customer      @relation(fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict)
   jobCards     JobCard[]
   appointments Appointment[]
+  washOrders   WashOrder[]
+  washBookings WashBooking[]
 
   @@unique([companyId, id])
   @@unique([companyId, plate])
@@ -849,13 +863,18 @@ model Bay {
   branchId  String   @map("branch_id") @db.Uuid
   code      String
   name      String
+  /// 'workshop' or 'wash' (a wash station); fixed once created.
+  kind      String   @default("workshop")
   active    Boolean  @default(true)
   version   Int      @default(1)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  branch Branch    @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
-  jobs   JobCard[]
+  branch       Branch        @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+  jobs         JobCard[]
+  washOrders   WashOrder[]
+  washBookings WashBooking[]
 
+  @@unique([companyId, branchId, id])
   @@unique([branchId, code])
   @@map("bay")
   @@schema("workshop")
@@ -1055,6 +1074,7 @@ model PostingSettings {
   priceVarianceAccountId   String? @map("price_variance_account_id") @db.Uuid
   /// Stock transfers (T-78): stock dispatched to another branch, not yet received.
   transitAccountId         String? @map("transit_account_id") @db.Uuid
+  washRevenueAccountId     String? @map("wash_revenue_account_id") @db.Uuid
   version                  Int     @default(1)
 
   @@map("posting_settings")
@@ -1067,8 +1087,10 @@ model Invoice {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   companyId        String   @map("company_id") @db.Uuid
   branchId         String   @map("branch_id") @db.Uuid
-  jobId            String   @map("job_id") @db.Uuid
-  quoteId          String   @map("quote_id") @db.Uuid
+  jobId            String?  @map("job_id") @db.Uuid
+  quoteId          String?  @map("quote_id") @db.Uuid
+  /// Set instead of job and quote for a car wash invoice.
+  washOrderId      String?  @map("wash_order_id") @db.Uuid
   /// invoice | credit_note
   kind             String
   number           String
@@ -1093,15 +1115,17 @@ model Invoice {
   createdBy        String   @map("created_by") @db.Uuid
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  job      JobCard       @relation(fields: [companyId, jobId], references: [companyId, id], onDelete: Restrict)
-  quote    Quote         @relation(fields: [quoteId], references: [id], onDelete: Restrict)
-  creditOf Invoice?      @relation("credit", fields: [creditOfId], references: [id], onDelete: Restrict)
-  creditBy Invoice?      @relation("credit")
-  lines    InvoiceLine[]
-  payments Payment[]
+  washOrder WashOrder?    @relation(fields: [companyId, washOrderId], references: [companyId, id], onDelete: Restrict)
+  job       JobCard?      @relation(fields: [companyId, jobId], references: [companyId, id], onDelete: Restrict)
+  quote     Quote?        @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  creditOf  Invoice?      @relation("credit", fields: [creditOfId], references: [id], onDelete: Restrict)
+  creditBy  Invoice?      @relation("credit")
+  lines     InvoiceLine[]
+  payments  Payment[]
 
   @@unique([companyId, number])
   @@index([jobId])
+  @@index([washOrderId])
   @@map("invoice")
   @@schema("workshop")
 }
@@ -1170,7 +1194,9 @@ model Part {
   jobParts      JobPart[]
   transferLines StockTransferLine[]
   reorderLevels ReorderLevel[]
-  category      PartCategory?       @relation(fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict)
+  washRules     WashServiceMaterial[]
+  washUses      WashOrderMaterial[]
+  category      PartCategory?         @relation(fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict)
 
   @@unique([companyId, sku])
   @@unique([companyId, id])
@@ -1247,6 +1273,8 @@ model StockMovement {
   kind           String
   /// Issue or return: the job the part went to.
   jobId          String?  @map("job_id") @db.Uuid
+  /// Issue: the wash order that used the consumable (docs/CAR_WASH.md).
+  washOrderId    String?  @map("wash_order_id") @db.Uuid
   /// Receipt: the supplier who delivered (T-76; older receipts have none).
   supplierId     String?  @map("supplier_id") @db.Uuid
   /// Transfer out, in or back (T-78).
@@ -1266,7 +1294,9 @@ model StockMovement {
   part      Part               @relation(fields: [companyId, partId], references: [companyId, id], onDelete: Restrict)
   branch    Branch             @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
   supplier  Supplier?          @relation(fields: [companyId, supplierId], references: [companyId, id], onDelete: Restrict)
+  washOrder WashOrder?         @relation(fields: [companyId, washOrderId], references: [companyId, id], onDelete: Restrict)
   billLines SupplierBillLine[]
+  washUse   WashOrderMaterial?
 
   @@unique([companyId, number])
   @@unique([companyId, idempotencyKey])
@@ -1274,6 +1304,7 @@ model StockMovement {
   @@index([branchId, partId, createdAt])
   @@index([partId, createdAt(sort: Desc)])
   @@index([supplierId])
+  @@index([washOrderId])
   @@map("stock_movement")
   @@schema("inventory")
 }
@@ -1564,4 +1595,419 @@ model AlertCheck {
 
   @@map("alert_check")
   @@schema("reporting")
+}
+
+// ────────────────────────── carwash ────────────────────────────
+
+/// A wash, an add-on or a package; offered to the vehicle classes it has a price for.
+model WashService {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  code            String
+  name            String
+  nameAr          String?  @map("name_ar")
+  kind            String
+  /// The line of the paper invoice this service is written on: auto | body | jack | grease | no_grease.
+  sheetRow        String?  @map("sheet_row")
+  durationMinutes Int      @map("duration_minutes")
+  active          Boolean  @default(true)
+  version         Int      @default(1)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company         Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  prices          WashServicePrice[]
+  includes        WashPackageItem[]     @relation("washPackage")
+  partOf          WashPackageItem[]     @relation("washPackagePart")
+  lines           WashOrderLine[]
+  materials       WashServiceMaterial[]
+  bookings        WashBookingService[]
+  commissionRules WashCommissionRule[]
+  offersOff       WashOffer[]           @relation("offerTarget")
+  offersEarn      WashOffer[]           @relation("offerEarn")
+
+  @@unique([companyId, id])
+  @@unique([companyId, code])
+  @@map("service")
+  @@schema("carwash")
+}
+
+model WashServicePrice {
+  companyId    String  @map("company_id") @db.Uuid
+  serviceId    String  @map("service_id") @db.Uuid
+  vehicleClass String  @map("vehicle_class")
+  price        Decimal @db.Decimal(18, 2)
+
+  service WashService @relation(fields: [companyId, serviceId], references: [companyId, id], onDelete: Cascade)
+
+  @@id([serviceId, vehicleClass])
+  @@map("service_price")
+  @@schema("carwash")
+}
+
+/// What one sale of a service uses from stock.
+model WashServiceMaterial {
+  companyId String  @map("company_id") @db.Uuid
+  serviceId String  @map("service_id") @db.Uuid
+  partId    String  @map("part_id") @db.Uuid
+  quantity  Decimal @db.Decimal(14, 3)
+
+  service WashService @relation(fields: [companyId, serviceId], references: [companyId, id], onDelete: Cascade)
+  part    Part        @relation(fields: [companyId, partId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([serviceId, partId])
+  @@index([companyId, partId])
+  @@map("service_material")
+  @@schema("carwash")
+}
+
+/// What one order uses, frozen when it is taken in; each part leaves stock once.
+model WashOrderMaterial {
+  companyId  String    @map("company_id") @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  partId     String    @map("part_id") @db.Uuid
+  quantity   Decimal   @db.Decimal(14, 3)
+  movementId String?   @map("movement_id") @db.Uuid
+  cost       Decimal?  @db.Decimal(16, 2)
+  issuedBy   String?   @map("issued_by") @db.Uuid
+  issuedAt   DateTime? @map("issued_at") @db.Timestamptz(6)
+
+  order    WashOrder      @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+  part     Part           @relation(fields: [companyId, partId], references: [companyId, id], onDelete: Restrict)
+  movement StockMovement? @relation(fields: [companyId, movementId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([orderId, partId])
+  @@unique([companyId, movementId])
+  @@index([companyId, partId])
+  @@map("order_material")
+  @@schema("carwash")
+}
+
+/// A wash booked ahead: it holds one station for the length of its services.
+model WashBooking {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  branchId        String   @map("branch_id") @db.Uuid
+  customerId      String   @map("customer_id") @db.Uuid
+  vehicleId       String   @map("vehicle_id") @db.Uuid
+  vehicleClass    String   @map("vehicle_class")
+  stationId       String   @map("station_id") @db.Uuid
+  startsAt        DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime @map("ends_at") @db.Timestamptz(6)
+  /// booked | arrived | cancelled | no_show
+  status          String   @default("booked")
+  washOrderId     String?  @map("wash_order_id") @db.Uuid
+  notes           String?
+  cancelledReason String?  @map("cancelled_reason")
+  createdBy       String   @map("created_by") @db.Uuid
+  version         Int      @default(1)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch    Branch               @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+  customer  Customer             @relation(fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict)
+  vehicle   Vehicle              @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
+  station   Bay                  @relation(fields: [companyId, branchId, stationId], references: [companyId, branchId, id], onDelete: Restrict)
+  washOrder WashOrder?           @relation(fields: [companyId, washOrderId], references: [companyId, id], onDelete: Restrict)
+  services  WashBookingService[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, washOrderId])
+  @@index([companyId, branchId, startsAt])
+  @@index([companyId, vehicleId, startsAt])
+  @@index([stationId, startsAt])
+  @@map("booking")
+  @@schema("carwash")
+}
+
+model WashBookingService {
+  companyId String @map("company_id") @db.Uuid
+  bookingId String @map("booking_id") @db.Uuid
+  serviceId String @map("service_id") @db.Uuid
+
+  booking WashBooking @relation(fields: [companyId, bookingId], references: [companyId, id], onDelete: Restrict)
+  service WashService @relation(fields: [companyId, serviceId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([bookingId, serviceId])
+  @@index([companyId, serviceId])
+  @@map("booking_service")
+  @@schema("carwash")
+}
+
+/// What a washer earns for a service. Rules are only added; the latest in force applies.
+model WashCommissionRule {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  /// Empty: the rule for every service without its own.
+  serviceId     String?  @map("service_id") @db.Uuid
+  /// fixed (an amount per service sold) | percent (of its price after discount, before tax)
+  kind          String
+  value         Decimal  @db.Decimal(12, 4)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  service WashService?          @relation(fields: [companyId, serviceId], references: [companyId, id], onDelete: Restrict)
+  entries WashCommissionEntry[]
+
+  @@unique([companyId, id])
+  @@index([companyId, serviceId, effectiveFrom])
+  @@map("commission_rule")
+  @@schema("carwash")
+}
+
+/// One person's share of one sold line, written when the wash was completed.
+model WashCommissionEntry {
+  companyId String   @map("company_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  lineSeq   Int      @map("line_seq")
+  userId    String   @map("user_id") @db.Uuid
+  ruleId    String   @map("rule_id") @db.Uuid
+  base      Decimal  @db.Decimal(18, 2)
+  /// The commission on the line, before sharing.
+  total     Decimal  @db.Decimal(18, 2)
+  sharers   Int
+  amount    Decimal  @db.Decimal(18, 2)
+  earnedOn  DateTime @map("earned_on") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order WashOrder          @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+  rule  WashCommissionRule @relation(fields: [companyId, ruleId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([orderId, lineSeq, userId])
+  @@index([companyId, earnedOn])
+  @@index([companyId, userId, earnedOn])
+  @@index([companyId, ruleId])
+  @@map("commission_entry")
+  @@schema("carwash")
+}
+
+/// A promotion, a visit reward or a points reward. Works only once a second person approves it.
+model WashOffer {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId     String    @map("company_id") @db.Uuid
+  /// promotion | visits | points
+  kind          String
+  name          String
+  nameAr        String?   @map("name_ar")
+  /// Taken off the service below, or off the whole order when there is none.
+  percent       Decimal   @db.Decimal(5, 2)
+  serviceId     String?   @map("service_id") @db.Uuid
+  /// Visits: only washes with this service count.
+  earnServiceId String?   @map("earn_service_id") @db.Uuid
+  /// Visits or points needed for the reward.
+  threshold     Int?
+  pointsPerUnit Decimal?  @map("points_per_unit") @db.Decimal(9, 4)
+  startsOn      DateTime  @map("starts_on") @db.Date
+  endsOn        DateTime? @map("ends_on") @db.Date
+  createdBy     String    @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  approvedBy    String?   @map("approved_by") @db.Uuid
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(6)
+  endedBy       String?   @map("ended_by") @db.Uuid
+  endedAt       DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  service     WashService?       @relation("offerTarget", fields: [companyId, serviceId], references: [companyId, id], onDelete: Restrict)
+  earnService WashService?       @relation("offerEarn", fields: [companyId, earnServiceId], references: [companyId, id], onDelete: Restrict)
+  discounts   WashDiscount[]
+  entries     WashLoyaltyEntry[]
+
+  @@unique([companyId, id])
+  @@map("offer")
+  @@schema("carwash")
+}
+
+/// Visits and points, earned and spent. Only added to.
+model WashLoyaltyEntry {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  offerId        String   @map("offer_id") @db.Uuid
+  customerId     String   @map("customer_id") @db.Uuid
+  orderId        String?  @map("order_id") @db.Uuid
+  /// earn | redeem | return | adjust
+  kind           String
+  units          Int
+  reason         String?
+  idempotencyKey String?  @map("idempotency_key") @db.Uuid
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  offer    WashOffer  @relation(fields: [companyId, offerId], references: [companyId, id], onDelete: Restrict)
+  customer Customer   @relation(fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict)
+  order    WashOrder? @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, offerId, customerId])
+  @@index([orderId])
+  @@map("loyalty_entry")
+  @@schema("carwash")
+}
+
+model WashPackageItem {
+  companyId String @map("company_id") @db.Uuid
+  packageId String @map("package_id") @db.Uuid
+  serviceId String @map("service_id") @db.Uuid
+
+  pkg     WashService @relation("washPackage", fields: [companyId, packageId], references: [companyId, id], onDelete: Cascade)
+  service WashService @relation("washPackagePart", fields: [companyId, serviceId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([packageId, serviceId])
+  @@map("package_item")
+  @@schema("carwash")
+}
+
+model WashBranchSetting {
+  branchId     String   @id @map("branch_id") @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  qcMode       String   @default("anyone") @map("qc_mode")
+  /// Car wash opening hours for bookings, in minutes of the company's day; empty until set.
+  opensMinute  Int?     @map("opens_minute")
+  closesMinute Int?     @map("closes_minute")
+  /// Weekdays without bookings, 0 = Sunday.
+  closedDays   Int[]    @default([]) @map("closed_days")
+  version      Int      @default(1)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([companyId, branchId])
+  @@map("branch_setting")
+  @@schema("carwash")
+}
+
+model WashOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  number         String
+  customerId     String    @map("customer_id") @db.Uuid
+  vehicleId      String    @map("vehicle_id") @db.Uuid
+  vehicleClass   String    @map("vehicle_class")
+  stationId      String?   @map("station_id") @db.Uuid
+  status         String    @default("waiting")
+  paused         Boolean   @default(false)
+  qcMode         String    @map("qc_mode")
+  total          Decimal   @db.Decimal(18, 2)
+  currency       String    @db.Char(3)
+  notes          String?
+  releaseReason  String?   @map("release_reason")
+  releasedBy     String?   @map("released_by") @db.Uuid
+  collectedBy    String?   @map("collected_by") @db.Uuid
+  collectedAt    DateTime? @map("collected_at") @db.Timestamptz(6)
+  cancelReason   String?   @map("cancel_reason")
+  qcBy           String?   @map("qc_by") @db.Uuid
+  idempotencyKey String    @map("idempotency_key") @db.Uuid
+  requestHash    String    @map("request_hash")
+  version        Int       @default(1)
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(6)
+  readyAt        DateTime? @map("ready_at") @db.Timestamptz(6)
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(6)
+
+  company     Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  branch      Branch                @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+  customer    Customer              @relation(fields: [companyId, customerId], references: [companyId, id], onDelete: Restrict)
+  vehicle     Vehicle               @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
+  station     Bay?                  @relation(fields: [companyId, branchId, stationId], references: [companyId, branchId, id], onDelete: Restrict)
+  lines       WashOrderLine[]
+  staff       WashOrderStaff[]
+  events      WashOrderEvent[]
+  discount    WashDiscount?
+  invoices    Invoice[]
+  materials   WashOrderMaterial[]
+  movements   StockMovement[]
+  booking     WashBooking?
+  commissions WashCommissionEntry[]
+  loyalty     WashLoyaltyEntry[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, number])
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, branchId, status])
+  @@index([companyId, branchId, createdAt(sort: Desc)])
+  @@index([companyId, vehicleId])
+  @@index([companyId, customerId])
+  @@map("wash_order")
+  @@schema("carwash")
+}
+
+/// What was sold, with its name and price frozen when the order was made.
+model WashOrderLine {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  orderId   String  @map("order_id") @db.Uuid
+  serviceId String  @map("service_id") @db.Uuid
+  seq       Int
+  name      String
+  nameAr    String? @map("name_ar")
+  kind      String
+  sheetRow  String? @map("sheet_row")
+  price     Decimal @db.Decimal(18, 2)
+
+  order   WashOrder   @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+  service WashService @relation(fields: [companyId, serviceId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([orderId, seq])
+  @@unique([orderId, serviceId])
+  @@index([companyId, serviceId])
+  @@map("order_line")
+  @@schema("carwash")
+}
+
+model WashOrderStaff {
+  companyId String @map("company_id") @db.Uuid
+  orderId   String @map("order_id") @db.Uuid
+  userId    String @map("user_id") @db.Uuid
+
+  order WashOrder @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([orderId, userId])
+  @@index([companyId, userId])
+  @@map("order_staff")
+  @@schema("carwash")
+}
+
+/// Status history: append-only.
+model WashOrderEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  kind       String
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  note       String?
+  actorId    String   @map("actor_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order WashOrder @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("order_event")
+  @@schema("carwash")
+}
+
+/// Discount agreed for a wash order. Above the company's limit another person must approve it.
+model WashDiscount {
+  orderId    String    @id @map("order_id") @db.Uuid
+  companyId  String    @map("company_id") @db.Uuid
+  pct        Decimal   @db.Decimal(7, 4)
+  reason     String?
+  setBy      String    @map("set_by") @db.Uuid
+  approvedBy String?   @map("approved_by") @db.Uuid
+  approvedAt DateTime? @map("approved_at") @db.Timestamptz(6)
+  version    Int       @default(1)
+  /// Set when an offer gave this discount.
+  offerId    String?   @map("offer_id") @db.Uuid
+
+  order WashOrder  @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict)
+  offer WashOffer? @relation(fields: [companyId, offerId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([companyId, orderId])
+  @@map("discount")
+  @@schema("carwash")
 }

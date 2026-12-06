@@ -221,6 +221,7 @@ export class ExportService {
         scope,
         locale,
         requesterName: job.requester.displayName,
+        requesterId: job.requester.id,
       });
       const t = createTranslator(locale);
       const content = input.format === 'csv' ? toCsv(table) : await toXlsx(table, t('export.meta.about'));

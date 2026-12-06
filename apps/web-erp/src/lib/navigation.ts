@@ -47,6 +47,49 @@ export function companyNavigation(
       ],
     },
     {
+      label: t('nav.groupCarWash'),
+      items: [
+        ...(can('carwash.read')
+          ? [
+              { href: `${base}/car-wash`, label: t('nav.washBoard'), icon: 'Droplets' as const },
+              {
+                href: `${base}/car-wash/dashboard`,
+                label: t('nav.washDashboard'),
+                icon: 'LayoutDashboard' as const,
+              },
+              {
+                href: `${base}/car-wash/reports`,
+                label: t('nav.washReports'),
+                icon: 'BarChart3' as const,
+              },
+              {
+                href: `${base}/car-wash/bookings`,
+                label: t('nav.washBookings'),
+                icon: 'CalendarRange' as const,
+              },
+              { href: `${base}/car-wash/history`, label: t('nav.washHistory'), icon: 'Timer' as const },
+              { href: `${base}/car-wash/services`, label: t('nav.washServices'), icon: 'Tags' as const },
+              { href: `${base}/car-wash/offers`, label: t('nav.washOffers'), icon: 'Percent' as const },
+            ]
+          : []),
+        ...(can('carwash.setup.manage') || can('carwash.order.work')
+          ? [
+              {
+                href: `${base}/car-wash/commissions`,
+                label: t('nav.washCommissions'),
+                icon: 'Users' as const,
+              },
+            ]
+          : []),
+        ...(can('carwash.setup.manage')
+          ? [{ href: `${base}/car-wash/setup`, label: t('nav.washSetup'), icon: 'LayoutGrid' as const }]
+          : []),
+        ...(can('workshop.job.read') || can('carwash.read')
+          ? [{ href: `${base}/car-wash/sheet`, label: t('nav.washSheet'), icon: 'ReceiptText' as const }]
+          : []),
+      ],
+    },
+    {
       label: t('nav.groupInventory'),
       items: can('inventory.read')
         ? [

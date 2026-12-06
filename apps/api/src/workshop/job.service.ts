@@ -583,7 +583,13 @@ export class JobService {
         let bay: { code: string; name: string } | null = null;
         if (input.bayId) {
           const b = await tx.bay.findFirst({
-            where: { id: input.bayId, companyId: job.companyId, branchId: job.branchId, active: true },
+            where: {
+              id: input.bayId,
+              companyId: job.companyId,
+              branchId: job.branchId,
+              kind: 'workshop',
+              active: true,
+            },
             include: { jobs: { select: { number: true } } },
           });
           if (!b) throw unprocessable('Choose an active bay of this branch');

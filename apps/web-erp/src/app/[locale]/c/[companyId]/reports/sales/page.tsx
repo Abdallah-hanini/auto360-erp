@@ -95,6 +95,11 @@ export default async function SalesReportPage({
               value={groupDigits(res.data.labourRevenue)}
               currency={cur}
               icon={Wrench}
+              sub={
+                res.data.washRevenue === '0.00'
+                  ? undefined
+                  : `${t('rpt.washRevenue')}: ${groupDigits(res.data.washRevenue)}`
+              }
             />
             <KpiCard
               label={t('rpt.partsRevenue')}

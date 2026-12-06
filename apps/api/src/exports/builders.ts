@@ -5,6 +5,7 @@ import { minorUnits, type CreateExportInput } from '@erp/validation';
 import type { CompanyScope } from '../auth/principal';
 import { DomainError } from '../common/errors';
 import { PrismaService } from '../infra/prisma.service';
+import { WashReportService } from '../carwash/report.service';
 import { AnalyticsService } from '../reporting/analytics.service';
 import { LedgerService } from '../reporting/ledger.service';
 import { StatementsService } from '../reporting/statements.service';
@@ -33,6 +34,7 @@ export interface BuildContext {
   scope: CompanyScope;
   locale: Locale;
   requesterName: string;
+  requesterId: string;
 }
 
 /**
@@ -49,6 +51,7 @@ export class ExportBuilders {
     private readonly ledger: LedgerService,
     private readonly statements: StatementsService,
     private readonly analytics: AnalyticsService,
+    private readonly wash: WashReportService,
   ) {}
 
   async build(input: CreateExportInput, ctx: BuildContext): Promise<ExportTable> {
@@ -71,6 +74,7 @@ export class ExportBuilders {
         const r = await reportTable(input.kind, p, ctx, t, {
           statements: this.statements,
           analytics: this.analytics,
+          wash: this.wash,
         });
         return {
           title,

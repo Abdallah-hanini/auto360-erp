@@ -31,6 +31,7 @@ export class SalesReportDto extends RangeHead {
   sales!: string;
   @ApiProperty() labourRevenue!: string;
   @ApiProperty() partsRevenue!: string;
+  @ApiProperty({ description: 'Car wash revenue, when it has its own account' }) washRevenue!: string;
   @ApiPropertyOptional({ nullable: true, type: String }) partsSharePct!: string | null;
   @ApiProperty() discounts!: string;
   @ApiProperty() tax!: string;

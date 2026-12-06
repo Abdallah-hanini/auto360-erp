@@ -38,6 +38,11 @@ export const COMPANY_PERMISSIONS = [
   'purchasing.read',
   'purchasing.manage',
   'purchasing.pay',
+  'carwash.read',
+  'carwash.order.manage',
+  'carwash.order.work',
+  'carwash.order.qc',
+  'carwash.setup.manage',
 ] as const;
 
 export type CompanyPermission = (typeof COMPANY_PERMISSIONS)[number];
@@ -77,6 +82,16 @@ export const PERMISSION_GROUPS: { id: string; permissions: CompanyPermission[] }
       'workshop.job.work',
       'workshop.job.qc',
       'workshop.pricing.manage',
+    ],
+  },
+  {
+    id: 'carwash',
+    permissions: [
+      'carwash.read',
+      'carwash.order.manage',
+      'carwash.order.work',
+      'carwash.order.qc',
+      'carwash.setup.manage',
     ],
   },
   {

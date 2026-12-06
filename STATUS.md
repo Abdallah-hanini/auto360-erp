@@ -12,6 +12,53 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-06: Car wash, wash sheet and slice 1 (not committed)
+
+- Details in `docs/CAR_WASH.md`. Owner decisions CW-1 to CW-4 recorded there.
+- Wash sheet in the layout of the shop's paper invoice (prints only; records nothing).
+- Services and prices by vehicle type, wash stations (bays of kind "wash"), wash orders with a controlled lifecycle, live board, history, per-branch quality rule. Migration `20261211090000_car_wash`; not applied to production.
+- No invoice or payment yet: completing an order means an unpaid release with a reason. Open questions before billing: continue the paper invoice numbers or not; who may approve discounts.
+- Run: format, build, unit tests, migration drift check, API integration 326/327 then the one failed file alone 6/6, web browser checks 61/61.
+- The one failure was in `sign-in.int.test.ts` (replay of an authenticator code): the test reads a fresh code, so it can fail when a 30-second window turns between two steps. Not caused by this change; not fixed.
+
+## 2026-12-06: Car wash slice 7, promotions and rewards (not committed)
+
+- Details, assumptions and limits in `docs/CAR_WASH.md`.
+- Migration `20261217090000_car_wash_offers`; not applied to production.
+- To confirm: accounting treatment of unused visits and points. Prepaid products remain deferred (CW-4).
+- Run: format, build, unit tests (API 145), migration drift check, API integration 352/352, web browser checks 67/67.
+- One test fix: `serverless.int.test.ts` now delivers earlier suites’ queued events first; the car wash tests post enough journals to fill its batch.
+
+## 2026-12-06: Car wash slice 6, dashboard and reports (not committed)
+
+- Details and limits in `docs/CAR_WASH.md`.
+- Migration `20261216090000_car_wash_reports`; not applied to production.
+- Run: format, build, unit tests (API 142), migration drift check, API integration 347/347, web browser checks 66/66.
+
+## 2026-12-06: Car wash slice 5, commissions (not committed)
+
+- Details and assumptions in `docs/CAR_WASH.md`.
+- Migration `20261215090000_car_wash_commissions`; not applied to production.
+- Run: format, build, unit tests, migration drift check, API integration 343/343, web browser checks 65/65 (one browser check order fixed and the browser suite rerun).
+
+## 2026-12-06: Car wash slice 4, bookings (not committed)
+
+- Details and limits in `docs/CAR_WASH.md`.
+- Migration `20261214090000_car_wash_bookings`; not applied to production.
+- Run: format, build, unit tests, migration drift check, API integration 340/340, web browser checks 64/64.
+
+## 2026-12-06: Car wash slice 3, consumables (not committed)
+
+- Details and assumptions in `docs/CAR_WASH.md`.
+- Migration `20261213090000_car_wash_materials`; not applied to production.
+- Run: format, build, unit tests, migration drift check, API integration 335/335, web browser checks 63/63 (one ambiguous selector in a test fixed and the browser suite rerun).
+
+## 2026-12-06: Car wash slice 2, invoices and payments (not committed)
+
+- Details and assumptions in `docs/CAR_WASH.md` (CW-5, CW-6; a free wash posts no invoice).
+- Migration `20261212090000_car_wash_billing`; not applied to production. Before the first car wash invoice the accountant must choose the car wash revenue account.
+- Run: format, build, unit tests, migration drift check, API integration 331/331, web browser checks 62/62.
+
 ## 2026-12-05: Phone experience, slice 1
 
 - Owner's mobile brief. Audit and details in `docs/MOBILE_UX.md`. Below 768 px: bottom bar with a module picker, simpler header, tables as cards, touch-sized fields, folded filters, compact dashboard.

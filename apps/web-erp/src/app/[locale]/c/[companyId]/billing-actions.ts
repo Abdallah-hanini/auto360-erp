@@ -110,6 +110,7 @@ export async function postingSettingsAction(
     stockAdjustmentAccountId: id('stockAdjustmentAccountId'),
     cogsAccountId: id('cogsAccountId'),
     partsRevenueAccountId: id('partsRevenueAccountId'),
+    washRevenueAccountId: id('washRevenueAccountId'),
     payablesAccountId: id('payablesAccountId'),
     inputTaxAccountId: id('inputTaxAccountId'),
     priceVarianceAccountId: id('priceVarianceAccountId'),

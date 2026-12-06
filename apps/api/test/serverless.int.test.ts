@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
 import request from 'supertest';
+import { OutboxDispatcher } from '../src/platform/outbox-dispatcher';
 import { api, bootApp, createUser, uid, type TestAuth } from './helpers';
 
 // Serverless runtime (Vercel): no Redis and no background timers. Exports are built inside the
@@ -21,6 +22,9 @@ beforeAll(async () => {
     REDIS_QUEUE_URL: '',
     CRON_SECRET,
   }));
+  // The suites share one database and delivery is oldest first, a limited batch per request:
+  // clear what earlier suites left waiting, so this one sees its own events delivered.
+  await app.get(OutboxDispatcher).drain(100_000);
   const admin = await createUser(prisma, { platformAdmin: true });
   token = await auth.sign(admin.sub);
   companyId = (

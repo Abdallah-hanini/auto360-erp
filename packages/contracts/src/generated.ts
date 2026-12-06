@@ -1745,6 +1745,502 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{companyId}/wash-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promotions, rewards and balances */
+        get: operations["getWashOffers"];
+        put?: never;
+        post: operations["createWashOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-offers/{offerId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["actOnWashOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-offers/{offerId}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjustWashRewards"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWashOrderOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyWashOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Car wash operations, money, customers and staff */
+        get: operations["getWashReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-commission-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWashCommissionRules"];
+        put?: never;
+        post: operations["addWashCommissionRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commissions and washes of a period */
+        get: operations["getWashCommissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings of a day and its week */
+        get: operations["getWashCalendar"];
+        put?: never;
+        post: operations["createWashBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveWashHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-bookings/{bookingId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move, check in, cancel or mark as not shown */
+        post: operations["actOnWashBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each service uses from stock */
+        get: operations["getWashRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-services/{serviceId}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveWashRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumables of one order */
+        get: operations["getWashMaterials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/materials/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record pending consumables; safe to repeat */
+        post: operations["issueWashMaterials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWashServices"];
+        put?: never;
+        post: operations["createWashService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-services/{serviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateWashService"];
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stations, open orders and those closed today */
+        get: operations["getWashBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createWashStation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-stations/{stationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateWashStation"];
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-setting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Who may approve a washed car */
+        put: operations["saveWashSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wash history of a branch */
+        get: operations["listWashOrders"];
+        put?: never;
+        /** Take a car in; safe to repeat with the same key */
+        post: operations["createWashOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWashOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an order along its lifecycle */
+        post: operations["actOnWashOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price, discount, invoices and payments */
+        get: operations["getWashBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setWashDiscount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/discount/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveWashDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invoice the wash and post it to the ledger */
+        post: operations["createWashInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-invoices/{invoiceId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordWashPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{companyId}/wash-invoices/{invoiceId}/credit-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unpaid wash invoice */
+        post: operations["creditWashInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{companyId}/tax": {
         parameters: {
             query?: never;
@@ -3194,6 +3690,8 @@ export interface components {
             sales: string;
             labourRevenue: string;
             partsRevenue: string;
+            /** @description Car wash revenue, when it has its own account */
+            washRevenue: string;
             partsSharePct?: string | null;
             discounts: string;
             tax: string;
@@ -3637,7 +4135,7 @@ export interface components {
         };
         CreateExportDto: {
             /** @enum {string} */
-            kind: "trial_balance" | "general_ledger" | "journal_lines" | "profit_and_loss" | "balance_sheet" | "receivables_aging" | "payables_aging" | "cash_flow" | "tax_summary" | "sales" | "stock_movement";
+            kind: "trial_balance" | "general_ledger" | "journal_lines" | "profit_and_loss" | "balance_sheet" | "receivables_aging" | "payables_aging" | "cash_flow" | "tax_summary" | "sales" | "stock_movement" | "car_wash";
             /** @enum {string} */
             format: "csv" | "xlsx";
             /**
@@ -3654,7 +4152,7 @@ export interface components {
         ExportJobDto: {
             id: string;
             /** @enum {string} */
-            kind: "trial_balance" | "general_ledger" | "journal_lines" | "profit_and_loss" | "balance_sheet" | "receivables_aging" | "payables_aging" | "cash_flow" | "tax_summary" | "sales" | "stock_movement";
+            kind: "trial_balance" | "general_ledger" | "journal_lines" | "profit_and_loss" | "balance_sheet" | "receivables_aging" | "payables_aging" | "cash_flow" | "tax_summary" | "sales" | "stock_movement" | "car_wash";
             /** @enum {string} */
             format: "csv" | "xlsx";
             /** @enum {string} */
@@ -4556,6 +5054,793 @@ export interface components {
             /** @description Oldest first (up to 500) */
             orders: components["schemas"]["SpecialOrderDto"][];
         };
+        WashServiceNameDto: {
+            id: string;
+            name: string;
+            nameAr: string | null;
+        };
+        WashOfferDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "promotion" | "visits" | "points";
+            name: string;
+            nameAr: string | null;
+            percent: string;
+            /** @description Empty: the whole order */
+            service: components["schemas"]["WashServiceNameDto"] | null;
+            earnService: components["schemas"]["WashServiceNameDto"] | null;
+            threshold: number | null;
+            pointsPerUnit: string | null;
+            startsOn: string;
+            endsOn: string | null;
+            /** @enum {string} */
+            status: "proposed" | "approved" | "ended";
+            running: boolean;
+            createdByName: string;
+            approvedByName: string | null;
+            canApprove: boolean;
+            canEnd: boolean;
+        };
+        WashBalanceDto: {
+            offerId: string;
+            offerName: string;
+            offerNameAr: string | null;
+            customerId: string;
+            customerName: string;
+            units: number;
+        };
+        WashOffersDto: {
+            today: string;
+            canCreate: boolean;
+            services: components["schemas"]["WashServiceNameDto"][];
+            /** @description Newest first */
+            offers: components["schemas"]["WashOfferDto"][];
+            /** @description Empty unless the caller runs offers; at most 200 */
+            balances: components["schemas"]["WashBalanceDto"][];
+        };
+        CreateWashOfferDto: {
+            /** @enum {string} */
+            kind: "promotion" | "visits" | "points";
+            name: string;
+            nameAr?: string;
+            /** @example 100 */
+            percent: string;
+            serviceId?: string | null;
+            earnServiceId?: string | null;
+            threshold?: number;
+            pointsPerUnit?: string;
+            /** @example 2026-12-10 */
+            startsOn: string;
+            endsOn?: string | null;
+        };
+        WashOfferActionDto: {
+            /** @enum {string} */
+            action: "approve" | "end";
+        };
+        WashLoyaltyAdjustDto: {
+            customerId: string;
+            units: number;
+            reason: string;
+            idempotencyKey: string;
+        };
+        WashOrderOfferDto: {
+            id: string;
+            kind: string;
+            name: string;
+            nameAr: string | null;
+            percent: string;
+            balance: number | null;
+            threshold: number | null;
+            applied: boolean;
+            /** @enum {string|null} */
+            blocked: "service" | "balance" | null;
+            canApply: boolean;
+        };
+        WashOrderOffersDto: {
+            discountVersion: number;
+            offers: components["schemas"]["WashOrderOfferDto"][];
+        };
+        ApplyWashOfferDto: {
+            version: number;
+            offerId: string;
+        };
+        WashLiveVehicleDto: {
+            orderId: string;
+            orderNumber: string;
+            plate: string;
+            status: string;
+            branchCode: string;
+            since: string;
+        };
+        WashNowDto: {
+            waiting: number;
+            washing: number;
+            quality: number;
+            ready: number;
+            /** @description Open orders, oldest first */
+            vehicles: components["schemas"]["WashLiveVehicleDto"][];
+        };
+        WashDayCountDto: {
+            date: string;
+            taken: number;
+            completed: number;
+            cancelled: number;
+        };
+        WashHourCountDto: {
+            hour: number;
+            orders: number;
+        };
+        WashStationUseDto: {
+            code: string;
+            name: string;
+            branchCode: string;
+            washes: number;
+            busyMinutes: number;
+            /** @description Empty when the branch has no wash hours */
+            utilisationPct: string | null;
+        };
+        WashOperationsDto: {
+            taken: number;
+            completed: number;
+            cancelled: number;
+            servicesCompleted: number;
+            averageWaitMinutes: number | null;
+            averageServiceMinutes: number | null;
+            byDay: components["schemas"]["WashDayCountDto"][];
+            byHour: components["schemas"]["WashHourCountDto"][];
+            stations: components["schemas"]["WashStationUseDto"][];
+        };
+        WashServiceSoldDto: {
+            name: string;
+            nameAr: string;
+            kind: string;
+            quantity: number;
+        };
+        WashTopCustomerDto: {
+            name: string;
+            visits: number;
+            spent: string | null;
+            /** @description All car wash sales to them, ever */
+            lifetime: string | null;
+        };
+        WashCustomersDto: {
+            served: number;
+            returning: number;
+            new: number;
+            /** @description Came more than once in the period */
+            repeat: number;
+            averageVisits: string | null;
+            averageSpend: string | null;
+            top: components["schemas"]["WashTopCustomerDto"][];
+        };
+        WashSalesDayDto: {
+            date: string;
+            sales: string;
+        };
+        WashSalesMonthDto: {
+            month: string;
+            sales: string;
+        };
+        WashSalesServiceDto: {
+            name: string;
+            nameAr: string;
+            kind: string;
+            amount: string;
+        };
+        WashMoneyDto: {
+            /** @description Invoices less credit notes, without tax */
+            sales: string;
+            invoices: number;
+            creditNotes: number;
+            refunds: string;
+            averageOrderValue: string | null;
+            discounts: string | null;
+            tax: string | null;
+            /** @description Cost of consumables issued to washes */
+            consumables: string | null;
+            /** @description Sales less consumables; labour is not counted */
+            margin: string | null;
+            /** @description What those invoices posted to the wash revenue account */
+            accountRevenue: string | null;
+            reconciled: boolean | null;
+            /** @description The wash revenue account; whole-company reports only */
+            ledgerRevenue: string | null;
+            otherEntries: string | null;
+            byDay: components["schemas"]["WashSalesDayDto"][];
+            byMonth: components["schemas"]["WashSalesMonthDto"][];
+            byService: components["schemas"]["WashSalesServiceDto"][];
+            /** @description Sales of washes with nobody assigned */
+            unassigned: string;
+        };
+        WashStaffFigureDto: {
+            userId: string;
+            name: string;
+            washes: number;
+            averageMinutes: number | null;
+            /** @description Their equal share of the sales they washed */
+            revenue: string | null;
+            commission: string | null;
+        };
+        WashStaffChoiceDto: {
+            id: string;
+            name: string;
+        };
+        WashReportOptionsDto: {
+            services: components["schemas"]["WashServiceNameDto"][];
+            staff: components["schemas"]["WashStaffChoiceDto"][];
+        };
+        WashReportDto: {
+            from: string;
+            to: string;
+            /** @example QAR */
+            currency: string;
+            asOf: string;
+            now: components["schemas"]["WashNowDto"];
+            operations: components["schemas"]["WashOperationsDto"];
+            /** @description Most sold first */
+            services: components["schemas"]["WashServiceSoldDto"][];
+            customers: components["schemas"]["WashCustomersDto"];
+            /** @description Empty without financial reporting */
+            money: components["schemas"]["WashMoneyDto"] | null;
+            staff: components["schemas"]["WashStaffFigureDto"][];
+            options: components["schemas"]["WashReportOptionsDto"];
+        };
+        WashCommissionRuleDto: {
+            id: string;
+            /** @description Empty: every service without its own rule */
+            serviceName: string | null;
+            serviceNameAr: string | null;
+            /** @enum {string} */
+            kind: "fixed" | "percent";
+            /** @example 12.5 */
+            value: string;
+            effectiveFrom: string;
+            inForce: boolean;
+            createdByName: string;
+        };
+        WashCommissionRulesDto: {
+            canManage: boolean;
+            today: string;
+            services: components["schemas"]["WashServiceNameDto"][];
+            /** @description Newest first */
+            rules: components["schemas"]["WashCommissionRuleDto"][];
+        };
+        CreateWashCommissionRuleDto: {
+            serviceId?: string | null;
+            /** @enum {string} */
+            kind: "fixed" | "percent";
+            /** @example 2.50 */
+            value: string;
+            /** @example 2026-12-10 */
+            effectiveFrom: string;
+        };
+        WashStaffEarningDto: {
+            userId: string;
+            name: string;
+            /** @description Washes completed in the period */
+            washes: number;
+            averageMinutes: number | null;
+            /** @description Washes that failed a quality check */
+            sentBack: number;
+            amount: string;
+        };
+        WashCommissionEntryDto: {
+            orderId: string;
+            orderNumber: string;
+            date: string;
+            serviceName: string;
+            serviceNameAr: string;
+            staffName: string;
+            /** @enum {string} */
+            ruleKind: "fixed" | "percent";
+            ruleValue: string;
+            base: string;
+            total: string;
+            sharers: number;
+            amount: string;
+        };
+        WashCommissionReportDto: {
+            from: string;
+            to: string;
+            /** @example QAR */
+            currency: string;
+            /** @description False: only the caller’s own */
+            everyone: boolean;
+            total: string;
+            staff: components["schemas"]["WashStaffEarningDto"][];
+            entryCount: number;
+            /** @description Newest first, at most 500 */
+            entries: components["schemas"]["WashCommissionEntryDto"][];
+        };
+        WashHoursDto: {
+            /** @example 08:00 */
+            opens: string;
+            /** @example 22:00 */
+            closes: string;
+            /** @description Weekdays without bookings, 0 = Sunday */
+            closedDays: number[];
+        };
+        WashBookingStationDto: {
+            id: string;
+            label: string;
+        };
+        WashBookingDayDto: {
+            date: string;
+            open: boolean;
+            booked: number;
+        };
+        WashBookingDto: {
+            id: string;
+            /** @enum {string} */
+            status: "booked" | "arrived" | "cancelled" | "no_show";
+            version: number;
+            /**
+             * @description On the company’s clock
+             * @example 10:30
+             */
+            time: string;
+            minutes: number;
+            plate: string;
+            vehicleName: string;
+            customerName: string;
+            customerPhone: string;
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            serviceNames: string[];
+            serviceNamesAr: string[];
+            stationId: string;
+            stationLabel: string;
+            notes: string | null;
+            cancelledReason: string | null;
+            washOrderId: string | null;
+            washOrderNumber: string | null;
+            /** @description arrive, reschedule, cancel, no_show */
+            actions: string[];
+        };
+        WashCalendarDto: {
+            branchId: string;
+            date: string;
+            today: string;
+            /** @example QAR */
+            currency: string;
+            settingVersion: number;
+            hours: components["schemas"]["WashHoursDto"] | null;
+            canBook: boolean;
+            canSetup: boolean;
+            stations: components["schemas"]["WashBookingStationDto"][];
+            /** @description The week of the date, Sunday first */
+            week: components["schemas"]["WashBookingDayDto"][];
+            bookings: components["schemas"]["WashBookingDto"][];
+        };
+        SaveWashHoursDto: {
+            /** @example 08:00 */
+            opens: string;
+            /** @example 22:00 */
+            closes: string;
+            /** @description Weekdays without bookings, 0 = Sunday */
+            closedDays: number[];
+            version: number;
+        };
+        CreateWashBookingDto: {
+            vehicleId: string;
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            serviceIds: string[];
+            /** @example 2026-12-10 */
+            date: string;
+            /** @example 10:30 */
+            time: string;
+            /** @description A station id or "auto" */
+            stationId?: string;
+            notes?: string | null;
+        };
+        WashBookingActionDto: {
+            /** @enum {string} */
+            action: "reschedule" | "arrive" | "no_show" | "cancel";
+            version: number;
+            date?: string;
+            time?: string;
+            stationId?: string;
+            reason?: string;
+        };
+        WashPartOptionDto: {
+            sku: string;
+            name: string;
+            nameAr: string | null;
+            /** @example L */
+            unit: string;
+        };
+        WashRuleDto: {
+            sku: string;
+            name: string;
+            nameAr: string | null;
+            /** @example L */
+            unit: string;
+            /** @example 0.250 */
+            quantity: string;
+        };
+        WashServiceRulesDto: {
+            serviceId: string;
+            version: number;
+            materials: components["schemas"]["WashRuleDto"][];
+        };
+        WashRulesDto: {
+            canManage: boolean;
+            /** @description Active parts, only when the caller can change */
+            parts: components["schemas"]["WashPartOptionDto"][];
+            services: components["schemas"]["WashServiceRulesDto"][];
+        };
+        WashRuleInputDto: {
+            sku: string;
+            /** @example 0.25 */
+            quantity: string;
+        };
+        SaveWashRulesDto: {
+            /** @description The service’s version */
+            version: number;
+            materials: components["schemas"]["WashRuleInputDto"][];
+        };
+        WashMaterialDto: {
+            sku: string;
+            name: string;
+            nameAr: string | null;
+            /** @example L */
+            unit: string;
+            /** @example 0.250 */
+            quantity: string;
+            /** @enum {string} */
+            status: "planned" | "pending" | "issued";
+            /** @enum {string|null} */
+            problem: "accounts" | "stock" | null;
+            movementNumber: string | null;
+            /** @description Only for car wash or stock managers */
+            cost: string | null;
+        };
+        WashMaterialsDto: {
+            /** @example QAR */
+            currency: string;
+            canIssue: boolean;
+            totalCost: string | null;
+            materials: components["schemas"]["WashMaterialDto"][];
+        };
+        WashPriceDto: {
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            /** @example 30.00 */
+            price: string;
+        };
+        WashServiceDto: {
+            id: string;
+            /** @example BODY */
+            code: string;
+            name: string;
+            nameAr: string | null;
+            /** @enum {string} */
+            kind: "wash" | "addon" | "package";
+            durationMinutes: number;
+            /** @enum {string|null} */
+            sheetRow: "auto" | "body" | "jack" | "grease" | "no_grease" | null;
+            active: boolean;
+            version: number;
+            /** @description Offered to the classes listed */
+            prices: components["schemas"]["WashPriceDto"][];
+            /** @description Packages: the services held */
+            includes: string[];
+        };
+        WashServiceListDto: {
+            /** @example QAR */
+            currency: string;
+            canManage: boolean;
+            services: components["schemas"]["WashServiceDto"][];
+        };
+        CreateWashServiceDto: {
+            code: string;
+            /** @enum {string} */
+            kind: "wash" | "addon" | "package";
+            name: string;
+            nameAr?: string | null;
+            durationMinutes: number;
+            /** @enum {string|null} */
+            sheetRow?: "auto" | "body" | "jack" | "grease" | "no_grease" | null;
+            prices: components["schemas"]["WashPriceDto"][];
+            includes?: string[];
+        };
+        UpdateWashServiceDto: {
+            version: number;
+            active: boolean;
+            name: string;
+            nameAr?: string | null;
+            durationMinutes: number;
+            /** @enum {string|null} */
+            sheetRow?: "auto" | "body" | "jack" | "grease" | "no_grease" | null;
+            prices: components["schemas"]["WashPriceDto"][];
+            includes?: string[];
+        };
+        WashStationDto: {
+            id: string;
+            /** @example W1 */
+            code: string;
+            name: string;
+            active: boolean;
+            version: number;
+            /** @description The order on this station now */
+            orderNumber: string | null;
+        };
+        WashStaffDto: {
+            id: string;
+            name: string;
+        };
+        WashCardDto: {
+            id: string;
+            /** @example CW-2026-000001 */
+            number: string;
+            /** @enum {string} */
+            status: "waiting" | "assigned" | "washing" | "quality_check" | "ready" | "completed" | "cancelled";
+            paused: boolean;
+            version: number;
+            plate: string;
+            vehicleName: string;
+            customerName: string;
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            stationId: string | null;
+            stationLabel: string | null;
+            staffIds: string[];
+            staffNames: string[];
+            serviceNames: string[];
+            /** @description Arabic names, English where none is set */
+            serviceNamesAr: string[];
+            /** @example 30.00 */
+            total: string;
+            currency: string;
+            /** @description Paid in full, or free by an allowed discount */
+            cleared: boolean;
+            createdAt: string;
+            startedAt: string | null;
+            /** @description What the caller can do now */
+            actions: ("assign" | "unassign" | "start" | "pause" | "resume" | "finish" | "pass" | "fail" | "collect" | "release" | "cancel")[];
+        };
+        WashBoardDto: {
+            branchId: string;
+            currency: string;
+            /** @enum {string} */
+            qcMode: "none" | "anyone" | "second_person";
+            /** @description 0 until the branch saves a setting */
+            settingVersion: number;
+            canOrder: boolean;
+            canSetup: boolean;
+            /** @description By code; inactive ones only for setup */
+            stations: components["schemas"]["WashStationDto"][];
+            /** @description People who can wash here; empty unless canOrder */
+            staff: components["schemas"]["WashStaffDto"][];
+            /** @description Open orders and those closed today, oldest first */
+            orders: components["schemas"]["WashCardDto"][];
+        };
+        CreateWashStationDto: {
+            /** @example W1 */
+            code: string;
+            name: string;
+        };
+        UpdateWashStationDto: {
+            version: number;
+            name: string;
+            active: boolean;
+        };
+        WashSettingDto: {
+            version: number;
+            /** @enum {string} */
+            qcMode: "none" | "anyone" | "second_person";
+        };
+        WashHistoryDto: {
+            /** @description Newest first */
+            orders: components["schemas"]["WashCardDto"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        CreateWashOrderDto: {
+            /** Format: uuid */
+            idempotencyKey: string;
+            vehicleId: string;
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            serviceIds: string[];
+            staffIds?: string[];
+            /** @description A station id, "auto", or null to wait */
+            stationId?: string | null;
+            notes?: string | null;
+        };
+        WashLineDto: {
+            name: string;
+            nameAr: string | null;
+            /** @enum {string} */
+            kind: "wash" | "addon" | "package";
+            price: string;
+            /** @enum {string|null} */
+            sheetRow: "auto" | "body" | "jack" | "grease" | "no_grease" | null;
+        };
+        WashEventDto: {
+            kind: string;
+            /** @enum {string} */
+            toStatus: "waiting" | "assigned" | "washing" | "quality_check" | "ready" | "completed" | "cancelled";
+            note: string | null;
+            actorName: string;
+            at: string;
+        };
+        WashOrderDto: {
+            id: string;
+            /** @example CW-2026-000001 */
+            number: string;
+            /** @enum {string} */
+            status: "waiting" | "assigned" | "washing" | "quality_check" | "ready" | "completed" | "cancelled";
+            paused: boolean;
+            version: number;
+            plate: string;
+            vehicleName: string;
+            customerName: string;
+            /** @enum {string} */
+            vehicleClass: "saloon" | "suv_small" | "suv_big" | "truck";
+            stationId: string | null;
+            stationLabel: string | null;
+            staffIds: string[];
+            staffNames: string[];
+            serviceNames: string[];
+            /** @description Arabic names, English where none is set */
+            serviceNamesAr: string[];
+            /** @example 30.00 */
+            total: string;
+            currency: string;
+            /** @description Paid in full, or free by an allowed discount */
+            cleared: boolean;
+            createdAt: string;
+            startedAt: string | null;
+            /** @description What the caller can do now */
+            actions: ("assign" | "unassign" | "start" | "pause" | "resume" | "finish" | "pass" | "fail" | "collect" | "release" | "cancel")[];
+            branchId: string;
+            vehicleId: string;
+            customerPhone: string;
+            /** @enum {string} */
+            qcMode: "none" | "anyone" | "second_person";
+            notes: string | null;
+            releaseReason: string | null;
+            cancelReason: string | null;
+            lines: components["schemas"]["WashLineDto"][];
+            events: components["schemas"]["WashEventDto"][];
+            /** @description Only when the caller can assign */
+            staffOptions: components["schemas"]["WashStaffDto"][];
+            /** @description Free stations, and this order’s own */
+            stationOptions: components["schemas"]["WashStationDto"][];
+        };
+        WashActionDto: {
+            /** @enum {string} */
+            action: "assign" | "unassign" | "start" | "pause" | "resume" | "finish" | "pass" | "fail" | "collect" | "release" | "cancel";
+            version: number;
+            /** @description assign */
+            staffIds?: string[];
+            /** @description assign: a station id or "auto" */
+            stationId?: string;
+            /** @description fail, release, cancel */
+            reason?: string;
+        };
+        InvoiceLineDto: {
+            lineNo: number;
+            /** @enum {string} */
+            kind: "labour" | "part";
+            description: string;
+            hours: string;
+            rate: string;
+            amount: string;
+        };
+        PaymentDto: {
+            id: string;
+            /** @example RC-2026-000001 */
+            number: string;
+            /** @enum {string} */
+            method: "cash" | "card" | "bank";
+            amount: string;
+            reference?: string | null;
+            receivedByName: string;
+            /** Format: date-time */
+            receivedAt: string;
+            journalNumber: string;
+        };
+        InvoiceDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "invoice" | "credit_note";
+            /** @example INV-2026-000001 */
+            number: string;
+            /** @example 2026-11-29 */
+            invoiceDate: string;
+            currency: string;
+            customerName: string;
+            quoteId?: string | null;
+            quoteNumber?: string | null;
+            washOrderId?: string | null;
+            subtotal: string;
+            discountAmount: string;
+            netAmount: string;
+            taxAmount: string;
+            total: string;
+            taxCode?: string | null;
+            taxPct?: string | null;
+            pricesIncludeTax: boolean;
+            /** @description Invoice cancelled by a credit note */
+            credited: boolean;
+            /** @description Credit note: the invoice number it cancels */
+            creditOfNumber?: string | null;
+            reason?: string | null;
+            /** @description Total minus payments (0 for credit notes) */
+            balance: string;
+            journalId: string;
+            journalNumber: string;
+            createdByName: string;
+            /** Format: date-time */
+            createdAt: string;
+            lines: components["schemas"]["InvoiceLineDto"][];
+            payments: components["schemas"]["PaymentDto"][];
+            /** @description pay, credit */
+            actions: string[];
+        };
+        WashBillingDto: {
+            orderId: string;
+            currency: string;
+            /** @description Priced now, or as it would be invoiced */
+            subtotal: string;
+            discountAmount: string;
+            taxAmount: string;
+            total: string;
+            taxCode: string | null;
+            pricesIncludeTax: boolean;
+            /** @example 0.0000 */
+            discountPct: string;
+            discountReason: string | null;
+            /** @description 0 until a discount is entered */
+            discountVersion: number;
+            discountLimitPct: string;
+            discountSetByName: string | null;
+            discountApprovedByName: string | null;
+            discountNeedsApproval: boolean;
+            /** @description Discounted to nothing: no invoice */
+            free: boolean;
+            canDiscount: boolean;
+            canApproveDiscount: boolean;
+            canInvoice: boolean;
+            canPay: boolean;
+            /** @description Posting accounts still to be chosen */
+            missingAccounts: string[];
+            /** @description Owed on the standing invoice */
+            balance: string | null;
+            /** @description Invoices and credit notes, newest first */
+            documents: components["schemas"]["InvoiceDto"][];
+        };
+        WashDiscountDto: {
+            version: number;
+            /** @example 10 */
+            discountPct: string;
+            /** @description Needed above zero */
+            reason?: string;
+        };
+        WashDiscountApprovalDto: {
+            version: number;
+        };
+        WashInvoiceDto: {
+            /** @description The total on screen, only compared */
+            total: string;
+        };
+        RecordPaymentDto: {
+            /** @enum {string} */
+            method: "cash" | "card" | "bank";
+            /** @example 100.00 */
+            amount: string;
+            /** @description Required for card and bank */
+            reference?: string | null;
+            /** @description A new UUID per payment form; repeats return the same payment */
+            idempotencyKey: string;
+        };
+        CreditNoteDto: {
+            reason: string;
+        };
         AccountRefDto: {
             id: string;
             code: string;
@@ -4797,6 +6082,7 @@ export interface components {
             /** @description Cost of parts sold */
             cogsAccount?: components["schemas"]["AccountRefDto"] | null;
             partsRevenueAccount?: components["schemas"]["AccountRefDto"] | null;
+            washRevenueAccount?: components["schemas"]["AccountRefDto"] | null;
             payablesAccount?: components["schemas"]["AccountRefDto"] | null;
             inputTaxAccount?: components["schemas"]["AccountRefDto"] | null;
             priceVarianceAccount?: components["schemas"]["AccountRefDto"] | null;
@@ -4818,69 +6104,11 @@ export interface components {
             stockAdjustmentAccountId?: string | null;
             cogsAccountId?: string | null;
             partsRevenueAccountId?: string | null;
+            washRevenueAccountId?: string | null;
             payablesAccountId?: string | null;
             inputTaxAccountId?: string | null;
             priceVarianceAccountId?: string | null;
             transitAccountId?: string | null;
-        };
-        InvoiceLineDto: {
-            lineNo: number;
-            /** @enum {string} */
-            kind: "labour" | "part";
-            description: string;
-            hours: string;
-            rate: string;
-            amount: string;
-        };
-        PaymentDto: {
-            id: string;
-            /** @example RC-2026-000001 */
-            number: string;
-            /** @enum {string} */
-            method: "cash" | "card" | "bank";
-            amount: string;
-            reference?: string | null;
-            receivedByName: string;
-            /** Format: date-time */
-            receivedAt: string;
-            journalNumber: string;
-        };
-        InvoiceDto: {
-            id: string;
-            /** @enum {string} */
-            kind: "invoice" | "credit_note";
-            /** @example INV-2026-000001 */
-            number: string;
-            /** @example 2026-11-29 */
-            invoiceDate: string;
-            currency: string;
-            customerName: string;
-            quoteId: string;
-            quoteNumber?: string | null;
-            subtotal: string;
-            discountAmount: string;
-            netAmount: string;
-            taxAmount: string;
-            total: string;
-            taxCode?: string | null;
-            taxPct?: string | null;
-            pricesIncludeTax: boolean;
-            /** @description Invoice cancelled by a credit note */
-            credited: boolean;
-            /** @description Credit note: the invoice number it cancels */
-            creditOfNumber?: string | null;
-            reason?: string | null;
-            /** @description Total minus payments (0 for credit notes) */
-            balance: string;
-            journalId: string;
-            journalNumber: string;
-            createdByName: string;
-            /** Format: date-time */
-            createdAt: string;
-            lines: components["schemas"]["InvoiceLineDto"][];
-            payments: components["schemas"]["PaymentDto"][];
-            /** @description pay, credit */
-            actions: string[];
         };
         UnpaidReleaseDto: {
             byName: string;
@@ -4910,19 +6138,6 @@ export interface components {
         CreateInvoiceDto: {
             /** @description The approved quote to invoice */
             quoteId: string;
-        };
-        RecordPaymentDto: {
-            /** @enum {string} */
-            method: "cash" | "card" | "bank";
-            /** @example 100.00 */
-            amount: string;
-            /** @description Required for card and bank */
-            reference?: string | null;
-            /** @description A new UUID per payment form; repeats return the same payment */
-            idempotencyKey: string;
-        };
-        CreditNoteDto: {
-            reason: string;
         };
         ReleaseUnpaidDto: {
             version: number;
@@ -8825,6 +10040,868 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpecialOrderListDto"];
+                };
+            };
+        };
+    };
+    getWashOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOffersDto"];
+                };
+            };
+        };
+    };
+    createWashOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashOfferDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOffersDto"];
+                };
+            };
+        };
+    };
+    actOnWashOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashOfferActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOffersDto"];
+                };
+            };
+        };
+    };
+    adjustWashRewards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashLoyaltyAdjustDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOffersDto"];
+                };
+            };
+        };
+    };
+    getWashOrderOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOrderOffersDto"];
+                };
+            };
+        };
+    };
+    applyWashOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyWashOfferDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOrderOffersDto"];
+                };
+            };
+        };
+    };
+    getWashReport: {
+        parameters: {
+            query?: {
+                staffId?: string;
+                serviceId?: string;
+                branchId?: string;
+                to?: string;
+                from?: string;
+            };
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashReportDto"];
+                };
+            };
+        };
+    };
+    getWashCommissionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCommissionRulesDto"];
+                };
+            };
+        };
+    };
+    addWashCommissionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashCommissionRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCommissionRulesDto"];
+                };
+            };
+        };
+    };
+    getWashCommissions: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                to?: string;
+                from?: string;
+            };
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCommissionReportDto"];
+                };
+            };
+        };
+    };
+    getWashCalendar: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; today when left out */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCalendarDto"];
+                };
+            };
+        };
+    };
+    createWashBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashBookingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCalendarDto"];
+                };
+            };
+        };
+    };
+    saveWashHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWashHoursDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCalendarDto"];
+                };
+            };
+        };
+    };
+    actOnWashBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashBookingActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashCalendarDto"];
+                };
+            };
+        };
+    };
+    getWashRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashRulesDto"];
+                };
+            };
+        };
+    };
+    saveWashRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWashRulesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashRulesDto"];
+                };
+            };
+        };
+    };
+    getWashMaterials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashMaterialsDto"];
+                };
+            };
+        };
+    };
+    issueWashMaterials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashMaterialsDto"];
+                };
+            };
+        };
+    };
+    listWashServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashServiceListDto"];
+                };
+            };
+        };
+    };
+    createWashService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashServiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashServiceListDto"];
+                };
+            };
+        };
+    };
+    updateWashService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWashServiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashServiceListDto"];
+                };
+            };
+        };
+    };
+    getWashBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBoardDto"];
+                };
+            };
+        };
+    };
+    createWashStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashStationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBoardDto"];
+                };
+            };
+        };
+    };
+    updateWashStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stationId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWashStationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBoardDto"];
+                };
+            };
+        };
+    };
+    saveWashSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashSettingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBoardDto"];
+                };
+            };
+        };
+    };
+    listWashOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+                q?: string;
+                status?: "waiting" | "assigned" | "washing" | "quality_check" | "ready" | "completed" | "cancelled";
+            };
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashHistoryDto"];
+                };
+            };
+        };
+    };
+    createWashOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWashOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOrderDto"];
+                };
+            };
+        };
+    };
+    getWashOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOrderDto"];
+                };
+            };
+        };
+    };
+    actOnWashOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashOrderDto"];
+                };
+            };
+        };
+    };
+    getWashBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
+                };
+            };
+        };
+    };
+    setWashDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashDiscountDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
+                };
+            };
+        };
+    };
+    approveWashDiscount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashDiscountApprovalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
+                };
+            };
+        };
+    };
+    createWashInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WashInvoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
+                };
+            };
+        };
+    };
+    recordWashPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoiceId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
+                };
+            };
+        };
+    };
+    creditWashInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoiceId: string;
+                companyId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WashBillingDto"];
                 };
             };
         };

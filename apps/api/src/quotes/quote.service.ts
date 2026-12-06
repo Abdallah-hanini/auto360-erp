@@ -11,6 +11,7 @@ import { formatDocumentNumber, nextDocumentNumber } from '../platform/sequence';
 import { effectiveOn, isoDate } from '../settings/effective';
 import { localTime } from '../workshop/scheduling';
 import type { JobQuotesDto, QuoteDto } from './quote.dto';
+import { salesPricing } from '../billing/sales-pricing';
 import { quoteTotals } from './quote-math';
 
 type Tx = Prisma.TransactionClient;
@@ -55,35 +56,15 @@ export class QuoteService {
 
   /** Labour rate, tax and discount limit in force on `date` for the job's branch. */
   private async pricing(db: Tx | PrismaService, companyId: string, branchId: string, date: string) {
-    const [rates, tax, settings] = await Promise.all([
+    const [rates, sales] = await Promise.all([
       db.labourRate.findMany({ where: { companyId, branchId } }),
-      db.taxSettings.findUnique({
-        where: { companyId },
-        include: { defaultTaxCode: { include: { rates: true } } },
-      }),
-      db.pricingSettings.findUnique({ where: { companyId } }),
+      salesPricing(db, companyId, date),
     ]);
     const rate = effectiveOn(
       rates.map((r) => ({ ...r, effectiveFrom: isoDate(r.effectiveFrom) })),
       date,
     );
-    const code = tax?.defaultTaxCode ?? null;
-    const taxRate = code
-      ? effectiveOn(
-          code.rates.map((r) => ({ ...r, effectiveFrom: isoDate(r.effectiveFrom) })),
-          date,
-        )
-      : null;
-    if (code && !taxRate)
-      throw unprocessable(`Tax ${code.code} has no rate on ${date}; the accountant must add one`);
-    return {
-      rate: rate?.rate ?? null,
-      taxCodeId: code?.id ?? null,
-      taxCode: code?.code ?? null,
-      taxPct: taxRate?.ratePct ?? null,
-      pricesIncludeTax: tax?.pricesIncludeTax ?? false,
-      limit: settings?.managerDiscountLimitPct ?? new D(0),
-    };
+    return { rate: rate?.rate ?? null, ...sales };
   }
 
   /** Rebuild a draft's lines from the job's tasks and price it with today's settings. */

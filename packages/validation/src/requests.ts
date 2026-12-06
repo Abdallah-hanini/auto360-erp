@@ -251,6 +251,7 @@ export const EXPORT_KINDS = [
   'tax_summary',
   'sales',
   'stock_movement',
+  'car_wash',
 ] as const;
 /** Kinds read at a cut-off date: their params carry only `to` (the date) and an optional branch. */
 export const AS_OF_EXPORT_KINDS = ['balance_sheet', 'receivables_aging', 'payables_aging'] as const;
@@ -269,6 +270,7 @@ export const EXPORT_PERMISSION: Record<ExportKind, string> = {
   tax_summary: 'reports.financial.read',
   sales: 'reports.financial.read',
   stock_movement: 'inventory.read',
+  car_wash: 'reports.financial.read',
 };
 const exportRange = { from: isoDate, to: isoDate, branchId: uuid.optional() };
 const exportCommon = { format: z.enum(EXPORT_FORMATS), locale: z.enum(['en', 'ar']).default('en') };
@@ -320,6 +322,18 @@ export const createExportSchema = z.discriminatedUnion('kind', [
         .refine(...rangeBounded),
     }),
   ),
+  z.object({
+    kind: z.literal('car_wash'),
+    ...exportCommon,
+    params: z
+      .object({ ...exportRange, serviceId: uuid.optional(), staffId: uuid.optional() })
+      .strict()
+      .refine(...rangeOrdered)
+      .refine((v) => (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 < 366, {
+        path: ['to'],
+        message: 'at most a year',
+      }),
+  }),
   ...AS_OF_EXPORT_KINDS.map((kind) =>
     z.object({
       kind: z.literal(kind),

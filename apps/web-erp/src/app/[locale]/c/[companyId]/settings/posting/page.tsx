@@ -19,6 +19,7 @@ const FIELDS = [
   { key: 'stockAdjustment', type: 'expense' },
   { key: 'cogs', type: 'expense' },
   { key: 'partsRevenue', type: 'revenue' },
+  { key: 'washRevenue', type: 'revenue' },
   { key: 'payables', type: 'liability' },
   { key: 'inputTax', type: 'asset' },
   { key: 'priceVariance', type: 'expense' },

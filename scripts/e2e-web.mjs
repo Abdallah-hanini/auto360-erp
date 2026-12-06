@@ -1035,6 +1035,109 @@ async function main() {
       await page.locator('#results-vehicle-title').locator('xpath=../..').getByText('123 456').waitFor();
     });
 
+    await check('Car wash sheet: filled from the vehicle, one A4 page, fits a phone', async () => {
+      await page.goto(`${base()}/search?q=123456`);
+      await page.locator('#results-vehicle-title').locator('xpath=../..').getByRole('link').first().click();
+      await page.waitForURL(/\/vehicles\/[0-9a-f-]{36}$/);
+      await page.locator('main').getByRole('link', { name: 'Car wash sheet' }).click();
+      await page.waitForURL(/car-wash\/sheet\?vehicle=/);
+      const sheet = page.locator('[data-sheet="wash"]');
+      await sheet.locator('[data-wash-field="wash.plate"]').getByText('123 456').waitFor();
+      for (const k of ['wash.name', 'wash.mobile', 'wash.model', 'wash.date', 'wash.time'])
+        assert((await sheet.locator(`[data-wash-field="${k}"]`).innerText()).trim(), `${k} is empty`);
+      assert((await sheet.locator('tbody tr').count()) === 10, 'the wash table has ten lines');
+      await sheet.getByText('غسيل بدون تشحيم').waitFor();
+      // Earlier checks leave the page in screen media, which page.pdf would then print.
+      await page.emulateMedia({ media: 'print' });
+      const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+      await page.emulateMedia({ media: 'screen' });
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+      assert(pages === 1, `the sheet prints on ${pages} pages`);
+      await shot('wash-sheet');
+      await page.setViewportSize({ width: 320, height: 700 });
+      try {
+        await page.goto(`${base()}/car-wash/sheet`);
+        await sheet.waitFor();
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        assert(wide <= 0, `${wide}px of sideways scroll at 320 px`);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
+    });
+
+    await check(
+      'Car wash: a station and a service, an order taken in, washed, approved and released',
+      async () => {
+        await page.goto(`${base()}/car-wash/setup`);
+        const station = page.getByRole('form', { name: 'Add station' });
+        await station.getByLabel('Code').fill('W1');
+        await station.getByLabel('Station name').fill('Wash 1');
+        await station.getByRole('button', { name: 'Add station' }).click();
+        await page.locator('[data-setup="W1"]').waitFor();
+        await page.goto(`${base()}/car-wash/services`);
+        const add = page.getByRole('form', { name: 'Add service' });
+        await add.getByLabel('Code').fill('BODY');
+        await add.getByLabel('Service name', { exact: true }).fill('Body wash');
+        await add.getByLabel('Price: 4x4 small / medium').fill('30');
+        await add.getByRole('button', { name: 'Add service' }).click();
+        await page.locator('[data-service="BODY"]').getByText('30.00').waitFor();
+        await page.goto(`${base()}/car-wash`);
+        await page.getByRole('link', { name: 'New wash order' }).click();
+        const form = page.getByRole('form', { name: 'New wash order' });
+        await page.waitForURL(/car-wash\/new/);
+        const vehicle = form.locator('select[name="vehicleId"]');
+        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
+        const plate = await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value);
+        await vehicle.selectOption(plate);
+        await form.getByLabel('4x4 small / medium').check();
+        await form.getByLabel(/Body wash/).check();
+        await form.locator('[data-wash-total]').getByText('30.00').waitFor();
+        await form.locator('input[name^="staff:"]').first().check();
+        await form.locator('select[name="stationId"]').selectOption('auto');
+        await form.getByRole('button', { name: 'Create order' }).click();
+        await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+        const orderUrl = page.url();
+        await page.getByRole('form', { name: 'Start washing' }).getByRole('button').click();
+        await page.getByRole('form', { name: 'Finish washing' }).getByRole('button').click();
+        await page.getByRole('form', { name: 'Approve' }).getByRole('button').click();
+        const release = page.getByRole('form', { name: 'Release unpaid' });
+        await release.getByLabel('Reason').fill('Staff car');
+        await release.getByRole('button').click();
+        await page.locator('[data-event="released"]').waitFor();
+        await shot('wash-order');
+        assert((await page.locator('[data-event]').count()) === 6, 'six steps in the history');
+        await page.goto(`${base()}/car-wash`);
+        await page.locator('[data-column="closed"] [data-order]').first().waitFor();
+        await shot('wash-board');
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          for (const path of [
+            'car-wash',
+            'car-wash/new',
+            'car-wash/bookings',
+            'car-wash/commissions',
+            'car-wash/offers',
+            'car-wash/dashboard',
+            'car-wash/reports',
+            'car-wash/history',
+            'car-wash/services',
+            'car-wash/setup',
+            orderUrl.replace(`${base()}/`, ''),
+          ]) {
+            await page.goto(`${base()}/${path}`);
+            await page.waitForLoadState('networkidle');
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            assert(wide <= 0, `${path}: ${wide}px of sideways scroll at 320 px`);
+          }
+          await page.goto(`${base().replace('/en/', '/ar/')}/car-wash`);
+          await page.getByRole('heading', { name: 'لوحة غسيل السيارات' }).waitFor();
+          await shot('wash-board-phone-ar');
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
     await check(
       'Job cards: add a category, set it on a job, filter the board and the history by it',
       async () => {
@@ -1666,6 +1769,91 @@ async function main() {
     );
 
     await check(
+      'Car wash billing: wash account, discount, invoice, payment, hand-over, printed invoice',
+      async () => {
+        await page.goto(`${base()}/accounts`);
+        await addAccount('4200', 'Car wash revenue', 'revenue', 'posting');
+        await page.getByRole('cell', { name: 'Car wash revenue', exact: true }).waitFor();
+        await page.goto(`${base()}/settings/posting`);
+        const ps = page.getByRole('form', { name: 'Posting accounts' });
+        await ps
+          .locator('select[name=washRevenueAccountId]')
+          .selectOption({ label: '4200 — Car wash revenue' });
+        await ps.getByRole('button', { name: 'Save' }).click();
+        await page.waitForLoadState('networkidle');
+        // The body wash is written on the paper's "body" line.
+        await page.goto(`${base()}/car-wash/services`);
+        await page.locator('[data-service="BODY"] summary', { hasText: 'Save service' }).click();
+        const edit = page.getByRole('form', { name: 'Save service BODY' });
+        await edit.locator('select[name=sheetRow]').selectOption('body');
+        await edit.getByRole('button', { name: 'Save service' }).click();
+        await page.waitForLoadState('networkidle');
+        await page.goto(`${base()}/car-wash/new`);
+        const form = page.getByRole('form', { name: 'New wash order' });
+        const vehicle = form.locator('select[name="vehicleId"]');
+        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
+        await vehicle.selectOption(
+          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
+        );
+        await form.getByLabel('4x4 small / medium').check();
+        await form.getByLabel(/Body wash/).check();
+        await form.locator('input[name^="staff:"]').first().check();
+        await form.locator('select[name="stationId"]').selectOption('auto');
+        await form.getByRole('button', { name: 'Create order' }).click();
+        await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+        const orderUrl = page.url();
+        for (const step of ['Start washing', 'Finish washing', 'Approve'])
+          await page.getByRole('form', { name: step, exact: true }).getByRole('button').click();
+        const bill = page.locator('section[aria-labelledby=billing-title]');
+        await bill.getByText('Discount', { exact: true }).first().click();
+        const discount = bill.getByRole('form', { name: 'Save discount' });
+        await discount.getByLabel('Discount %').fill('5');
+        await discount.getByLabel('Reason').fill('Regular customer');
+        await discount.getByRole('button', { name: 'Save discount' }).click();
+        await bill.locator('[data-wash-discount]').getByText('Regular customer').waitFor();
+        await bill.getByRole('button', { name: /^Invoice [\d.,]+ QAR$/ }).click();
+        const inv = bill.locator(`section[data-invoice="CWI-${YEAR}-000001"]`);
+        await inv.getByText('Unpaid', { exact: true }).waitFor();
+        assert(
+          (await page.getByRole('form', { name: 'Hand over' }).count()) === 0,
+          'no hand-over while owed',
+        );
+        await page
+          .getByRole('form', { name: `Record payment CWI-${YEAR}-000001` })
+          .getByRole('button')
+          .click();
+        await bill.locator('[data-wash-payment]').getByText('Paid — the car may leave').waitFor();
+        await page.getByRole('form', { name: 'Hand over' }).getByRole('button').click();
+        await page.locator('[data-event="collected"]').waitFor();
+        await shot('wash-paid');
+        await bill.getByRole('link', { name: 'Print invoice' }).click();
+        await page.waitForURL(/\/invoice$/);
+        const sheet = page.locator('[data-sheet="wash"]');
+        await sheet.locator('[data-wash-number]').getByText(`CWI-${YEAR}-000001`).waitFor();
+        await sheet.locator('[data-wash-row="smallSuv"]').first().getByText('30.00').waitFor();
+        assert(
+          (await sheet.locator('[data-wash-sum="bill.balance"]').innerText()).includes('0.00'),
+          'balance',
+        );
+        await page.emulateMedia({ media: 'print' });
+        const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+        await page.emulateMedia({ media: 'screen' });
+        const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+        assert(pages === 1, `the invoice prints on ${pages} pages`);
+        await shot('wash-invoice');
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.goto(orderUrl);
+          await page.waitForLoadState('networkidle');
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll on a paid order at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
+    await check(
       'Parts and stock: stock accounts, a part, receipts at weighted average, a counted adjustment, no negative stock, value matches the ledger',
       async () => {
         await page.goto(`${base()}/accounts`);
@@ -2152,6 +2340,273 @@ async function main() {
       },
     );
 
+    await check(
+      'Car wash consumables: a service lists what it uses; finishing the wash takes it from stock',
+      async () => {
+        await page.goto(`${base()}/car-wash/services`);
+        const service = page.locator('[data-service="BODY"]');
+        await service.locator('summary', { hasText: 'Consumables' }).click();
+        const rules = page.getByRole('form', { name: 'Save consumables BODY' });
+        await rules.locator('select[name=newSku]').selectOption('OIL-5W30');
+        await rules.locator('input[name=newQty]').fill('0.2');
+        await rules.getByRole('button', { name: 'Save consumables' }).click();
+        await service.locator('[data-service-materials]').getByText('0.2 litre').waitFor();
+        await page.goto(`${base()}/car-wash/new`);
+        const form = page.getByRole('form', { name: 'New wash order' });
+        const vehicle = form.locator('select[name="vehicleId"]');
+        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
+        await vehicle.selectOption(
+          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
+        );
+        await form.getByLabel('4x4 small / medium').check();
+        await form.getByLabel(/Body wash/).check();
+        await form.locator('input[name^="staff:"]').first().check();
+        await form.locator('select[name="stationId"]').selectOption('auto');
+        await form.getByRole('button', { name: 'Create order' }).click();
+        await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+        const line = page.locator('[data-material="OIL-5W30"]');
+        await line.getByText('Leaves stock when washed').waitFor();
+        for (const step of ['Start washing', 'Finish washing'])
+          await page.getByRole('form', { name: step, exact: true }).getByRole('button').click();
+        await line.getByText('Taken from stock').waitFor();
+        await line.getByText(/^SM-\d{4}-\d{6}$/).waitFor();
+        await page.locator('[data-material-total]').waitFor();
+        await shot('wash-materials');
+        // The car passes the check and leaves the only station free for what follows.
+        await page.getByRole('form', { name: 'Approve', exact: true }).getByRole('button').click();
+        await page.locator('[data-event="qc_passed"]').waitFor();
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.goto(`${base()}/car-wash/services`);
+          await page.locator('[data-service="BODY"] summary', { hasText: 'Consumables' }).click();
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll on the services at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
+    await check(
+      'Car wash bookings: wash hours, a booking, moved, the car arrives as an order, one cancelled',
+      async () => {
+        const qatar = (ms) => {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Qatar',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+          }).formatToParts(new Date(ms));
+          const get = (k) => parts.find((p) => p.type === k).value;
+          return {
+            date: `${get('year')}-${get('month')}-${get('day')}`,
+            minute: Number(get('hour')) * 60 + Number(get('minute')),
+          };
+        };
+        const clock = (m) =>
+          `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        await page.goto(`${base()}/car-wash/bookings`);
+        const hours = page.getByRole('form', { name: 'Save hours' });
+        await hours.locator('input[name=opens]').fill('00:00');
+        await hours.locator('input[name=closes]').fill('23:45');
+        await hours.getByRole('button', { name: 'Save hours' }).click();
+        const book = page.getByRole('form', { name: 'Book a wash' });
+        await book.waitFor();
+        const make = async (date, time) => {
+          const vehicle = book.locator('select[name=vehicleId]');
+          await vehicle.selectOption(
+            await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
+          );
+          await book.locator('select[name=vehicleClass]').selectOption('suv_small');
+          await book.getByLabel(/Body wash/).check();
+          await book.locator('input[name=date]').fill(date);
+          await book.locator('input[name=time]').fill(time);
+          await book.getByRole('button', { name: 'Book a wash' }).click();
+          await page.waitForURL(new RegExp(`date=${date}`));
+        };
+        const tomorrow = qatar(Date.now() + 86_400_000).date;
+        await make(tomorrow, '10:00');
+        const row = page.locator('[data-booking][data-status=booked]');
+        await row.getByText('10:00', { exact: true }).waitFor();
+        await row.locator('summary').click();
+        const move = page.getByRole('form', { name: /^Move booking / });
+        await move.locator('input[name=time]').fill('11:00');
+        await move.getByRole('button', { name: 'Move booking' }).click();
+        await row.getByText('11:00', { exact: true }).waitFor();
+        assert((await page.locator('aside a[aria-current=page]').count()) === 1, 'one menu entry is marked');
+        await shot('wash-bookings');
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.reload();
+          await row.locator('summary').click();
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll on the bookings at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+        const cancel = page.getByRole('form', { name: /^Cancel booking / });
+        await cancel.locator('input[name=reason]').fill('Customer rang');
+        await cancel.getByRole('button', { name: 'Cancel booking' }).click();
+        await page.locator('[data-booking][data-status=cancelled]').waitFor();
+        // Arrival needs a time still ahead today; in the last hour of the day only the API test covers it.
+        const now = qatar(Date.now());
+        const next = Math.ceil((now.minute + 5) / 15) * 15;
+        if (next <= 23 * 60) {
+          await page.goto(`${base()}/car-wash/bookings`);
+          await make(now.date, clock(next));
+          await page
+            .getByRole('form', { name: /^Car arrived / })
+            .getByRole('button')
+            .click();
+          await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+          await page.locator('[data-event="created"]').waitFor();
+        } else console.log('    (late at night: arrival not exercised in the browser)');
+      },
+    );
+
+    await check(
+      'Car wash commissions: a rule is added, a completed wash earns, the report shows why',
+      async () => {
+        await page.goto(`${base()}/car-wash/commissions`);
+        const rule = page.getByRole('form', { name: 'Add rule' });
+        await rule.locator('input[name=value]').fill('10');
+        await rule.getByRole('button', { name: 'Add rule' }).click();
+        await page.locator('[data-rule]').getByText('In force').waitFor();
+        await page.goto(`${base()}/car-wash/new`);
+        const form = page.getByRole('form', { name: 'New wash order' });
+        const vehicle = form.locator('select[name="vehicleId"]');
+        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
+        await vehicle.selectOption(
+          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
+        );
+        await form.getByLabel('4x4 small / medium').check();
+        await form.getByLabel(/Body wash/).check();
+        await form.locator('input[name^="staff:"]').first().check();
+        await form.locator('select[name="stationId"]').selectOption('auto');
+        await form.getByRole('button', { name: 'Create order' }).click();
+        await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+        for (const step of ['Start washing', 'Finish washing', 'Approve'])
+          await page.getByRole('form', { name: step, exact: true }).getByRole('button').click();
+        const release = page.getByRole('form', { name: 'Release unpaid' });
+        await release.getByLabel('Reason').fill('Account customer');
+        await release.getByRole('button').click();
+        await page.locator('[data-event="released"]').waitFor();
+        await page.goto(`${base()}/car-wash/commissions`);
+        await page.locator('[data-earning]').first().getByText('3.00 QAR').waitFor();
+        await page.locator('[data-commission-total]').getByText('3.00 QAR').waitFor();
+        await shot('wash-commissions');
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.reload();
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll on the commissions at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
+    await check(
+      'Car wash dashboard and reports: figures, the ledger match, a filter, print and export',
+      async () => {
+        await page.goto(`${base()}/car-wash/dashboard`);
+        await page.getByRole('heading', { name: 'Wash dashboard' }).waitFor();
+        await page.locator('[data-live="waiting"]').waitFor();
+        await page.getByText('Sales this month').waitFor();
+        await shot('wash-dashboard');
+        await page.goto(`${base()}/car-wash/reports`);
+        await page.locator('[data-reconciled="true"]').waitFor();
+        await page.locator('#by-service [data-row]').first().waitFor();
+        await page
+          .getByRole('form', { name: 'Export' })
+          .getByRole('button', { name: /Export/ })
+          .waitFor();
+        await shot('wash-reports');
+        const service = page.locator('select[name="service"]');
+        await service.selectOption({ label: 'Body wash' });
+        await page.getByRole('button', { name: 'Apply' }).click();
+        await page.getByText('Filtered by service or person').waitFor();
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          for (const path of ['dashboard', 'reports']) {
+            await page.goto(`${base()}/car-wash/${path}`);
+            await page.getByRole('heading', { level: 1 }).waitFor();
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            assert(wide <= 0, `${wide}px of sideways scroll on the wash ${path} at 320 px`);
+          }
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
+    await check(
+      'Car wash offers: proposed by one person, approved by another, used on an order',
+      async () => {
+        await page.goto(`${base()}/car-wash/offers`);
+        const make = page.getByRole('form', { name: 'New offer' });
+        await make.getByLabel('Offer name').fill('Half price week');
+        await make.getByLabel('Discount %').fill('50');
+        await make.getByRole('button', { name: 'Propose offer' }).click();
+        const mine = page.locator('li[data-offer="Half price week"]');
+        await mine.getByText('Waiting for approval').waitFor();
+        assert(
+          (await mine.getByRole('button', { name: 'Approve offer' }).count()) === 0,
+          'own offer approvable',
+        );
+
+        // The second person gets the role for this approval only.
+        await page.goto(`${WEB}${staffProfile}`);
+        const access = page.locator('#access-title').locator('xpath=../..');
+        await access.getByLabel('Role', { exact: true }).selectOption({ label: 'Company administrator' });
+        await access.getByRole('button', { name: 'Give a role' }).click();
+        const item = access.locator('li', { hasText: 'Company administrator' });
+        await item.waitFor();
+        try {
+          await staffPage.goto(`${base()}/car-wash/offers`);
+          const theirs = staffPage.locator('li[data-offer="Half price week"]');
+          await theirs.getByRole('button', { name: 'Approve offer' }).click();
+          await theirs.getByText('Approved', { exact: true }).waitFor();
+        } finally {
+          await item.getByRole('button', { name: 'Remove' }).click();
+          await page
+            .getByRole('dialog', { name: 'Remove this role?' })
+            .getByRole('button', { name: 'Remove' })
+            .click();
+          await item.waitFor({ state: 'detached' });
+        }
+
+        await page.goto(`${base()}/car-wash/new`);
+        const form = page.getByRole('form', { name: 'New wash order' });
+        const vehicle = form.locator('select[name="vehicleId"]');
+        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
+        await vehicle.selectOption(
+          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
+        );
+        await form.getByLabel('4x4 small / medium').check();
+        await form.getByLabel(/Body wash/).check();
+        await form.getByRole('button', { name: 'Create order' }).click();
+        await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
+        await page.getByRole('form', { name: 'Use offer: Half price week' }).getByRole('button').click();
+        await page.locator('[data-wash-offers]').getByText('On this order').waitFor();
+        await page.locator('[data-wash-discount]').getByText('50%').waitFor();
+        await shot('wash-offer-on-order');
+        await page.goto(`${base()}/car-wash/offers`);
+        await shot('wash-offers');
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.reload();
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll on the offers at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
     await check('Header New menu and the dashboard’s money owed, on desktop and a phone', async () => {
       await page.goto(base());
       await page.waitForLoadState('networkidle');
@@ -2331,6 +2786,14 @@ async function main() {
           'appointments/settings',
           'appointments/[appointmentId]',
           'bays',
+          'car-wash/sheet',
+          'car-wash',
+          'car-wash/new',
+          'car-wash/history',
+          'car-wash/services',
+          'car-wash/setup',
+          'car-wash/orders/[orderId]',
+          'car-wash/orders/[orderId]/invoice',
           'labour-time',
           'vehicles',
           'vehicles/[vehicleId]',

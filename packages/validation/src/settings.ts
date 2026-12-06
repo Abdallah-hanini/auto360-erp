@@ -160,6 +160,7 @@ export const postingSettingsSchema = z.object({
   /** Parts on jobs (T-75): cost of parts sold, parts revenue. */
   cogsAccountId: z.guid().nullable().optional(),
   partsRevenueAccountId: z.guid().nullable().optional(),
+  washRevenueAccountId: z.guid().nullable().optional(),
   /** Supplier bills (T-76): payables, recoverable input tax, purchase price differences. */
   payablesAccountId: z.guid().nullable().optional(),
   inputTaxAccountId: z.guid().nullable().optional(),

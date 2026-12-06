@@ -6136,6 +6136,1802 @@
         ]
       }
     },
+    "/api/v1/companies/{companyId}/wash-offers": {
+      "get": {
+        "operationId": "getWashOffers",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Promotions, rewards and balances",
+        "tags": [
+          "carwash"
+        ]
+      },
+      "post": {
+        "operationId": "createWashOffer",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-offers/{offerId}/actions": {
+      "post": {
+        "operationId": "actOnWashOffer",
+        "parameters": [
+          {
+            "name": "offerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashOfferActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-offers/{offerId}/adjustments": {
+      "post": {
+        "operationId": "adjustWashRewards",
+        "parameters": [
+          {
+            "name": "offerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashLoyaltyAdjustDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/offers": {
+      "get": {
+        "operationId": "getWashOrderOffers",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOrderOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/offer": {
+      "post": {
+        "operationId": "applyWashOffer",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyWashOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOrderOffersDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-report": {
+      "get": {
+        "operationId": "getWashReport",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashReportDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Car wash operations, money, customers and staff",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-commission-rules": {
+      "get": {
+        "operationId": "getWashCommissionRules",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCommissionRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      },
+      "post": {
+        "operationId": "addWashCommissionRule",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashCommissionRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCommissionRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-commissions": {
+      "get": {
+        "operationId": "getWashCommissions",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCommissionReportDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commissions and washes of a period",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-bookings": {
+      "get": {
+        "operationId": "getWashCalendar",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD; today when left out",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCalendarDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bookings of a day and its week",
+        "tags": [
+          "carwash"
+        ]
+      },
+      "post": {
+        "operationId": "createWashBooking",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCalendarDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-hours": {
+      "put": {
+        "operationId": "saveWashHours",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWashHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCalendarDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-bookings/{bookingId}/actions": {
+      "post": {
+        "operationId": "actOnWashBooking",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashBookingActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashCalendarDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move, check in, cancel or mark as not shown",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-materials": {
+      "get": {
+        "operationId": "getWashRules",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What each service uses from stock",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-services/{serviceId}/materials": {
+      "put": {
+        "operationId": "saveWashRules",
+        "parameters": [
+          {
+            "name": "serviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWashRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/materials": {
+      "get": {
+        "operationId": "getWashMaterials",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashMaterialsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consumables of one order",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/materials/issue": {
+      "post": {
+        "operationId": "issueWashMaterials",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashMaterialsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record pending consumables; safe to repeat",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-services": {
+      "get": {
+        "operationId": "listWashServices",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashServiceListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      },
+      "post": {
+        "operationId": "createWashService",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashServiceListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-services/{serviceId}": {
+      "patch": {
+        "operationId": "updateWashService",
+        "parameters": [
+          {
+            "name": "serviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWashServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashServiceListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-board": {
+      "get": {
+        "operationId": "getWashBoard",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBoardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stations, open orders and those closed today",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-stations": {
+      "post": {
+        "operationId": "createWashStation",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashStationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBoardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-stations/{stationId}": {
+      "patch": {
+        "operationId": "updateWashStation",
+        "parameters": [
+          {
+            "name": "stationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWashStationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBoardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-setting": {
+      "put": {
+        "operationId": "saveWashSetting",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBoardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who may approve a washed car",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/branches/{branchId}/wash-orders": {
+      "get": {
+        "operationId": "listWashOrders",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "waiting",
+                "assigned",
+                "washing",
+                "quality_check",
+                "ready",
+                "completed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashHistoryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Wash history of a branch",
+        "tags": [
+          "carwash"
+        ]
+      },
+      "post": {
+        "operationId": "createWashOrder",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWashOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take a car in; safe to repeat with the same key",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}": {
+      "get": {
+        "operationId": "getWashOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/actions": {
+      "post": {
+        "operationId": "actOnWashOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move an order along its lifecycle",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/billing": {
+      "get": {
+        "operationId": "getWashBilling",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Price, discount, invoices and payments",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/discount": {
+      "put": {
+        "operationId": "setWashDiscount",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashDiscountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/discount/approval": {
+      "post": {
+        "operationId": "approveWashDiscount",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashDiscountApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-orders/{orderId}/invoices": {
+      "post": {
+        "operationId": "createWashInvoice",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WashInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoice the wash and post it to the ledger",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-invoices/{invoiceId}/payments": {
+      "post": {
+        "operationId": "recordWashPayment",
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/wash-invoices/{invoiceId}/credit-note": {
+      "post": {
+        "operationId": "creditWashInvoice",
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WashBillingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel an unpaid wash invoice",
+        "tags": [
+          "carwash"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/tax": {
       "get": {
         "operationId": "getTaxSetup",
@@ -11193,6 +12989,10 @@
           "partsRevenue": {
             "type": "string"
           },
+          "washRevenue": {
+            "type": "string",
+            "description": "Car wash revenue, when it has its own account"
+          },
           "partsSharePct": {
             "type": "string",
             "nullable": true
@@ -11251,6 +13051,7 @@
           "sales",
           "labourRevenue",
           "partsRevenue",
+          "washRevenue",
           "discounts",
           "tax",
           "ledgerRevenue",
@@ -12629,7 +14430,8 @@
               "cash_flow",
               "tax_summary",
               "sales",
-              "stock_movement"
+              "stock_movement",
+              "car_wash"
             ]
           },
           "format": {
@@ -12679,7 +14481,8 @@
               "cash_flow",
               "tax_summary",
               "sales",
-              "stock_movement"
+              "stock_movement",
+              "car_wash"
             ]
           },
           "format": {
@@ -15813,6 +17616,3119 @@
           "orders"
         ]
       },
+      "WashServiceNameDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nameAr"
+        ]
+      },
+      "WashOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "visits",
+              "points"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string"
+          },
+          "service": {
+            "nullable": true,
+            "description": "Empty: the whole order",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WashServiceNameDto"
+              }
+            ]
+          },
+          "earnService": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WashServiceNameDto"
+              }
+            ]
+          },
+          "threshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "pointsPerUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "approved",
+              "ended"
+            ]
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "approvedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canEnd": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "nameAr",
+          "percent",
+          "service",
+          "earnService",
+          "threshold",
+          "pointsPerUnit",
+          "startsOn",
+          "endsOn",
+          "status",
+          "running",
+          "createdByName",
+          "approvedByName",
+          "canApprove",
+          "canEnd"
+        ]
+      },
+      "WashBalanceDto": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "offerName": {
+            "type": "string"
+          },
+          "offerNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "offerId",
+          "offerName",
+          "offerNameAr",
+          "customerId",
+          "customerName",
+          "units"
+        ]
+      },
+      "WashOffersDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string"
+          },
+          "canCreate": {
+            "type": "boolean"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceNameDto"
+            }
+          },
+          "offers": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashOfferDto"
+            }
+          },
+          "balances": {
+            "description": "Empty unless the caller runs offers; at most 200",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashBalanceDto"
+            }
+          }
+        },
+        "required": [
+          "today",
+          "canCreate",
+          "services",
+          "offers",
+          "balances"
+        ]
+      },
+      "CreateWashOfferDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "visits",
+              "points"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "string",
+            "example": "100"
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "earnServiceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "pointsPerUnit": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "example": "2026-12-10"
+          },
+          "endsOn": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "percent",
+          "startsOn"
+        ]
+      },
+      "WashOfferActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "end"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "WashLoyaltyAdjustDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customerId",
+          "units",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "WashOrderOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "percent": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "number",
+            "nullable": true
+          },
+          "threshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "service",
+              "balance"
+            ]
+          },
+          "canApply": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "nameAr",
+          "percent",
+          "balance",
+          "threshold",
+          "applied",
+          "blocked",
+          "canApply"
+        ]
+      },
+      "WashOrderOffersDto": {
+        "type": "object",
+        "properties": {
+          "discountVersion": {
+            "type": "number"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashOrderOfferDto"
+            }
+          }
+        },
+        "required": [
+          "discountVersion",
+          "offers"
+        ]
+      },
+      "ApplyWashOfferDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "offerId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "offerId"
+        ]
+      },
+      "WashLiveVehicleDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "branchCode": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "plate",
+          "status",
+          "branchCode",
+          "since"
+        ]
+      },
+      "WashNowDto": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number"
+          },
+          "washing": {
+            "type": "number"
+          },
+          "quality": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number"
+          },
+          "vehicles": {
+            "description": "Open orders, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashLiveVehicleDto"
+            }
+          }
+        },
+        "required": [
+          "waiting",
+          "washing",
+          "quality",
+          "ready",
+          "vehicles"
+        ]
+      },
+      "WashDayCountDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "taken": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "taken",
+          "completed",
+          "cancelled"
+        ]
+      },
+      "WashHourCountDto": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hour",
+          "orders"
+        ]
+      },
+      "WashStationUseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "branchCode": {
+            "type": "string"
+          },
+          "washes": {
+            "type": "number"
+          },
+          "busyMinutes": {
+            "type": "number"
+          },
+          "utilisationPct": {
+            "type": "string",
+            "nullable": true,
+            "description": "Empty when the branch has no wash hours"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "branchCode",
+          "washes",
+          "busyMinutes",
+          "utilisationPct"
+        ]
+      },
+      "WashOperationsDto": {
+        "type": "object",
+        "properties": {
+          "taken": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "servicesCompleted": {
+            "type": "number"
+          },
+          "averageWaitMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "averageServiceMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashDayCountDto"
+            }
+          },
+          "byHour": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashHourCountDto"
+            }
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStationUseDto"
+            }
+          }
+        },
+        "required": [
+          "taken",
+          "completed",
+          "cancelled",
+          "servicesCompleted",
+          "averageWaitMinutes",
+          "averageServiceMinutes",
+          "byDay",
+          "byHour",
+          "stations"
+        ]
+      },
+      "WashServiceSoldDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "nameAr",
+          "kind",
+          "quantity"
+        ]
+      },
+      "WashTopCustomerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "visits": {
+            "type": "number"
+          },
+          "spent": {
+            "type": "string",
+            "nullable": true
+          },
+          "lifetime": {
+            "type": "string",
+            "nullable": true,
+            "description": "All car wash sales to them, ever"
+          }
+        },
+        "required": [
+          "name",
+          "visits",
+          "spent",
+          "lifetime"
+        ]
+      },
+      "WashCustomersDto": {
+        "type": "object",
+        "properties": {
+          "served": {
+            "type": "number"
+          },
+          "returning": {
+            "type": "number"
+          },
+          "new": {
+            "type": "number"
+          },
+          "repeat": {
+            "type": "number",
+            "description": "Came more than once in the period"
+          },
+          "averageVisits": {
+            "type": "string",
+            "nullable": true
+          },
+          "averageSpend": {
+            "type": "string",
+            "nullable": true
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashTopCustomerDto"
+            }
+          }
+        },
+        "required": [
+          "served",
+          "returning",
+          "new",
+          "repeat",
+          "averageVisits",
+          "averageSpend",
+          "top"
+        ]
+      },
+      "WashSalesDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "sales": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "sales"
+        ]
+      },
+      "WashSalesMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "sales": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "sales"
+        ]
+      },
+      "WashSalesServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "nameAr",
+          "kind",
+          "amount"
+        ]
+      },
+      "WashMoneyDto": {
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": "string",
+            "description": "Invoices less credit notes, without tax"
+          },
+          "invoices": {
+            "type": "number"
+          },
+          "creditNotes": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "string"
+          },
+          "averageOrderValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "discounts": {
+            "type": "string",
+            "nullable": true
+          },
+          "tax": {
+            "type": "string",
+            "nullable": true
+          },
+          "consumables": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cost of consumables issued to washes"
+          },
+          "margin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sales less consumables; labour is not counted"
+          },
+          "accountRevenue": {
+            "type": "string",
+            "nullable": true,
+            "description": "What those invoices posted to the wash revenue account"
+          },
+          "reconciled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "ledgerRevenue": {
+            "type": "string",
+            "nullable": true,
+            "description": "The wash revenue account; whole-company reports only"
+          },
+          "otherEntries": {
+            "type": "string",
+            "nullable": true
+          },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashSalesDayDto"
+            }
+          },
+          "byMonth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashSalesMonthDto"
+            }
+          },
+          "byService": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashSalesServiceDto"
+            }
+          },
+          "unassigned": {
+            "type": "string",
+            "description": "Sales of washes with nobody assigned"
+          }
+        },
+        "required": [
+          "sales",
+          "invoices",
+          "creditNotes",
+          "refunds",
+          "averageOrderValue",
+          "discounts",
+          "tax",
+          "consumables",
+          "margin",
+          "accountRevenue",
+          "reconciled",
+          "ledgerRevenue",
+          "otherEntries",
+          "byDay",
+          "byMonth",
+          "byService",
+          "unassigned"
+        ]
+      },
+      "WashStaffFigureDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "washes": {
+            "type": "number"
+          },
+          "averageMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "revenue": {
+            "type": "string",
+            "nullable": true,
+            "description": "Their equal share of the sales they washed"
+          },
+          "commission": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "washes",
+          "averageMinutes",
+          "revenue",
+          "commission"
+        ]
+      },
+      "WashStaffChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WashReportOptionsDto": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceNameDto"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStaffChoiceDto"
+            }
+          }
+        },
+        "required": [
+          "services",
+          "staff"
+        ]
+      },
+      "WashReportDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "QAR"
+          },
+          "asOf": {
+            "type": "string"
+          },
+          "now": {
+            "$ref": "#/components/schemas/WashNowDto"
+          },
+          "operations": {
+            "$ref": "#/components/schemas/WashOperationsDto"
+          },
+          "services": {
+            "description": "Most sold first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceSoldDto"
+            }
+          },
+          "customers": {
+            "$ref": "#/components/schemas/WashCustomersDto"
+          },
+          "money": {
+            "nullable": true,
+            "description": "Empty without financial reporting",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WashMoneyDto"
+              }
+            ]
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStaffFigureDto"
+            }
+          },
+          "options": {
+            "$ref": "#/components/schemas/WashReportOptionsDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "currency",
+          "asOf",
+          "now",
+          "operations",
+          "services",
+          "customers",
+          "money",
+          "staff",
+          "options"
+        ]
+      },
+      "WashCommissionRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Empty: every service without its own rule"
+          },
+          "serviceNameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "percent"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "example": "12.5"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "inForce": {
+            "type": "boolean"
+          },
+          "createdByName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "serviceName",
+          "serviceNameAr",
+          "kind",
+          "value",
+          "effectiveFrom",
+          "inForce",
+          "createdByName"
+        ]
+      },
+      "WashCommissionRulesDto": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "today": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceNameDto"
+            }
+          },
+          "rules": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashCommissionRuleDto"
+            }
+          }
+        },
+        "required": [
+          "canManage",
+          "today",
+          "services",
+          "rules"
+        ]
+      },
+      "CreateWashCommissionRuleDto": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "percent"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "example": "2.50"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "example": "2026-12-10"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "effectiveFrom"
+        ]
+      },
+      "WashStaffEarningDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "washes": {
+            "type": "number",
+            "description": "Washes completed in the period"
+          },
+          "averageMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "sentBack": {
+            "type": "number",
+            "description": "Washes that failed a quality check"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "washes",
+          "averageMinutes",
+          "sentBack",
+          "amount"
+        ]
+      },
+      "WashCommissionEntryDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "serviceNameAr": {
+            "type": "string"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "ruleKind": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "percent"
+            ]
+          },
+          "ruleValue": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "sharers": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "date",
+          "serviceName",
+          "serviceNameAr",
+          "staffName",
+          "ruleKind",
+          "ruleValue",
+          "base",
+          "total",
+          "sharers",
+          "amount"
+        ]
+      },
+      "WashCommissionReportDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "QAR"
+          },
+          "everyone": {
+            "type": "boolean",
+            "description": "False: only the caller’s own"
+          },
+          "total": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStaffEarningDto"
+            }
+          },
+          "entryCount": {
+            "type": "number"
+          },
+          "entries": {
+            "description": "Newest first, at most 500",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashCommissionEntryDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "currency",
+          "everyone",
+          "total",
+          "staff",
+          "entryCount",
+          "entries"
+        ]
+      },
+      "WashHoursDto": {
+        "type": "object",
+        "properties": {
+          "opens": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "closes": {
+            "type": "string",
+            "example": "22:00"
+          },
+          "closedDays": {
+            "description": "Weekdays without bookings, 0 = Sunday",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "opens",
+          "closes",
+          "closedDays"
+        ]
+      },
+      "WashBookingStationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "WashBookingDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "booked": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "open",
+          "booked"
+        ]
+      },
+      "WashBookingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "arrived",
+              "cancelled",
+              "no_show"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "time": {
+            "type": "string",
+            "example": "10:30",
+            "description": "On the company’s clock"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "vehicleName": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "serviceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceNamesAr": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stationId": {
+            "type": "string"
+          },
+          "stationLabel": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "washOrderId": {
+            "type": "string",
+            "nullable": true
+          },
+          "washOrderNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "actions": {
+            "description": "arrive, reschedule, cancel, no_show",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "version",
+          "time",
+          "minutes",
+          "plate",
+          "vehicleName",
+          "customerName",
+          "customerPhone",
+          "vehicleClass",
+          "serviceNames",
+          "serviceNamesAr",
+          "stationId",
+          "stationLabel",
+          "notes",
+          "cancelledReason",
+          "washOrderId",
+          "washOrderNumber",
+          "actions"
+        ]
+      },
+      "WashCalendarDto": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "QAR"
+          },
+          "settingVersion": {
+            "type": "number"
+          },
+          "hours": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WashHoursDto"
+              }
+            ]
+          },
+          "canBook": {
+            "type": "boolean"
+          },
+          "canSetup": {
+            "type": "boolean"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashBookingStationDto"
+            }
+          },
+          "week": {
+            "description": "The week of the date, Sunday first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashBookingDayDto"
+            }
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashBookingDto"
+            }
+          }
+        },
+        "required": [
+          "branchId",
+          "date",
+          "today",
+          "currency",
+          "settingVersion",
+          "hours",
+          "canBook",
+          "canSetup",
+          "stations",
+          "week",
+          "bookings"
+        ]
+      },
+      "SaveWashHoursDto": {
+        "type": "object",
+        "properties": {
+          "opens": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "closes": {
+            "type": "string",
+            "example": "22:00"
+          },
+          "closedDays": {
+            "description": "Weekdays without bookings, 0 = Sunday",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "opens",
+          "closes",
+          "closedDays",
+          "version"
+        ]
+      },
+      "CreateWashBookingDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-10"
+          },
+          "time": {
+            "type": "string",
+            "example": "10:30"
+          },
+          "stationId": {
+            "type": "string",
+            "description": "A station id or \"auto\""
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "vehicleId",
+          "vehicleClass",
+          "serviceIds",
+          "date",
+          "time"
+        ]
+      },
+      "WashBookingActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "reschedule",
+              "arrive",
+              "no_show",
+              "cancel"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "stationId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "version"
+        ]
+      },
+      "WashPartOptionDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "example": "L"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "nameAr",
+          "unit"
+        ]
+      },
+      "WashRuleDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "example": "L"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "0.250"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "nameAr",
+          "unit",
+          "quantity"
+        ]
+      },
+      "WashServiceRulesDto": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashRuleDto"
+            }
+          }
+        },
+        "required": [
+          "serviceId",
+          "version",
+          "materials"
+        ]
+      },
+      "WashRulesDto": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "parts": {
+            "description": "Active parts, only when the caller can change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashPartOptionDto"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceRulesDto"
+            }
+          }
+        },
+        "required": [
+          "canManage",
+          "parts",
+          "services"
+        ]
+      },
+      "WashRuleInputDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "0.25"
+          }
+        },
+        "required": [
+          "sku",
+          "quantity"
+        ]
+      },
+      "SaveWashRulesDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "The service’s version"
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashRuleInputDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "materials"
+        ]
+      },
+      "WashMaterialDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "example": "L"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "0.250"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "pending",
+              "issued"
+            ]
+          },
+          "problem": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "accounts",
+              "stock"
+            ]
+          },
+          "movementNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only for car wash or stock managers"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "nameAr",
+          "unit",
+          "quantity",
+          "status",
+          "problem",
+          "movementNumber",
+          "cost"
+        ]
+      },
+      "WashMaterialsDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "QAR"
+          },
+          "canIssue": {
+            "type": "boolean"
+          },
+          "totalCost": {
+            "type": "string",
+            "nullable": true
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashMaterialDto"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "canIssue",
+          "totalCost",
+          "materials"
+        ]
+      },
+      "WashPriceDto": {
+        "type": "object",
+        "properties": {
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "example": "30.00"
+          }
+        },
+        "required": [
+          "vehicleClass",
+          "price"
+        ]
+      },
+      "WashServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "BODY"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "addon",
+              "package"
+            ]
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "sheetRow": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "auto",
+              "body",
+              "jack",
+              "grease",
+              "no_grease"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "prices": {
+            "description": "Offered to the classes listed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashPriceDto"
+            }
+          },
+          "includes": {
+            "description": "Packages: the services held",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "nameAr",
+          "kind",
+          "durationMinutes",
+          "sheetRow",
+          "active",
+          "version",
+          "prices",
+          "includes"
+        ]
+      },
+      "WashServiceListDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "QAR"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashServiceDto"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "canManage",
+          "services"
+        ]
+      },
+      "CreateWashServiceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "addon",
+              "package"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "sheetRow": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "auto",
+              "body",
+              "jack",
+              "grease",
+              "no_grease"
+            ]
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashPriceDto"
+            }
+          },
+          "includes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "durationMinutes",
+          "prices"
+        ]
+      },
+      "UpdateWashServiceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "sheetRow": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "auto",
+              "body",
+              "jack",
+              "grease",
+              "no_grease"
+            ]
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashPriceDto"
+            }
+          },
+          "includes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "active",
+          "name",
+          "durationMinutes",
+          "prices"
+        ]
+      },
+      "WashStationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "W1"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "orderNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "The order on this station now"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "version",
+          "orderNumber"
+        ]
+      },
+      "WashStaffDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WashCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "example": "CW-2026-000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "assigned",
+              "washing",
+              "quality_check",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "vehicleName": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "stationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "stationLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staffNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceNamesAr": {
+            "description": "Arabic names, English where none is set",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "string",
+            "example": "30.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Paid in full, or free by an allowed discount"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "actions": {
+            "type": "array",
+            "description": "What the caller can do now",
+            "items": {
+              "type": "string",
+              "enum": [
+                "assign",
+                "unassign",
+                "start",
+                "pause",
+                "resume",
+                "finish",
+                "pass",
+                "fail",
+                "collect",
+                "release",
+                "cancel"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "paused",
+          "version",
+          "plate",
+          "vehicleName",
+          "customerName",
+          "vehicleClass",
+          "stationId",
+          "stationLabel",
+          "staffIds",
+          "staffNames",
+          "serviceNames",
+          "serviceNamesAr",
+          "total",
+          "currency",
+          "cleared",
+          "createdAt",
+          "startedAt",
+          "actions"
+        ]
+      },
+      "WashBoardDto": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "qcMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anyone",
+              "second_person"
+            ]
+          },
+          "settingVersion": {
+            "type": "number",
+            "description": "0 until the branch saves a setting"
+          },
+          "canOrder": {
+            "type": "boolean"
+          },
+          "canSetup": {
+            "type": "boolean"
+          },
+          "stations": {
+            "description": "By code; inactive ones only for setup",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStationDto"
+            }
+          },
+          "staff": {
+            "description": "People who can wash here; empty unless canOrder",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStaffDto"
+            }
+          },
+          "orders": {
+            "description": "Open orders and those closed today, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashCardDto"
+            }
+          }
+        },
+        "required": [
+          "branchId",
+          "currency",
+          "qcMode",
+          "settingVersion",
+          "canOrder",
+          "canSetup",
+          "stations",
+          "staff",
+          "orders"
+        ]
+      },
+      "CreateWashStationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "W1"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "UpdateWashStationDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "active"
+        ]
+      },
+      "WashSettingDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "qcMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anyone",
+              "second_person"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "qcMode"
+        ]
+      },
+      "WashHistoryDto": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashCardDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orders",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "CreateWashOrderDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stationId": {
+            "type": "string",
+            "nullable": true,
+            "description": "A station id, \"auto\", or null to wait"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "vehicleId",
+          "vehicleClass",
+          "serviceIds"
+        ]
+      },
+      "WashLineDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "addon",
+              "package"
+            ]
+          },
+          "price": {
+            "type": "string"
+          },
+          "sheetRow": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "auto",
+              "body",
+              "jack",
+              "grease",
+              "no_grease"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "nameAr",
+          "kind",
+          "price",
+          "sheetRow"
+        ]
+      },
+      "WashEventDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "assigned",
+              "washing",
+              "quality_check",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "toStatus",
+          "note",
+          "actorName",
+          "at"
+        ]
+      },
+      "WashOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "example": "CW-2026-000001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "assigned",
+              "washing",
+              "quality_check",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "vehicleName": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string",
+            "enum": [
+              "saloon",
+              "suv_small",
+              "suv_big",
+              "truck"
+            ]
+          },
+          "stationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "stationLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staffNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceNamesAr": {
+            "description": "Arabic names, English where none is set",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "string",
+            "example": "30.00"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Paid in full, or free by an allowed discount"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "actions": {
+            "type": "array",
+            "description": "What the caller can do now",
+            "items": {
+              "type": "string",
+              "enum": [
+                "assign",
+                "unassign",
+                "start",
+                "pause",
+                "resume",
+                "finish",
+                "pass",
+                "fail",
+                "collect",
+                "release",
+                "cancel"
+              ]
+            }
+          },
+          "branchId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "qcMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "anyone",
+              "second_person"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "releaseReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashLineDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashEventDto"
+            }
+          },
+          "staffOptions": {
+            "description": "Only when the caller can assign",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStaffDto"
+            }
+          },
+          "stationOptions": {
+            "description": "Free stations, and this order’s own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WashStationDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "paused",
+          "version",
+          "plate",
+          "vehicleName",
+          "customerName",
+          "vehicleClass",
+          "stationId",
+          "stationLabel",
+          "staffIds",
+          "staffNames",
+          "serviceNames",
+          "serviceNamesAr",
+          "total",
+          "currency",
+          "cleared",
+          "createdAt",
+          "startedAt",
+          "actions",
+          "branchId",
+          "vehicleId",
+          "customerPhone",
+          "qcMode",
+          "notes",
+          "releaseReason",
+          "cancelReason",
+          "lines",
+          "events",
+          "staffOptions",
+          "stationOptions"
+        ]
+      },
+      "WashActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "assign",
+              "unassign",
+              "start",
+              "pause",
+              "resume",
+              "finish",
+              "pass",
+              "fail",
+              "collect",
+              "release",
+              "cancel"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "staffIds": {
+            "description": "assign",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stationId": {
+            "type": "string",
+            "description": "assign: a station id or \"auto\""
+          },
+          "reason": {
+            "type": "string",
+            "description": "fail, release, cancel"
+          }
+        },
+        "required": [
+          "action",
+          "version"
+        ]
+      },
+      "InvoiceLineDto": {
+        "type": "object",
+        "properties": {
+          "lineNo": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "labour",
+              "part"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineNo",
+          "kind",
+          "description",
+          "hours",
+          "rate",
+          "amount"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "example": "RC-2026-000001"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card",
+              "bank"
+            ]
+          },
+          "amount": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "receivedByName": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "journalNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "method",
+          "amount",
+          "receivedByName",
+          "receivedAt",
+          "journalNumber"
+        ]
+      },
+      "InvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "credit_note"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "example": "INV-2026-000001"
+          },
+          "invoiceDate": {
+            "type": "string",
+            "example": "2026-11-29"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string",
+            "nullable": true
+          },
+          "quoteNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "washOrderId": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "string"
+          },
+          "discountAmount": {
+            "type": "string"
+          },
+          "netAmount": {
+            "type": "string"
+          },
+          "taxAmount": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxPct": {
+            "type": "string",
+            "nullable": true
+          },
+          "pricesIncludeTax": {
+            "type": "boolean"
+          },
+          "credited": {
+            "type": "boolean",
+            "description": "Invoice cancelled by a credit note"
+          },
+          "creditOfNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Credit note: the invoice number it cancels"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "description": "Total minus payments (0 for credit notes)"
+          },
+          "journalId": {
+            "type": "string"
+          },
+          "journalNumber": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineDto"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentDto"
+            }
+          },
+          "actions": {
+            "description": "pay, credit",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "invoiceDate",
+          "currency",
+          "customerName",
+          "subtotal",
+          "discountAmount",
+          "netAmount",
+          "taxAmount",
+          "total",
+          "pricesIncludeTax",
+          "credited",
+          "balance",
+          "journalId",
+          "journalNumber",
+          "createdByName",
+          "createdAt",
+          "lines",
+          "payments",
+          "actions"
+        ]
+      },
+      "WashBillingDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "subtotal": {
+            "type": "string",
+            "description": "Priced now, or as it would be invoiced"
+          },
+          "discountAmount": {
+            "type": "string"
+          },
+          "taxAmount": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "pricesIncludeTax": {
+            "type": "boolean"
+          },
+          "discountPct": {
+            "type": "string",
+            "example": "0.0000"
+          },
+          "discountReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountVersion": {
+            "type": "number",
+            "description": "0 until a discount is entered"
+          },
+          "discountLimitPct": {
+            "type": "string"
+          },
+          "discountSetByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountApprovedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountNeedsApproval": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "boolean",
+            "description": "Discounted to nothing: no invoice"
+          },
+          "canDiscount": {
+            "type": "boolean"
+          },
+          "canApproveDiscount": {
+            "type": "boolean"
+          },
+          "canInvoice": {
+            "type": "boolean"
+          },
+          "canPay": {
+            "type": "boolean"
+          },
+          "missingAccounts": {
+            "description": "Posting accounts still to be chosen",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true,
+            "description": "Owed on the standing invoice"
+          },
+          "documents": {
+            "description": "Invoices and credit notes, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceDto"
+            }
+          }
+        },
+        "required": [
+          "orderId",
+          "currency",
+          "subtotal",
+          "discountAmount",
+          "taxAmount",
+          "total",
+          "taxCode",
+          "pricesIncludeTax",
+          "discountPct",
+          "discountReason",
+          "discountVersion",
+          "discountLimitPct",
+          "discountSetByName",
+          "discountApprovedByName",
+          "discountNeedsApproval",
+          "free",
+          "canDiscount",
+          "canApproveDiscount",
+          "canInvoice",
+          "canPay",
+          "missingAccounts",
+          "balance",
+          "documents"
+        ]
+      },
+      "WashDiscountDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "discountPct": {
+            "type": "string",
+            "example": "10"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Needed above zero"
+          }
+        },
+        "required": [
+          "version",
+          "discountPct"
+        ]
+      },
+      "WashDiscountApprovalDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "WashInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "string",
+            "description": "The total on screen, only compared"
+          }
+        },
+        "required": [
+          "total"
+        ]
+      },
+      "RecordPaymentDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card",
+              "bank"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": "100.00"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Required for card and bank"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "A new UUID per payment form; repeats return the same payment"
+          }
+        },
+        "required": [
+          "method",
+          "amount",
+          "idempotencyKey"
+        ]
+      },
+      "CreditNoteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "AccountRefDto": {
         "type": "object",
         "properties": {
@@ -16657,6 +21573,15 @@
               }
             ]
           },
+          "washRevenueAccount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRefDto"
+              }
+            ]
+          },
           "payablesAccount": {
             "nullable": true,
             "type": "object",
@@ -16753,6 +21678,10 @@
             "type": "string",
             "nullable": true
           },
+          "washRevenueAccountId": {
+            "type": "string",
+            "nullable": true
+          },
           "payablesAccountId": {
             "type": "string",
             "nullable": true
@@ -16772,222 +21701,6 @@
         },
         "required": [
           "version"
-        ]
-      },
-      "InvoiceLineDto": {
-        "type": "object",
-        "properties": {
-          "lineNo": {
-            "type": "number"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "labour",
-              "part"
-            ]
-          },
-          "description": {
-            "type": "string"
-          },
-          "hours": {
-            "type": "string"
-          },
-          "rate": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "lineNo",
-          "kind",
-          "description",
-          "hours",
-          "rate",
-          "amount"
-        ]
-      },
-      "PaymentDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string",
-            "example": "RC-2026-000001"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "card",
-              "bank"
-            ]
-          },
-          "amount": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string",
-            "nullable": true
-          },
-          "receivedByName": {
-            "type": "string"
-          },
-          "receivedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "journalNumber": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "number",
-          "method",
-          "amount",
-          "receivedByName",
-          "receivedAt",
-          "journalNumber"
-        ]
-      },
-      "InvoiceDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "invoice",
-              "credit_note"
-            ]
-          },
-          "number": {
-            "type": "string",
-            "example": "INV-2026-000001"
-          },
-          "invoiceDate": {
-            "type": "string",
-            "example": "2026-11-29"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "customerName": {
-            "type": "string"
-          },
-          "quoteId": {
-            "type": "string"
-          },
-          "quoteNumber": {
-            "type": "string",
-            "nullable": true
-          },
-          "subtotal": {
-            "type": "string"
-          },
-          "discountAmount": {
-            "type": "string"
-          },
-          "netAmount": {
-            "type": "string"
-          },
-          "taxAmount": {
-            "type": "string"
-          },
-          "total": {
-            "type": "string"
-          },
-          "taxCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "taxPct": {
-            "type": "string",
-            "nullable": true
-          },
-          "pricesIncludeTax": {
-            "type": "boolean"
-          },
-          "credited": {
-            "type": "boolean",
-            "description": "Invoice cancelled by a credit note"
-          },
-          "creditOfNumber": {
-            "type": "string",
-            "nullable": true,
-            "description": "Credit note: the invoice number it cancels"
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "balance": {
-            "type": "string",
-            "description": "Total minus payments (0 for credit notes)"
-          },
-          "journalId": {
-            "type": "string"
-          },
-          "journalNumber": {
-            "type": "string"
-          },
-          "createdByName": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InvoiceLineDto"
-            }
-          },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentDto"
-            }
-          },
-          "actions": {
-            "description": "pay, credit",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "number",
-          "invoiceDate",
-          "currency",
-          "customerName",
-          "quoteId",
-          "subtotal",
-          "discountAmount",
-          "netAmount",
-          "taxAmount",
-          "total",
-          "pricesIncludeTax",
-          "credited",
-          "balance",
-          "journalId",
-          "journalNumber",
-          "createdByName",
-          "createdAt",
-          "lines",
-          "payments",
-          "actions"
         ]
       },
       "UnpaidReleaseDto": {
@@ -17088,48 +21801,6 @@
         },
         "required": [
           "quoteId"
-        ]
-      },
-      "RecordPaymentDto": {
-        "type": "object",
-        "properties": {
-          "method": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "card",
-              "bank"
-            ]
-          },
-          "amount": {
-            "type": "string",
-            "example": "100.00"
-          },
-          "reference": {
-            "type": "string",
-            "nullable": true,
-            "description": "Required for card and bank"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "description": "A new UUID per payment form; repeats return the same payment"
-          }
-        },
-        "required": [
-          "method",
-          "amount",
-          "idempotencyKey"
-        ]
-      },
-      "CreditNoteDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
         ]
       },
       "ReleaseUnpaidDto": {

@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { SimpleForm } from '@/components/SimpleForm';
 import {
+  buttonGhost,
   buttonPrimary,
   Card,
   EmptyState,
@@ -63,11 +64,18 @@ export default async function VehiclePage({
       <PageHeader
         title={d.plate}
         actions={
-          can('workshop.job.manage') ? (
-            <Link className={buttonPrimary} href={`${base}/jobs/new?vehicle=${d.id}`}>
-              {t('veh.checkIn')}
-            </Link>
-          ) : null
+          <>
+            {can('workshop.job.read') ? (
+              <Link className={buttonGhost} href={`${base}/car-wash/sheet?vehicle=${d.id}`}>
+                {t('wash.print')}
+              </Link>
+            ) : null}
+            {can('workshop.job.manage') ? (
+              <Link className={buttonPrimary} href={`${base}/jobs/new?vehicle=${d.id}`}>
+                {t('veh.checkIn')}
+              </Link>
+            ) : null}
+          </>
         }
       >
         {`${d.make} ${d.model}${d.year ? ` (${d.year})` : ''}`} ·{' '}

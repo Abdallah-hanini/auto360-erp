@@ -22,13 +22,13 @@ import type { InvoiceDto, JobBillingDto, PostingSettingsDto } from './billing.dt
 
 type Tx = Prisma.TransactionClient;
 const money = (d: Prisma.Decimal) => d.toFixed(2);
-const invoiceInclude = {
+export const invoiceInclude = {
   lines: { orderBy: { lineNo: 'asc' } },
   payments: { orderBy: { receivedAt: 'asc' } },
   quote: { select: { number: true } },
   creditOf: { select: { number: true } },
 } satisfies Prisma.InvoiceInclude;
-type InvoiceRow = Prisma.InvoiceGetPayload<{ include: typeof invoiceInclude }>;
+export type InvoiceRow = Prisma.InvoiceGetPayload<{ include: typeof invoiceInclude }>;
 /** Accounts invoicing needs (shown as missing on the job card). */
 const BILLING_ACCOUNTS = ['labourRevenue', 'receivable', 'cash', 'card', 'bank'] as const;
 /** Every posting setting, with stock (T-74). */
@@ -39,6 +39,7 @@ const ACCOUNTS = [
   'stockAdjustment',
   'cogs',
   'partsRevenue',
+  'washRevenue',
   'payables',
   'inputTax',
   'priceVariance',
@@ -57,6 +58,7 @@ const ACCOUNT_TYPES: Record<(typeof ACCOUNTS)[number], string> = {
   stockAdjustment: 'expense',
   cogs: 'expense',
   partsRevenue: 'revenue',
+  washRevenue: 'revenue',
   payables: 'liability',
   inputTax: 'asset',
   priceVariance: 'expense',
@@ -115,6 +117,7 @@ export class BillingService {
       stockAdjustmentAccount: ref(s?.stockAdjustmentAccountId),
       cogsAccount: ref(s?.cogsAccountId),
       partsRevenueAccount: ref(s?.partsRevenueAccountId),
+      washRevenueAccount: ref(s?.washRevenueAccountId),
       payablesAccount: ref(s?.payablesAccountId),
       inputTaxAccount: ref(s?.inputTaxAccountId),
       priceVarianceAccount: ref(s?.priceVarianceAccountId),
@@ -154,6 +157,7 @@ export class BillingService {
       stockAdjustmentAccountId: input.stockAdjustmentAccountId ?? null,
       cogsAccountId: input.cogsAccountId ?? null,
       partsRevenueAccountId: input.partsRevenueAccountId ?? null,
+      washRevenueAccountId: input.washRevenueAccountId ?? null,
       payablesAccountId: input.payablesAccountId ?? null,
       inputTaxAccountId: input.inputTaxAccountId ?? null,
       priceVarianceAccountId: input.priceVarianceAccountId ?? null,
@@ -240,12 +244,7 @@ export class BillingService {
     };
   }
 
-  private toDto(
-    d: InvoiceRow,
-    names: Map<string, string>,
-    jn: (id: string) => string,
-    manage: boolean,
-  ): InvoiceDto {
+  toDto(d: InvoiceRow, names: Map<string, string>, jn: (id: string) => string, manage: boolean): InvoiceDto {
     const balance =
       d.kind === 'invoice' && !d.credited
         ? balanceOf(
@@ -266,7 +265,8 @@ export class BillingService {
       currency: d.currency,
       customerName: d.customerName,
       quoteId: d.quoteId,
-      quoteNumber: d.quote.number,
+      quoteNumber: d.quote?.number ?? null,
+      washOrderId: d.washOrderId,
       subtotal: money(d.subtotal),
       discountAmount: money(d.discountAmount),
       netAmount: money(d.netAmount),
@@ -305,7 +305,7 @@ export class BillingService {
     };
   }
 
-  private async names(ids: (string | null)[]) {
+  async names(ids: (string | null)[]) {
     const u = [...new Set(ids.filter((x): x is string => !!x))];
     const rows = u.length
       ? await this.prisma.user.findMany({ where: { id: { in: u } }, select: { id: true, displayName: true } })
@@ -313,7 +313,7 @@ export class BillingService {
     return new Map(rows.map((r) => [r.id, r.displayName]));
   }
 
-  private async mustBill(p: Principal, companyId: string, branchId: string) {
+  async mustBill(p: Principal, companyId: string, branchId: string) {
     if (!(await this.can(p, companyId, 'billing.invoice.manage', branchId)))
       throw forbidden('Only cashiers (invoicing permission) invoice and take payments');
   }
@@ -447,15 +447,114 @@ export class BillingService {
     return this.jobBilling(scope, p, jobId);
   }
 
-  private async liveInvoice(tx: Tx, scope: CompanyScope, invoiceId: string) {
+  private async liveInvoice(tx: Tx, scope: CompanyScope, invoiceId: string, source: 'job' | 'wash') {
     await tx.$queryRaw`SELECT 1 FROM workshop.invoice WHERE id = ${invoiceId}::uuid FOR UPDATE`;
     const inv = await tx.invoice.findFirst({
       where: { id: invoiceId, companyId: scope.companyId },
-      include: { payments: true, lines: { orderBy: { lineNo: 'asc' } }, job: { select: { number: true } } },
+      include: { payments: true, lines: { orderBy: { lineNo: 'asc' } } },
     });
-    if (!inv || (!scope.allBranches && !scope.branchIds.includes(inv.branchId))) throw notFound('Invoice');
+    if (
+      !inv ||
+      (source === 'job' ? !inv.jobId : !inv.washOrderId) ||
+      (!scope.allBranches && !scope.branchIds.includes(inv.branchId))
+    )
+      throw notFound('Invoice');
     if (inv.kind !== 'invoice' || inv.credited) throw conflict('This invoice is cancelled by a credit note');
     return inv;
+  }
+
+  /** The payment a form already recorded, if it is being sent again. */
+  async repeatedPayment(scope: CompanyScope, invoiceId: string, input: RecordPaymentInput) {
+    const existing = await this.prisma.payment.findUnique({
+      where: {
+        companyId_idempotencyKey: { companyId: scope.companyId, idempotencyKey: input.idempotencyKey },
+      },
+    });
+    if (existing && (existing.invoiceId !== invoiceId || !existing.amount.equals(input.amount)))
+      throw conflict('This payment form was already used for a different payment');
+    return !!existing;
+  }
+
+  /** Records money against a live invoice and posts it, inside the caller's transaction. */
+  async payInTx(
+    tx: Tx,
+    scope: CompanyScope,
+    p: Principal,
+    invoiceId: string,
+    source: 'job' | 'wash',
+    input: RecordPaymentInput,
+    ctx: AuditContext,
+  ) {
+    const inv = await this.liveInvoice(tx, scope, invoiceId, source);
+    await this.mustBill(p, scope.companyId, inv.branchId);
+    const owed = balanceOf(
+      inv.total,
+      inv.payments.map((x) => x.amount),
+    );
+    const amount = new Prisma.Decimal(input.amount);
+    if (amount.greaterThan(owed))
+      throw unprocessable(`The amount is more than the ${money(owed)} still owed`);
+    const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });
+    const moneyAccount = settings?.[METHOD_ACCOUNT[input.method]];
+    if (!moneyAccount || !settings?.receivableAccountId)
+      throw unprocessable(`The accountant must choose the ${input.method} account first (Posting accounts)`);
+    const company = await tx.company.findUniqueOrThrow({ where: { id: scope.companyId } });
+    const today = localTime(new Date(), company.timezone).date;
+    const year = today.slice(0, 4);
+    const number = formatDocumentNumber(
+      'RC',
+      year,
+      await nextDocumentNumber(tx, scope.companyId, 'receipt', year),
+    );
+    const id = (await tx.$queryRaw<{ id: string }[]>`SELECT gen_random_uuid()::text AS id`)[0]!.id;
+    const journal = await postSystemJournal(
+      tx,
+      { ...ctx, actorUserId: p.userId },
+      {
+        companyId: scope.companyId,
+        branchId: inv.branchId,
+        postingDate: today,
+        description: `${number} · ${inv.number} · ${input.method}${input.reference ? ` ${input.reference}` : ''}`,
+        currency: inv.currency,
+        sourceType: 'payment',
+        sourceId: id,
+        lines: paymentLines(
+          amount,
+          { money: moneyAccount, receivable: settings.receivableAccountId },
+          number,
+        ),
+      },
+    );
+    await tx.payment.create({
+      data: {
+        id,
+        companyId: scope.companyId,
+        branchId: inv.branchId,
+        invoiceId,
+        number,
+        method: input.method,
+        amount,
+        reference: input.reference,
+        idempotencyKey: input.idempotencyKey,
+        journalId: journal.id,
+        receivedBy: p.userId,
+      },
+    });
+    await writeAudit(tx, ctx, {
+      action: 'billing.payment.record',
+      entityType: 'payment',
+      entityId: id,
+      companyId: scope.companyId,
+      branchId: inv.branchId,
+      after: {
+        number,
+        invoice: inv.number,
+        method: input.method,
+        amount: money(amount),
+        reference: input.reference,
+      },
+    });
+    return { inv, number, amount };
   }
 
   async recordPayment(
@@ -466,99 +565,123 @@ export class BillingService {
     ctx: AuditContext,
   ) {
     // A repeated submission of the same form returns the payment it already recorded.
-    const existing = await this.prisma.payment.findUnique({
-      where: {
-        companyId_idempotencyKey: { companyId: scope.companyId, idempotencyKey: input.idempotencyKey },
-      },
-    });
-    if (existing) {
-      if (existing.invoiceId !== invoiceId || !existing.amount.equals(input.amount))
-        throw conflict('This payment form was already used for a different payment');
-      const inv = await this.prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
-      return this.jobBilling(scope, p, inv.jobId);
+    if (await this.repeatedPayment(scope, invoiceId, input)) {
+      const inv = await this.prisma.invoice.findFirstOrThrow({
+        where: { id: invoiceId, companyId: scope.companyId, jobId: { not: null } },
+      });
+      return this.jobBilling(scope, p, inv.jobId!);
     }
     const jobId = await this.prisma.$transaction(async (tx) => {
-      const inv = await this.liveInvoice(tx, scope, invoiceId);
-      await this.mustBill(p, scope.companyId, inv.branchId);
-      const owed = balanceOf(
-        inv.total,
-        inv.payments.map((x) => x.amount),
-      );
-      const amount = new Prisma.Decimal(input.amount);
-      if (amount.greaterThan(owed))
-        throw unprocessable(`The amount is more than the ${money(owed)} still owed`);
-      const settings = await tx.postingSettings.findUnique({ where: { companyId: scope.companyId } });
-      const moneyAccount = settings?.[METHOD_ACCOUNT[input.method]];
-      if (!moneyAccount || !settings?.receivableAccountId)
-        throw unprocessable(
-          `The accountant must choose the ${input.method} account first (Posting accounts)`,
-        );
-      const company = await tx.company.findUniqueOrThrow({ where: { id: scope.companyId } });
-      const today = localTime(new Date(), company.timezone).date;
-      const year = today.slice(0, 4);
-      const number = formatDocumentNumber(
-        'RC',
-        year,
-        await nextDocumentNumber(tx, scope.companyId, 'receipt', year),
-      );
-      const id = (await tx.$queryRaw<{ id: string }[]>`SELECT gen_random_uuid()::text AS id`)[0]!.id;
-      const journal = await postSystemJournal(
-        tx,
-        { ...ctx, actorUserId: p.userId },
-        {
-          companyId: scope.companyId,
-          branchId: inv.branchId,
-          postingDate: today,
-          description: `${number} · ${inv.number} · ${input.method}${input.reference ? ` ${input.reference}` : ''}`,
-          currency: inv.currency,
-          sourceType: 'payment',
-          sourceId: id,
-          lines: paymentLines(
-            amount,
-            { money: moneyAccount, receivable: settings.receivableAccountId },
-            number,
-          ),
-        },
-      );
-      await tx.payment.create({
-        data: {
-          id,
-          companyId: scope.companyId,
-          branchId: inv.branchId,
-          invoiceId,
-          number,
-          method: input.method,
-          amount,
-          reference: input.reference,
-          idempotencyKey: input.idempotencyKey,
-          journalId: journal.id,
-          receivedBy: p.userId,
-        },
-      });
+      const { inv, number, amount } = await this.payInTx(tx, scope, p, invoiceId, 'job', input, ctx);
       await this.event(
         tx,
-        { id: inv.jobId, companyId: scope.companyId },
+        { id: inv.jobId!, companyId: scope.companyId },
         p.userId,
         'payment_received',
         `${number} · ${money(amount)} ${inv.currency} · ${input.method}`,
       );
-      await writeAudit(tx, ctx, {
-        action: 'billing.payment.record',
-        entityType: 'payment',
-        entityId: id,
-        companyId: scope.companyId,
-        branchId: inv.branchId,
-        after: {
-          number,
-          invoice: inv.number,
-          method: input.method,
-          amount: money(amount),
-          reference: input.reference,
-        },
-      });
-      return inv.jobId;
+      return inv.jobId!;
     });
     return this.jobBilling(scope, p, jobId);
+  }
+
+  /** Cancels an unpaid invoice by reversing its journal, inside the caller's transaction. */
+  async creditInTx(
+    tx: Tx,
+    scope: CompanyScope,
+    p: Principal,
+    invoiceId: string,
+    source: 'job' | 'wash',
+    input: CreditNoteInput,
+    ctx: AuditContext,
+  ) {
+    const inv = await this.liveInvoice(tx, scope, invoiceId, source);
+    await this.mustBill(p, scope.companyId, inv.branchId);
+    if (inv.payments.length) throw conflict('This invoice has payments; refunds are not supported yet');
+    const original = await tx.journalLine.findMany({
+      where: { journalId: inv.journalId },
+      orderBy: { lineNo: 'asc' },
+    });
+    const company = await tx.company.findUniqueOrThrow({ where: { id: scope.companyId } });
+    const today = localTime(new Date(), company.timezone).date;
+    const year = today.slice(0, 4);
+    const number = formatDocumentNumber(
+      'CN',
+      year,
+      await nextDocumentNumber(tx, scope.companyId, 'credit_note', year),
+    );
+    const journal = await postSystemJournal(
+      tx,
+      { ...ctx, actorUserId: p.userId },
+      {
+        companyId: scope.companyId,
+        branchId: inv.branchId,
+        postingDate: today,
+        description: `${number} cancels ${inv.number} · ${input.reason}`,
+        currency: inv.currency,
+        sourceType: 'reversal',
+        sourceId: inv.journalId,
+        reversalOfId: inv.journalId,
+        lines: reversedLines(
+          original.map((l) => ({
+            accountId: l.accountId,
+            debit: new Prisma.Decimal(l.debit),
+            credit: new Prisma.Decimal(l.credit),
+            description: null,
+          })),
+          number,
+        ),
+      },
+    );
+    const cn = await tx.invoice.create({
+      data: {
+        companyId: scope.companyId,
+        branchId: inv.branchId,
+        jobId: inv.jobId,
+        quoteId: inv.quoteId,
+        washOrderId: inv.washOrderId,
+        kind: 'credit_note',
+        number,
+        invoiceDate: new Date(`${today}T00:00:00Z`),
+        currency: inv.currency,
+        customerId: inv.customerId,
+        customerName: inv.customerName,
+        subtotal: inv.subtotal,
+        discountAmount: inv.discountAmount,
+        netAmount: inv.netAmount,
+        taxAmount: inv.taxAmount,
+        total: inv.total,
+        taxCode: inv.taxCode,
+        taxPct: inv.taxPct,
+        pricesIncludeTax: inv.pricesIncludeTax,
+        journalId: journal.id,
+        creditOfId: inv.id,
+        reason: input.reason,
+        createdBy: p.userId,
+        lines: {
+          create: inv.lines.map((l) => ({
+            lineNo: l.lineNo,
+            kind: l.kind,
+            description: l.description,
+            hours: l.hours,
+            rate: l.rate,
+            amount: l.amount,
+          })),
+        },
+      },
+    });
+    // After the credit note exists (its check needs the invoice still live).
+    await tx.invoice.update({ where: { id: inv.id }, data: { credited: true } });
+    await writeAudit(tx, ctx, {
+      action: 'billing.credit_note.post',
+      entityType: 'invoice',
+      entityId: cn.id,
+      companyId: scope.companyId,
+      branchId: inv.branchId,
+      reason: input.reason,
+      after: { number, cancels: inv.number, journal: journal.number },
+    });
+    return { inv, number };
   }
 
   async creditNote(
@@ -569,99 +692,15 @@ export class BillingService {
     ctx: AuditContext,
   ) {
     const jobId = await this.prisma.$transaction(async (tx) => {
-      const inv = await this.liveInvoice(tx, scope, invoiceId);
-      await this.mustBill(p, scope.companyId, inv.branchId);
-      if (inv.payments.length) throw conflict('This invoice has payments; refunds are not supported yet');
-      const original = await tx.journalLine.findMany({
-        where: { journalId: inv.journalId },
-        orderBy: { lineNo: 'asc' },
-      });
-      const company = await tx.company.findUniqueOrThrow({ where: { id: scope.companyId } });
-      const today = localTime(new Date(), company.timezone).date;
-      const year = today.slice(0, 4);
-      const number = formatDocumentNumber(
-        'CN',
-        year,
-        await nextDocumentNumber(tx, scope.companyId, 'credit_note', year),
-      );
-      const journal = await postSystemJournal(
-        tx,
-        { ...ctx, actorUserId: p.userId },
-        {
-          companyId: scope.companyId,
-          branchId: inv.branchId,
-          postingDate: today,
-          description: `${number} cancels ${inv.number} · ${input.reason}`,
-          currency: inv.currency,
-          sourceType: 'reversal',
-          sourceId: inv.journalId,
-          reversalOfId: inv.journalId,
-          lines: reversedLines(
-            original.map((l) => ({
-              accountId: l.accountId,
-              debit: new Prisma.Decimal(l.debit),
-              credit: new Prisma.Decimal(l.credit),
-              description: null,
-            })),
-            number,
-          ),
-        },
-      );
-      const cn = await tx.invoice.create({
-        data: {
-          companyId: scope.companyId,
-          branchId: inv.branchId,
-          jobId: inv.jobId,
-          quoteId: inv.quoteId,
-          kind: 'credit_note',
-          number,
-          invoiceDate: new Date(`${today}T00:00:00Z`),
-          currency: inv.currency,
-          customerId: inv.customerId,
-          customerName: inv.customerName,
-          subtotal: inv.subtotal,
-          discountAmount: inv.discountAmount,
-          netAmount: inv.netAmount,
-          taxAmount: inv.taxAmount,
-          total: inv.total,
-          taxCode: inv.taxCode,
-          taxPct: inv.taxPct,
-          pricesIncludeTax: inv.pricesIncludeTax,
-          journalId: journal.id,
-          creditOfId: inv.id,
-          reason: input.reason,
-          createdBy: p.userId,
-          lines: {
-            create: inv.lines.map((l) => ({
-              lineNo: l.lineNo,
-              kind: l.kind,
-              description: l.description,
-              hours: l.hours,
-              rate: l.rate,
-              amount: l.amount,
-            })),
-          },
-        },
-      });
-      // After the credit note exists (its check needs the invoice still live).
-      await tx.invoice.update({ where: { id: inv.id }, data: { credited: true } });
+      const { inv, number } = await this.creditInTx(tx, scope, p, invoiceId, 'job', input, ctx);
       await this.event(
         tx,
-        { id: inv.jobId, companyId: scope.companyId },
+        { id: inv.jobId!, companyId: scope.companyId },
         p.userId,
         'credit_note_posted',
         `${number} · ${inv.number} · ${input.reason}`,
       );
-      await writeAudit(tx, ctx, {
-        action: 'billing.credit_note.post',
-        entityType: 'invoice',
-        entityId: cn.id,
-        companyId: scope.companyId,
-        branchId: inv.branchId,
-        reason: input.reason,
-        after: { number, cancels: inv.number, journal: journal.number },
-      });
-      return inv.jobId;
+      return inv.jobId!;
     });
     return this.jobBilling(scope, p, jobId);
   }

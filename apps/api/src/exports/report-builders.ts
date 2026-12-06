@@ -1,12 +1,20 @@
 import type { createTranslator, MessageKey } from '@erp/localization';
 import type { ExportKind } from '@erp/validation';
+import type { WashReportService } from '../carwash/report.service';
 import type { AnalyticsService } from '../reporting/analytics.service';
 import type { StatementsService } from '../reporting/statements.service';
 import type { BuildContext } from './builders';
 import type { ExportColumn, ExportRow } from './table';
 
 type T = ReturnType<typeof createTranslator>;
-type Params = { from?: string; to: string; branchId?: string; compare?: 'none' | 'previous' };
+type Params = {
+  from?: string;
+  to: string;
+  branchId?: string;
+  serviceId?: string;
+  staffId?: string;
+  compare?: 'none' | 'previous';
+};
 type Section = {
   lines: {
     code: string;
@@ -36,7 +44,7 @@ export async function reportTable(
   p: Params,
   ctx: BuildContext,
   t: T,
-  s: { statements: StatementsService; analytics: AnalyticsService },
+  s: { statements: StatementsService; analytics: AnalyticsService; wash: WashReportService },
 ): Promise<ReportPart> {
   const name = (x: { name: string; nameAr?: string | null }) =>
     ctx.locale === 'ar' && x.nameAr ? x.nameAr : x.name;
@@ -219,6 +227,76 @@ export async function reportTable(
         rows: [...rows(t('rpt.outputSide'), r.output), ...rows(t('rpt.inputSide'), r.input)],
       };
     }
+    case 'car_wash': {
+      const r = await s.wash.report(ctx.scope, ctx.requesterId, {
+        ...range,
+        serviceId: p.serviceId,
+        staffId: p.staffId,
+      });
+      // This export needs financial reporting for the whole of its scope, so money is present.
+      const m = r.money!;
+      const svc = (x: { name: string; nameAr: string }) => (ctx.locale === 'ar' ? x.nameAr : x.name);
+      const dash = (v: string | number | null) => (v === null ? '—' : String(v));
+      return {
+        meta: [
+          [t('wash.report.taken'), String(r.operations.taken)],
+          [t('wash.report.completed'), String(r.operations.completed)],
+          [t('wash.report.cancelled'), String(r.operations.cancelled)],
+          [t('wash.report.averageWait'), dash(r.operations.averageWaitMinutes)],
+          [t('wash.report.averageService'), dash(r.operations.averageServiceMinutes)],
+          [t('rpt.salesExTax'), m.sales],
+          [t('wash.report.refunds'), m.refunds],
+          [t('rpt.discounts'), dash(m.discounts)],
+          [t('rpt.tax'), dash(m.tax)],
+          [t('wash.report.orderValue'), dash(m.averageOrderValue)],
+          [t('wash.report.consumables'), dash(m.consumables)],
+          [t('wash.report.margin'), dash(m.margin)],
+          [t('rpt.reconciled'), m.reconciled === null ? '—' : yesNo(t, m.reconciled)],
+          [t('wash.report.newCustomers'), String(r.customers.new)],
+          [t('wash.report.returningCustomers'), String(r.customers.returning)],
+        ],
+        columns: [
+          { key: 'group', header: t('rpt.source'), kind: 'text', width: 24 },
+          { key: 'item', header: t('rpt.item'), kind: 'text', width: 36 },
+          { key: 'count', header: t('wash.report.count'), kind: 'text', width: 12 },
+          { key: 'amount', header: t('rpt.amount'), kind: 'money' },
+          { key: 'commission', header: t('wash.report.commission'), kind: 'money' },
+        ],
+        rows: [
+          ...r.operations.byDay.map((d, i) => ({
+            group: t('wash.report.byDay'),
+            item: d.date,
+            count: String(d.completed),
+            amount: m.byDay[i]!.sales,
+          })),
+          ...m.byService.map((x) => ({
+            group: t('wash.report.byService'),
+            item: svc(x),
+            count: String(r.services.find((y) => y.name === x.name)?.quantity ?? 0),
+            amount: x.amount,
+          })),
+          ...r.staff.map((x) => ({
+            group: t('wash.report.byStaff'),
+            item: x.name,
+            count: String(x.washes),
+            amount: x.revenue ?? '',
+            commission: x.commission ?? '',
+          })),
+          ...r.customers.top.map((x) => ({
+            group: t('wash.report.topCustomers'),
+            item: x.name,
+            count: String(x.visits),
+            amount: x.spent ?? '',
+          })),
+          ...r.operations.stations.map((x) => ({
+            group: t('wash.report.stations'),
+            item: `${x.branchCode} ${x.code} ${x.name}`,
+            count: String(x.washes),
+            amount: '',
+          })),
+        ],
+      };
+    }
     case 'sales': {
       const r = await s.analytics.sales(ctx.scope, range);
       return {
@@ -226,6 +304,7 @@ export async function reportTable(
           [t('rpt.salesExTax'), r.sales],
           [t('rpt.labourRevenue'), r.labourRevenue],
           [t('rpt.partsRevenue'), r.partsRevenue],
+          [t('rpt.washRevenue'), r.washRevenue],
           [t('rpt.averageInvoice'), r.averageInvoice ?? '—'],
           [t('rpt.discounts'), r.discounts],
           [t('rpt.tax'), r.tax],

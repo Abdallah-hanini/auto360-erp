@@ -113,9 +113,9 @@ export function WashSheet({
       dir="ltr"
       aria-label={en('wash.print')}
       data-sheet="wash"
-      className="mx-auto flex max-w-[210mm] flex-col gap-[1.1em] print:gap-[0.8em] bg-white p-3 text-[10px] leading-snug text-[#1f2430] shadow-[var(--shadow-card)] [print-color-adjust:exact] sm:p-8 sm:text-[13px] print:max-w-none print:p-0 print:text-[10.5px] print:shadow-none"
+      className="mx-auto flex max-w-[210mm] min-w-0 flex-col [overflow-wrap:anywhere] gap-[1.1em] print:gap-[0.8em] bg-white p-3 text-[10px] leading-snug text-[#1f2430] shadow-[var(--shadow-card)] [print-color-adjust:exact] sm:p-8 sm:text-[13px] print:max-w-none print:p-0 print:text-[10.5px] print:shadow-none"
     >
-      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
         <div>
           <p className={`${ORANGE} text-[1.7em] leading-tight font-extrabold uppercase`}>{company.name}</p>
           {company.address ? <p className="whitespace-pre-line">{company.address}</p> : null}
@@ -151,7 +151,7 @@ export function WashSheet({
         <A k="wash.invoiceNo" className="text-[1.15em] font-bold" />
       </div>
 
-      <div className="grid grid-cols-2 gap-x-5 gap-y-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-5 gap-y-2">
         <Field k="wash.date" value={values.date} />
         <Field k="wash.model" value={values.model} />
         <Field k="wash.name" value={values.name} />

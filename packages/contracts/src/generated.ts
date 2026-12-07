@@ -3282,8 +3282,10 @@ export interface components {
         };
         MeDto: {
             user: components["schemas"]["UserDto"];
-            /** @description A read-only demo-mode session */
+            /** @description A demo-mode session */
             demo: boolean;
+            /** @description A demo session that may change data (not users, roles, passwords or companies) */
+            demoChanges: boolean;
             companies: components["schemas"]["MeCompanyDto"][];
         };
         CreateUserDto: {

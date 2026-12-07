@@ -27622,7 +27622,11 @@
           },
           "demo": {
             "type": "boolean",
-            "description": "A read-only demo-mode session"
+            "description": "A demo-mode session"
+          },
+          "demoChanges": {
+            "type": "boolean",
+            "description": "A demo session that may change data (not users, roles, passwords or companies)"
           },
           "companies": {
             "type": "array",
@@ -27634,6 +27638,7 @@
         "required": [
           "user",
           "demo",
+          "demoChanges",
           "companies"
         ]
       },

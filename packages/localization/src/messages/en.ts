@@ -55,6 +55,8 @@ export const en = {
   'demo.signingIn': 'Signing in…',
   'demo.readOnly': 'Demo sessions are view-only: nothing can be added, changed, paid or deleted.',
   'demo.viewOnly': 'View only',
+  'demo.changesAllowed': 'Sample data: you can add and change it',
+  'demo.notForDemo': 'Demo sessions cannot change users, roles, passwords or companies.',
   'demo.badge': 'Demo mode',
   'demo.exit': 'Exit demo',
   'demo.none': 'No demo accounts are available. The administrator chooses them in the server settings.',

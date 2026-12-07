@@ -47,10 +47,33 @@ export function isDemoAccount(env: ApiEnv, user: Pick<User, 'email' | 'status'>)
   );
 }
 
+/** Access administration and identity: never changed from a demo session. */
+const CLOSED_TO_DEMO = [
+  /^\/api\/v1\/companies\/?$/,
+  /^\/api\/v1\/users(\/|$)/,
+  /^\/api\/v1\/auth(\/|$)/,
+  /^\/api\/v1\/companies\/[^/]+\/(users|roles|role-assignments|role-templates)(\/|$)/,
+];
+
+const reading = (method: string) => method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+
 /**
- * Demo sessions only read. Every change (postings, payments, stock, users, settings, deletions) is
- * refused, whatever the account's own permissions say.
+ * Demo sessions read. With DEMO_ALLOW_CHANGES they may also change data within their roles (the
+ * permission checks still apply), but never users, roles, passwords or companies, and never as a
+ * platform administrator.
  */
-export function demoAllows(method: string): boolean {
-  return method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+export function demoAllows(
+  method: string,
+  path: string,
+  opts: { allowChanges: boolean; platformAdmin: boolean },
+): boolean {
+  if (reading(method)) return true;
+  if (!opts.allowChanges || opts.platformAdmin) return false;
+  const p = path.split('?')[0]!.replace(/\/+$/, '') || '/';
+  return !CLOSED_TO_DEMO.some((re) => re.test(p));
+}
+
+/** Whether demo sessions of this account may change data at all. */
+export function demoMayChange(env: ApiEnv, user: Pick<User, 'isPlatformAdmin'>): boolean {
+  return env.DEMO_ALLOW_CHANGES && !user.isPlatformAdmin;
 }

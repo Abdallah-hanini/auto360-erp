@@ -40,7 +40,11 @@ export class MeCompanyDto {
 
 export class MeDto {
   @ApiProperty({ type: UserDto }) user!: UserDto;
-  @ApiProperty({ description: 'A read-only demo-mode session' }) demo!: boolean;
+  @ApiProperty({ description: 'A demo-mode session' }) demo!: boolean;
+  @ApiProperty({
+    description: 'A demo session that may change data (not users, roles, passwords or companies)',
+  })
+  demoChanges!: boolean;
   @ApiProperty({ type: [MeCompanyDto] }) companies!: MeCompanyDto[];
 }
 

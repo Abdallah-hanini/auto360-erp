@@ -9,6 +9,7 @@ For product demonstrations: the sign-in page offers chosen, existing users and s
 | Variable | Where | Default | Meaning |
 |---|---|---|---|
 | `ENABLE_DEMO_MODE` | API **and** web | `false` | `true` turns demo mode on. Other values than `true`/`false` stop the server at start. |
+| `DEMO_ALLOW_CHANGES` | API | `false` | `true` lets demo sessions add and change data within their roles. See below. For a demonstration installation only. |
 | `DEMO_USER_EMAILS` | API | empty | Comma-separated e-mail addresses of existing users who may be entered. Empty: nobody. If several users share a listed address, all of them are offered. |
 | `DEMO_AUTH_SECRET` | API | none | At least 32 random characters; signs demo sessions only. Required when demo mode is on. Changing it ends all demo sessions. |
 | `DEMO_SESSION_MINUTES` | API | `60` | Length of a demo session (5–240). Not renewed. |
@@ -32,7 +33,8 @@ The token goes through the same global guard and permission checks as any other:
 
 ## Limits of a demo session
 
-- **View only.** The API refuses every request other than `GET`, `HEAD` and `OPTIONS` with 403, whatever the role allows. That covers postings, payments, stock, users, settings, deletions and also new exports and marking notifications read.
+- **View only by default.** The API refuses every request other than `GET`, `HEAD` and `OPTIONS` with 403, whatever the role allows. That covers postings, payments, stock, users, settings, deletions and also new exports and marking notifications read.
+- **With `DEMO_ALLOW_CHANGES=true`** (owner's decision, 2026-12-07, for the demonstration installation): a demo session may add and change data that its role allows (orders, invoices, payments, stock, customers…). The permission checks still apply. Never open to it: users, roles, role assignments, ready-made roles, passwords and companies (403 "Demo sessions cannot change users, roles, passwords or companies"), and nothing at all for a platform administrator's account. Anyone who opens the sign-in page can then change the sample data, and posted entries are permanent: use it only on an installation that holds sample data. The header strip says "Sample data: you can add and change it".
 - It cannot be renewed. Signing out clears the cookie; a copy of the token would stay valid until it expires. Removing the user from the list, deactivating them or turning demo mode off ends it at once.
 - A header strip shows **Demo mode**, the person's name and role, and **Exit demo**.
 
@@ -56,11 +58,15 @@ Body `{ "userId": "uuid" }`. 200: `{ "accessToken", "expiresIn", "subject", "com
 
 ### Changes to existing responses
 
-`GET /api/v1/me` adds `demo` (boolean), and each assignment adds `roleName` and `roleNameAr`.
+`GET /api/v1/me` adds `demo` and `demoChanges` (booleans), and each assignment adds `roleName` and `roleNameAr`.
 
 ## Database
 
 No migration, no new tables or columns, no users or credentials created or changed. The only write is the audit event.
+
+## Sample data for a demonstration installation
+
+`scripts/demo-showcase.cjs` (a year of workshop, stock and accounting) and `scripts/demo-carwash.cjs` (car wash: services and prices, stations, one person per ready-made role, 45 days of washes, today's board, bookings) go through the real API. They refuse any database but a local one unless `DEMO_REMOTE_TARGET=GAC-DEMO` is set (car wash script), and then also refuse a database that holds any other company. The car wash script prints the `DEMO_USER_EMAILS` line to use.
 
 ## Tests
 

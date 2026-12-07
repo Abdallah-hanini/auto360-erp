@@ -12,6 +12,13 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-07: Demo installation: changes allowed, car wash demo with module-role staff
+
+- Owner's decisions (2026-12-07): demo users of the live demonstration installation may add and change data; load the car wash demo there. New setting `DEMO_ALLOW_CHANGES` (API, off by default): demo sessions may change data within their roles, never users, roles, assignments, ready-made roles, passwords or companies, and a platform administrator's demo session stays read-only. Details in `docs/DEMO_MODE.md`.
+- `scripts/demo-carwash.cjs`: adds the ready-made module roles and one person for each (car wash manager, front desk ×2, crew, quality check, workshop manager, service advisor, stock manager, storekeeper, purchasing officer, accountant, manager view-only); front desk staff take cars in; prints the `DEMO_USER_EMAILS` line. It fills a non-local database only with `DEMO_REMOTE_TARGET=GAC-DEMO`, and refuses one that holds any other company.
+- Checked on a local copy of the demonstration data (workshop year + car wash): 521 washes, 508 invoices for 508 completed washes, every journal balanced, no negative stock, today's board with cars waiting, washing, in quality check, ready and done.
+- Not done from the cloud session: the live load (the session cannot open a database connection); it runs from the owner's computer.
+
 ## 2026-12-07: Roles by module (ready-made roles)
 
 - Owner's request: roles per module (car wash, workshop and so on). Thirteen ready-made roles in `packages/validation/src/permissions.ts` (`ROLE_TEMPLATES`): car wash manager, front desk, crew, quality check; workshop manager, service advisor, technician, quality inspector; stock manager, storekeeper; purchasing officer; accountant; manager (view only).

@@ -83,6 +83,6 @@ has a primary key, no float or timezone-less columns, all money is `numeric` wit
   production; review against production statistics before dropping any.
 
 UI audit of `apps/web-erp`: 82 pages, accessibility (axe, EN and AR) now also covers the 10 car wash
-pages, and a shell-level loading state (`loading.tsx`) answers a click at once. Open: 33 inline
+pages,. Open: 33 inline
 styles and 33 hard-coded hex colors outside print views, 5 `<img>` without `alt` to check, and only
 one error boundary (company level).

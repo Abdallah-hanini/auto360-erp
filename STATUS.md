@@ -1688,5 +1688,5 @@ Phase 1 kickoff:
 - API phase 1: deny-by-default authorization (`@SelfService`, `@ServiceChecked`), 17 routes declared, route inventory test.
 - API phase 2 (part): every operation documents RFC 9457 error responses; contract test; wash invoice create answers 201.
 - Database: migration `20261218090000_foreign_key_indexes` adds 17 indexes on parent references. Additive only; not yet applied to production (applies on merge to main).
-- UI: shell loading state; axe accessibility check covers the car wash pages.
+- UI: axe accessibility check covers the car wash pages. A shell loading state was tried and removed: its streaming placeholders broke table checks in CI.
 - Plan and findings: `docs/API_STANDARDS.md`. Remaining: idempotency convention and paging, write-route review, observability, UI style cleanup.

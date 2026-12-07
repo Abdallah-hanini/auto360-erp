@@ -10,6 +10,7 @@
     "build": "turbo run build",
     "start:local": "node scripts/start-local.mjs",
     "demo:showcase": "node scripts/demo-showcase.cjs",
+    "demo:carwash": "node scripts/demo-carwash.cjs",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

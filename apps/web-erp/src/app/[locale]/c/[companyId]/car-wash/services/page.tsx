@@ -3,6 +3,7 @@ import { createTranslator, groupDigits, isLocale, type Locale, type MessageKey }
 import { WASH_SERVICE_KINDS, WASH_SHEET_ROWS, WASH_VEHICLE_CLASSES } from '@erp/validation';
 import { notFound } from 'next/navigation';
 import { WashServiceMaterials } from '@/components/carwash/WashMaterials';
+import { WashTabs } from '@/components/carwash/WashTabs';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Badge, buttonSecondary, Card, fieldLabel, inputClass, Ltr, PageHeader } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
@@ -38,6 +39,12 @@ export default async function WashServicesPage({
   );
   return (
     <>
+      <WashTabs
+        locale={locale}
+        companyId={companyId}
+        active="services"
+        manage={ctx.data.can('carwash.setup.manage')}
+      />
       <PageHeader title={t('wash.services')}>{t('wash.servicesHelp')}</PageHeader>
       {!res.ok ? (
         <ProblemNotice result={res} locale={locale} />

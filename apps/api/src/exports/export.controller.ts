@@ -11,7 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { createExportSchema, type CreateExportInput } from '@erp/validation';
 import type { Response } from 'express';
-import { CurrentPrincipal, RequestId } from '../auth/decorators';
+import { CurrentPrincipal, RequestId, ServiceChecked } from '../auth/decorators';
 import type { Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { CreateExportDto, ExportJobDto } from './export.dto';
@@ -34,6 +34,7 @@ export class ExportController {
     private readonly queue: ExportQueue,
   ) {}
 
+  @ServiceChecked('the permission depends on the export kind')
   @Post()
   @HttpCode(202)
   @ApiOperation({ operationId: 'requestExport', summary: 'Queue a report file (CSV or Excel)' })
@@ -51,6 +52,7 @@ export class ExportController {
     return this.queue.inline ? this.exports.getMine(companyId, p, job.id) : job;
   }
 
+  @ServiceChecked('the caller sees their own exports')
   @Get()
   @ApiOperation({
     operationId: 'listMyExports',
@@ -64,6 +66,7 @@ export class ExportController {
     return this.exports.listMine(companyId, p);
   }
 
+  @ServiceChecked('the caller sees their own exports')
   @Get(':exportId')
   @ApiParam({ name: 'exportId', format: 'uuid' })
   @ApiOperation({ operationId: 'getMyExport' })
@@ -76,6 +79,7 @@ export class ExportController {
     return this.exports.getMine(companyId, p, id);
   }
 
+  @ServiceChecked('the caller downloads their own exports')
   @Get(':exportId/download')
   @ApiParam({ name: 'exportId', format: 'uuid' })
   @ApiOperation({

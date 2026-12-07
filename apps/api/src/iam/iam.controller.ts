@@ -40,6 +40,7 @@ import {
   PlatformAdminOnly,
   RequestId,
   RequirePermission,
+  SelfService,
 } from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
@@ -70,6 +71,7 @@ export class IamController {
     private readonly staff: StaffService,
   ) {}
 
+  @SelfService()
   @Get('me')
   @ApiOperation({ operationId: 'getMe', summary: 'Caller profile, companies, roles and permissions' })
   @ApiOkResponse({ type: MeDto })

@@ -138,7 +138,7 @@ export const createWashOrderSchema = z
     vehicleClass: z.enum(WASH_VEHICLE_CLASSES),
     serviceIds: z
       .array(uuid)
-      .min(1)
+      .min(1, 'Choose at least one service')
       .max(20)
       .refine((ids) => new Set(ids).size === ids.length, 'each service once'),
     staffIds: staffIds.default([]),

@@ -2,6 +2,7 @@ import { unwrap } from '@erp/api-client';
 import { createTranslator, isLocale, type MessageKey } from '@erp/localization';
 import { notFound } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
+import { WashTabs } from '@/components/carwash/WashTabs';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
   Badge,
@@ -64,6 +65,12 @@ export default async function WashOffersPage({
   );
   return (
     <>
+      <WashTabs
+        locale={locale}
+        companyId={companyId}
+        active="offers"
+        manage={ctx.data.can('carwash.setup.manage')}
+      />
       <PageHeader title={t('nav.washOffers')}>{t('wash.offer.help')}</PageHeader>
       <div className="flex flex-col gap-4">
         <Card title={t('wash.offer.list')} id="offers">

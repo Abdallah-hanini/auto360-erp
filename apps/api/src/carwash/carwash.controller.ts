@@ -610,12 +610,11 @@ export class CarWashController {
   }
 
   @Post('wash-orders/:orderId/invoices')
-  @HttpCode(200)
   @RequirePermission('carwash.read')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'createWashInvoice', summary: 'Invoice the wash and post it to the ledger' })
   @ApiBody({ type: WashInvoiceDto })
-  @ApiOkResponse({ type: WashBillingDto })
+  @ApiCreatedResponse({ type: WashBillingDto })
   invoice(
     @CurrentScope() s: CompanyScope,
     @CurrentPrincipal() p: Principal,

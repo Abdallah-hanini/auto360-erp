@@ -1665,3 +1665,28 @@ Phase 1 kickoff:
 2. Then build the first vertical slice: company, branch and user scope with server-side enforcement, plus cross-tenant isolation tests.
 3. Then the audit and outbox tables.
 4. Then the chart of accounts, fiscal periods and balanced, immutable journal posting with reversal, plus the tests named in the Phase 1 gate.
+
+## 2026-12-06: Car wash demo data and dashboard polish
+- `pnpm demo:carwash` adds a car wash to the local sample company (Gulf Auto Care): 8 services and a package, stations, crews, 45 days of washes with invoices, payments, commissions and offers, a live board for today and bookings for two days. Local database only; it refuses to run elsewhere and stops if washes from today already exist. A stopped run is picked up where it stopped.
+- Production was not touched. Dashboard: six figures in three columns; the live queue shows the plate with the order number below it.
+- Run: format, build, type check, lint, browser checks 67/67 (one unrelated workshop check timed out once while the app was still delivering the loader’s queued events, then passed).
+
+## 2026-12-06: Car wash order wizard
+- New wash order is now four steps of choosing, with nothing to type: car (tiles, with an optional search), type and washes (price shown, total kept at the bottom), washer and station (a washer chosen means the first free station), then a check. Back keeps every choice. The server still prices the order and checks everything; the form sends the same fields as before.
+- The vehicle type is guessed from the car model and can be changed. English and Arabic text added.
+- Found and fixed while testing: the Next button turned into Create in the same spot and one click submitted the order twice.
+- Run: type check, lint, browser checks 68/68 (the five order-taking checks now use the wizard; one new check covers the steps, Back and a 320 px phone). Not tried on a real phone.
+
+## 2026-12-06: Car wash menu made smaller
+- The car wash menu went from ten entries to five: Wash board, Wash bookings, Wash history, Wash reports, Wash setup. Services and prices, Offers and Commissions are now tabs under Wash setup (with Stations). A washer without the setup permission still sees Wash commissions in the menu.
+- Removed from the menu: Wash dashboard (its address now opens the reports; the "sales today / this month" figures strip is gone, the reports keep the figures and the ledger match) and Car wash sheet (still opened from the vehicle page and from a wash order).
+- An order with no service now says "Choose at least one service".
+- Run: type check, lint, browser checks 69/69 (one new check for the five entries and the tabs).
+
+## API, database and UI revamp (2026-12-07, branch carwash/revamp-demo, not committed)
+
+- API phase 1: deny-by-default authorization (`@SelfService`, `@ServiceChecked`), 17 routes declared, route inventory test.
+- API phase 2 (part): every operation documents RFC 9457 error responses; contract test; wash invoice create answers 201.
+- Database: migration `20261218090000_foreign_key_indexes` adds 17 indexes on parent references. Additive only; not yet applied to production (applies on merge to main).
+- UI: shell loading state; axe accessibility check covers the car wash pages.
+- Plan and findings: `docs/API_STANDARDS.md`. Remaining: idempotency convention and paging, write-route review, observability, UI style cleanup.

@@ -1,7 +1,13 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { forbidden, notFound } from '../common/errors';
-import { REQUIRED_PERMISSION } from '../auth/decorators';
+import {
+  IS_PUBLIC,
+  PLATFORM_ADMIN_ONLY,
+  REQUIRED_PERMISSION,
+  SELF_SERVICE,
+  SERVICE_CHECKED,
+} from '../auth/decorators';
 import type { AuthedRequest } from '../auth/principal';
 import { AuthzService } from './authz.service';
 import { resolveScope } from './scope';
@@ -24,7 +30,14 @@ export class PermissionGuard implements CanActivate {
       ctx.getHandler(),
       ctx.getClass(),
     ]);
-    if (!permission) return true;
+    if (!permission) {
+      // Deny by default: a route must declare how it is protected, or nobody gets in.
+      const declared = [IS_PUBLIC, PLATFORM_ADMIN_ONLY, SELF_SERVICE, SERVICE_CHECKED].some(
+        (key) => !!this.reflector.getAllAndOverride(key, [ctx.getHandler(), ctx.getClass()]),
+      );
+      if (!declared) throw forbidden('This route has no access rule');
+      return true;
+    }
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const raw: unknown = req.params.companyId;
     const companyId = typeof raw === 'string' ? raw : undefined;

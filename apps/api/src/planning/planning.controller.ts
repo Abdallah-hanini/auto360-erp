@@ -34,7 +34,13 @@ import {
   type SalesTargetInput,
   type TargetsQuery,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  ServiceChecked,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -171,6 +177,7 @@ export class AlertsController {
     private readonly alertsSvc: AlertsService,
   ) {}
 
+  @ServiceChecked('the alerts shown follow what the caller may see')
   /** Any member; each alert only with the permission of the report that explains it. */
   @Get()
   @ApiParam({ name: 'companyId', format: 'uuid' })
@@ -185,6 +192,7 @@ export class AlertsController {
     return live;
   }
 
+  @ServiceChecked('the history follows what the caller may see')
   @Get('history')
   @ApiParam({ name: 'companyId', format: 'uuid' })
   @ApiOperation({
@@ -202,6 +210,7 @@ export class AlertsController {
     return this.alertsSvc.history(companyId, p, q);
   }
 
+  @ServiceChecked('read by anyone who can see alerts')
   @Get('settings')
   @ApiParam({ name: 'companyId', format: 'uuid' })
   @ApiOperation({ operationId: 'getAlertSettings', summary: 'Alert threshold and switches' })
@@ -210,6 +219,7 @@ export class AlertsController {
     return this.alertsSvc.settings(companyId, p);
   }
 
+  @ServiceChecked('needs the manage permission, checked in the service')
   @Put('settings')
   @ApiParam({ name: 'companyId', format: 'uuid' })
   @ApiOperation({ operationId: 'saveAlertSettings', summary: 'Change the alert threshold and switches' })
@@ -224,6 +234,7 @@ export class AlertsController {
     return this.alertsSvc.saveSettings(companyId, p, b, ctxOf(p, rid));
   }
 
+  @ServiceChecked('needs the manage permission, checked in the service')
   @Post('check')
   @HttpCode(200)
   @ApiParam({ name: 'companyId', format: 'uuid' })

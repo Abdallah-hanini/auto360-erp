@@ -72,9 +72,11 @@ export default async function NewWashOrderPage({
           idempotencyKey={randomUUID()}
           currency={services.data.currency}
           vehicleId={sp.vehicle}
-          vehicles={vehicles.data.map((v) => ({
-            value: v.id,
-            label: `${v.plate} — ${v.make} ${v.model} (${v.customerName})`,
+          cars={vehicles.data.map((v) => ({
+            id: v.id,
+            plate: v.plate,
+            title: `${v.make} ${v.model}`,
+            owner: v.customerName,
           }))}
           services={services.data.services
             .filter((s) => s.active)

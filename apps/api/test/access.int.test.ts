@@ -20,7 +20,6 @@ describe('access inventory: every route says how it is protected (integration)',
   let app: INestApplication;
   beforeAll(async () => {
     app = await createApp(env, { bufferLogs: false });
-    await app.init();
   });
   afterAll(async () => app.close());
 

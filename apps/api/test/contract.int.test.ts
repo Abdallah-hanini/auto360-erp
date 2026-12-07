@@ -13,7 +13,6 @@ describe('API contract standard (integration)', () => {
   let doc: OpenAPIObject;
   beforeAll(async () => {
     app = await createApp(env, { bufferLogs: false });
-    await app.init();
     doc = buildOpenApi(app);
   });
   afterAll(async () => app.close());

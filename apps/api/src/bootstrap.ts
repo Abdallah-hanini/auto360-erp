@@ -69,5 +69,53 @@ export function buildOpenApi(app: INestApplication): OpenAPIObject {
     .setVersion(APP_VERSION.replace(/-dev$/, ''))
     .addBearerAuth()
     .build();
-  return SwaggerModule.createDocument(app, config, { extraModels: [ProblemDetailsDto] });
+  const doc = SwaggerModule.createDocument(app, config, { extraModels: [ProblemDetailsDto] });
+  documentErrors(doc);
+  return doc;
+}
+
+const ERROR_TEXT: Record<string, string> = {
+  '400': 'The request is malformed or fails validation',
+  '401': 'No valid access token',
+  '403': 'The caller lacks the permission for this company or branch',
+  '404': 'Not found, or not visible to the caller',
+  '409': 'The record changed since it was read (stale version) or the state does not allow it',
+  '422': 'The request is understood but breaks a business rule',
+  '429': 'Too many requests; retry after a pause',
+  '500': 'Unexpected server error; quote the request id',
+};
+
+/**
+ * Every operation lists the error responses a client must be ready for, all as RFC 9457
+ * problem+json: authentication and authorization where they apply, a missing record where the path
+ * names one, validation where the request carries input, conflicts on writes, rate limiting and
+ * unexpected errors everywhere. What a route already documents is kept.
+ */
+export function documentErrors(doc: OpenAPIObject): void {
+  const verbs = ['get', 'post', 'put', 'patch', 'delete'] as const;
+  for (const [path, item] of Object.entries(doc.paths)) {
+    for (const verb of verbs) {
+      const op = item[verb];
+      if (!op) continue;
+      const secured = !!op.security?.length;
+      const hasInput = !!op.requestBody || (op.parameters ?? []).length > 0;
+      const codes = [
+        ...(secured ? ['401'] : []),
+        ...(secured && path.includes('{companyId}') ? ['403'] : []),
+        ...(path.includes('{') ? ['404'] : []),
+        ...(hasInput ? ['400'] : []),
+        ...(verb !== 'get' ? ['409', '422'] : []),
+        '429',
+        '500',
+      ];
+      op.responses ??= {};
+      for (const code of codes)
+        op.responses[code] ??= {
+          description: ERROR_TEXT[code]!,
+          content: {
+            'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetailsDto' } },
+          },
+        };
+    }
+  }
 }

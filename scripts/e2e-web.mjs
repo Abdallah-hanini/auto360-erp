@@ -80,6 +80,20 @@ function start(name, cwd, args, extra) {
   return child;
 }
 
+/** Takes a car in through the four-step wizard: the first car, a body wash, optionally a washer. */
+async function takeIn(page, { crew = false, total = '' } = {}) {
+  const form = page.getByRole('form', { name: 'New wash order' });
+  await form.locator('[data-car]').first().click();
+  await form.getByRole('button', { name: 'Next' }).click();
+  await form.getByRole('button', { name: '4x4 small / medium' }).click();
+  await form.getByRole('button', { name: /Body wash/ }).click();
+  if (total) await form.locator('[data-wash-total]').getByText(total).waitFor();
+  await form.getByRole('button', { name: 'Next' }).click();
+  if (crew) await form.locator('[data-washer]').first().click();
+  await form.getByRole('button', { name: 'Next' }).click();
+  await form.getByRole('button', { name: 'Create order' }).click();
+}
+
 async function waitFor(url, status = 200, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -1083,18 +1097,7 @@ async function main() {
         await page.locator('[data-service="BODY"]').getByText('30.00').waitFor();
         await page.goto(`${base()}/car-wash`);
         await page.getByRole('link', { name: 'New wash order' }).click();
-        const form = page.getByRole('form', { name: 'New wash order' });
-        await page.waitForURL(/car-wash\/new/);
-        const vehicle = form.locator('select[name="vehicleId"]');
-        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
-        const plate = await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value);
-        await vehicle.selectOption(plate);
-        await form.getByLabel('4x4 small / medium').check();
-        await form.getByLabel(/Body wash/).check();
-        await form.locator('[data-wash-total]').getByText('30.00').waitFor();
-        await form.locator('input[name^="staff:"]').first().check();
-        await form.locator('select[name="stationId"]').selectOption('auto');
-        await form.getByRole('button', { name: 'Create order' }).click();
+        await takeIn(page, { crew: true, total: '30.00' });
         await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
         const orderUrl = page.url();
         await page.getByRole('form', { name: 'Start washing' }).getByRole('button').click();
@@ -1117,7 +1120,6 @@ async function main() {
             'car-wash/bookings',
             'car-wash/commissions',
             'car-wash/offers',
-            'car-wash/dashboard',
             'car-wash/reports',
             'car-wash/history',
             'car-wash/services',
@@ -1137,6 +1139,66 @@ async function main() {
         }
       },
     );
+
+    await check(
+      'Car wash: taking a car in is four steps of choosing, forward and back, and fits a phone',
+      async () => {
+        await page.goto(`${base()}/car-wash/new`);
+        const form = page.getByRole('form', { name: 'New wash order' });
+        const next = form.getByRole('button', { name: 'Next' });
+        assert(await next.isDisabled(), 'Next waits for a car');
+        await form.locator('[data-car]').first().click();
+        await next.click();
+        assert(await next.isDisabled(), 'Next waits for a wash');
+        await form.getByRole('button', { name: '4x4 small / medium' }).click();
+        await form.getByRole('button', { name: /Body wash/ }).click();
+        await shot('wash-wizard-services');
+        await next.click();
+        await form.locator('[data-washer]').first().click();
+        assert(
+          (await form.locator('[data-station="auto"]').getAttribute('aria-pressed')) === 'true',
+          'a washer chosen means the first free station',
+        );
+        await next.click();
+        await form.getByText('Check the order, then create it.').waitFor();
+        await shot('wash-wizard-review');
+        await form.getByRole('button', { name: 'Back' }).click();
+        await form.getByRole('button', { name: 'Back' }).click();
+        assert(
+          (await form.getByRole('button', { name: /Body wash/ }).getAttribute('aria-pressed')) === 'true',
+          'going back keeps the washes',
+        );
+        await page.setViewportSize({ width: 320, height: 700 });
+        try {
+          await page.goto(`${base()}/car-wash/new`);
+          await form.locator('[data-car]').first().waitFor();
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          assert(wide <= 0, `${wide}px of sideways scroll at 320 px`);
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      },
+    );
+
+    await check('Car wash menu: five entries, and the settings are tabs under Wash setup', async () => {
+      await page.goto(`${base()}/car-wash`);
+      const menu = page.getByRole('navigation', { name: 'Main navigation' });
+      for (const name of ['Wash board', 'Wash bookings', 'Wash history', 'Wash reports', 'Wash setup'])
+        await menu.getByRole('link', { name, exact: true }).waitFor();
+      for (const name of ['Wash dashboard', 'Wash services', 'Wash offers', 'Wash commissions'])
+        assert(
+          (await menu.getByRole('link', { name, exact: true }).count()) === 0,
+          `${name} is still in the menu`,
+        );
+      await menu.getByRole('link', { name: 'Wash setup', exact: true }).click();
+      await page.getByRole('main').getByRole('link', { name: 'Offers', exact: true }).click();
+      await page.waitForURL(/car-wash\/offers/);
+      assert(
+        (await menu.getByRole('link', { name: 'Wash setup', exact: true }).getAttribute('aria-current')) ===
+          'page',
+        'Wash setup stays marked on its tabs',
+      );
+    });
 
     await check(
       'Job cards: add a category, set it on a job, filter the board and the history by it',
@@ -1789,17 +1851,7 @@ async function main() {
         await edit.getByRole('button', { name: 'Save service' }).click();
         await page.waitForLoadState('networkidle');
         await page.goto(`${base()}/car-wash/new`);
-        const form = page.getByRole('form', { name: 'New wash order' });
-        const vehicle = form.locator('select[name="vehicleId"]');
-        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
-        await vehicle.selectOption(
-          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
-        );
-        await form.getByLabel('4x4 small / medium').check();
-        await form.getByLabel(/Body wash/).check();
-        await form.locator('input[name^="staff:"]').first().check();
-        await form.locator('select[name="stationId"]').selectOption('auto');
-        await form.getByRole('button', { name: 'Create order' }).click();
+        await takeIn(page, { crew: true });
         await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
         const orderUrl = page.url();
         for (const step of ['Start washing', 'Finish washing', 'Approve'])
@@ -2352,17 +2404,7 @@ async function main() {
         await rules.getByRole('button', { name: 'Save consumables' }).click();
         await service.locator('[data-service-materials]').getByText('0.2 litre').waitFor();
         await page.goto(`${base()}/car-wash/new`);
-        const form = page.getByRole('form', { name: 'New wash order' });
-        const vehicle = form.locator('select[name="vehicleId"]');
-        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
-        await vehicle.selectOption(
-          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
-        );
-        await form.getByLabel('4x4 small / medium').check();
-        await form.getByLabel(/Body wash/).check();
-        await form.locator('input[name^="staff:"]').first().check();
-        await form.locator('select[name="stationId"]').selectOption('auto');
-        await form.getByRole('button', { name: 'Create order' }).click();
+        await takeIn(page, { crew: true });
         await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
         const line = page.locator('[data-material="OIL-5W30"]');
         await line.getByText('Leaves stock when washed').waitFor();
@@ -2476,17 +2518,7 @@ async function main() {
         await rule.getByRole('button', { name: 'Add rule' }).click();
         await page.locator('[data-rule]').getByText('In force').waitFor();
         await page.goto(`${base()}/car-wash/new`);
-        const form = page.getByRole('form', { name: 'New wash order' });
-        const vehicle = form.locator('select[name="vehicleId"]');
-        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
-        await vehicle.selectOption(
-          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
-        );
-        await form.getByLabel('4x4 small / medium').check();
-        await form.getByLabel(/Body wash/).check();
-        await form.locator('input[name^="staff:"]').first().check();
-        await form.locator('select[name="stationId"]').selectOption('auto');
-        await form.getByRole('button', { name: 'Create order' }).click();
+        await takeIn(page, { crew: true });
         await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
         for (const step of ['Start washing', 'Finish washing', 'Approve'])
           await page.getByRole('form', { name: step, exact: true }).getByRole('button').click();
@@ -2510,14 +2542,10 @@ async function main() {
     );
 
     await check(
-      'Car wash dashboard and reports: figures, the ledger match, a filter, print and export',
+      'Car wash reports: the old dashboard address lands here, figures, the ledger match, a filter, print and export',
       async () => {
         await page.goto(`${base()}/car-wash/dashboard`);
-        await page.getByRole('heading', { name: 'Wash dashboard' }).waitFor();
-        await page.locator('[data-live="waiting"]').waitFor();
-        await page.getByText('Sales this month').waitFor();
-        await shot('wash-dashboard');
-        await page.goto(`${base()}/car-wash/reports`);
+        await page.waitForURL(/car-wash\/reports/);
         await page.locator('[data-reconciled="true"]').waitFor();
         await page.locator('#by-service [data-row]').first().waitFor();
         await page
@@ -2580,15 +2608,7 @@ async function main() {
         }
 
         await page.goto(`${base()}/car-wash/new`);
-        const form = page.getByRole('form', { name: 'New wash order' });
-        const vehicle = form.locator('select[name="vehicleId"]');
-        await vehicle.locator('option[value]:not([value=""])').first().waitFor({ state: 'attached' });
-        await vehicle.selectOption(
-          await vehicle.locator('option').evaluateAll((o) => o.find((x) => x.value)?.value),
-        );
-        await form.getByLabel('4x4 small / medium').check();
-        await form.getByLabel(/Body wash/).check();
-        await form.getByRole('button', { name: 'Create order' }).click();
+        await takeIn(page);
         await page.waitForURL(/car-wash\/orders\/[0-9a-f-]{36}$/);
         await page.getByRole('form', { name: 'Use offer: Half price week' }).getByRole('button').click();
         await page.locator('[data-wash-offers]').getByText('On this order').waitFor();
@@ -2698,6 +2718,16 @@ async function main() {
           'reports/low-stock',
           'reports/targets',
           'alerts',
+          'car-wash',
+          'car-wash/new',
+          'car-wash/bookings',
+          'car-wash/history',
+          'car-wash/reports',
+          'car-wash/setup',
+          'car-wash/services',
+          'car-wash/offers',
+          'car-wash/commissions',
+          'car-wash/sheet',
         ]) {
           for (const lang of ['en', 'ar']) {
             await page.goto(`${WEB}/${lang}/c/${companyId}/${path}`);

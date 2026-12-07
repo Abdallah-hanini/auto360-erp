@@ -1,7 +1,7 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { notificationListQuerySchema, type NotificationListQuery } from '@erp/validation';
-import { CurrentPrincipal } from '../auth/decorators';
+import { CurrentPrincipal, SelfService } from '../auth/decorators';
 import type { Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { NotificationDto, NotificationPageDto, UnreadCountDto } from './notification.dto';
@@ -17,6 +17,7 @@ const uuid404 = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 export class NotificationController {
   constructor(private readonly notifications: NotificationService) {}
 
+  @SelfService()
   @Get()
   @ApiOperation({ operationId: 'listNotifications', summary: 'Newest first, with the unread count' })
   @ApiQuery({ name: 'cursor', required: false })
@@ -31,6 +32,7 @@ export class NotificationController {
     return this.notifications.list(companyId, p, q);
   }
 
+  @SelfService()
   @Get('unread-count')
   @ApiOperation({ operationId: 'countUnreadNotifications' })
   @ApiOkResponse({ type: UnreadCountDto })
@@ -41,6 +43,7 @@ export class NotificationController {
     return { unreadCount: await this.notifications.unreadCount(companyId, p) };
   }
 
+  @SelfService()
   @Post('read-all')
   @HttpCode(200)
   @ApiOperation({ operationId: 'markAllNotificationsRead' })
@@ -53,6 +56,7 @@ export class NotificationController {
     return { unreadCount: 0 };
   }
 
+  @SelfService()
   @Post(':notificationId/read')
   @HttpCode(200)
   @ApiParam({ name: 'notificationId', format: 'uuid' })

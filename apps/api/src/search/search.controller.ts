@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { searchQuerySchema, type SearchQuery } from '@erp/validation';
-import { CurrentPrincipal } from '../auth/decorators';
+import { CurrentPrincipal, ServiceChecked } from '../auth/decorators';
 import type { Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { SearchResultDto } from './search.dto';
@@ -13,6 +13,7 @@ import { SearchService } from './search.service';
 export class SearchController {
   constructor(private readonly search: SearchService) {}
 
+  @ServiceChecked('results are limited to what the caller may read')
   /** Any member may search; each record type is filtered by its own read permission and scope. */
   @Get()
   @ApiParam({ name: 'companyId', format: 'uuid' })

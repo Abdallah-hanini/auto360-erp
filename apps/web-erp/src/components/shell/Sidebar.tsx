@@ -173,9 +173,14 @@ function NavList({
   const [favourites, toggleFavourite] = useStoredList('erp.nav.favourites');
   const all = groups.flatMap((g) => g.items);
   // One page, one marked entry: the most specific address that covers it.
-  const current = all
-    .filter((i) => isActive(path, i.href, i.href === first))
-    .reduce((best, i) => (i.href.length > best.length ? i.href : best), '');
+  const setup = all.find((i) => i.href.endsWith('/car-wash/setup'));
+  // The wash settings are tabs under one entry: services, offers and commissions belong to it.
+  const inSetup = !!setup && /\/car-wash\/(services|offers|commissions)(\/|$)/.test(path);
+  const current = inSetup
+    ? setup.href
+    : all
+        .filter((i) => isActive(path, i.href, i.href === first))
+        .reduce((best, i) => (i.href.length > best.length ? i.href : best), '');
   // Only pages this menu still offers: a favourite never outlives the permission for it.
   const starred = favourites.flatMap((k) => all.filter((i) => navKey(i.href) === k));
   const sections = [

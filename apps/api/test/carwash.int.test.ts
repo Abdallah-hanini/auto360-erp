@@ -455,7 +455,7 @@ describe('invoice, payment and hand-over', () => {
     await invoice(o.id, gross, 'cashier').expect(403);
     await invoice(o.id, '1.00').expect(409);
     const both = await Promise.all([invoice(o.id, gross), invoice(o.id, gross)]);
-    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
     m = await money(o.id);
     const inv = m.documents[0]!;
     expect(inv).toMatchObject({ number: `CWI-${year}-000001`, kind: 'invoice', total: gross });
@@ -530,10 +530,10 @@ describe('invoice, payment and hand-over', () => {
     const o = await readyOrder();
     const gross = (Number(o.total) * 1.05).toFixed(2);
     await act('owner', o.id, 'release', 200, { reason: 'Pays on Friday' });
-    await invoice(o.id, gross).expect(200);
+    await invoice(o.id, gross).expect(201);
     const first = (await money(o.id)).documents[0]!;
     await post('till', `/wash-invoices/${first.id}/credit-note`, { reason: 'Wrong name' }).expect(200);
-    await invoice(o.id, gross).expect(200);
+    await invoice(o.id, gross).expect(201);
     const m = await money(o.id);
     expect(m.documents.map((d) => d.kind).sort()).toEqual(['credit_note', 'invoice', 'invoice']);
     expect(m.balance).toBe(gross);
@@ -1065,7 +1065,7 @@ describe('dashboard and reports', () => {
     await act('ali', o.id, 'start');
     await act('ali', o.id, 'finish');
     const bill = (await get('till', `/wash-orders/${o.id}/billing`).expect(200)).body;
-    const inv = (await post('till', `/wash-orders/${o.id}/invoices`, { total: bill.total }).expect(200)).body
+    const inv = (await post('till', `/wash-orders/${o.id}/invoices`, { total: bill.total }).expect(201)).body
       .documents[0];
     const net = cents(bill.total) - cents(bill.taxAmount);
     const during = (await report()).money!;
@@ -1157,7 +1157,7 @@ describe('promotions and rewards', () => {
   const payAndCollect = async (orderId: string) => {
     const b = await bill(orderId);
     if (!b.free) {
-      const inv = (await post('till', `/wash-orders/${orderId}/invoices`, { total: b.total }).expect(200))
+      const inv = (await post('till', `/wash-orders/${orderId}/invoices`, { total: b.total }).expect(201))
         .body.documents[0];
       await post('till', `/wash-invoices/${inv.id}/payments`, {
         method: 'cash',

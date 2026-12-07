@@ -20,6 +20,8 @@ import {
   PlatformAdminOnly,
   RequestId,
   RequirePermission,
+  SelfService,
+  ServiceChecked,
 } from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
@@ -48,6 +50,7 @@ export class OrgController {
     return this.org.createCompany(body, { actorUserId: p.userId, requestId });
   }
 
+  @SelfService()
   @Get()
   @ApiOperation({ operationId: 'listCompanies', summary: 'Companies where the caller holds a role' })
   @ApiOkResponse({ type: [CompanyDto] })
@@ -55,6 +58,7 @@ export class OrgController {
     return this.org.listCompaniesFor(p.userId, p.isPlatformAdmin);
   }
 
+  @ServiceChecked('any member of the company; others get 404')
   @Get(':companyId')
   @ApiParam({ name: 'companyId', format: 'uuid' })
   @ApiOperation({ operationId: 'getCompany', summary: 'Company header; any member of the company' })

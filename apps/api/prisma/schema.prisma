@@ -218,6 +218,8 @@ model RoleAssignment {
   /// Created in SQL with NULLS NOT DISTINCT so a NULL branch (all branches) is unique too.
   @@unique([userId, roleId, branchId], map: "role_assignment_unique")
   @@index([userId, companyId])
+  @@index([companyId, roleId])
+  @@index([companyId, branchId])
   @@map("role_assignment")
   @@schema("iam")
 }
@@ -343,6 +345,7 @@ model Account {
 
   @@unique([companyId, code])
   @@unique([companyId, id])
+  @@index([companyId, parentId])
   @@map("account")
   @@schema("accounting")
 }
@@ -400,6 +403,8 @@ model Journal {
   @@unique([companyId, sourceType, sourceId])
   @@index([companyId, postedAt(sort: Desc), id(sort: Desc)])
   @@index([companyId, postingDate])
+  @@index([companyId, fiscalPeriodId])
+  @@index([companyId, branchId])
   @@map("journal")
   @@schema("accounting")
 }
@@ -613,6 +618,8 @@ model JobCard {
   @@index([companyId, status, createdAt(sort: Desc)])
   @@index([companyId, categoryId])
   @@index([companyId, vehicleId, createdAt(sort: Desc)])
+  @@index([companyId, branchId])
+  @@index([companyId, customerId])
   @@map("job_card")
   @@schema("workshop")
 }
@@ -657,6 +664,7 @@ model JobTask {
   @@unique([jobId, id])
   @@unique([jobId, lineNo])
   @@index([companyId, technicianId])
+  @@index([companyId, additionId])
   @@map("job_task")
   @@schema("workshop")
 }
@@ -779,6 +787,7 @@ model Appointment {
   @@unique([companyId, id])
   @@index([branchId, startsAt])
   @@index([vehicleId, startsAt])
+  @@index([companyId, customerId])
   @@map("appointment")
   @@schema("workshop")
 }
@@ -1126,6 +1135,7 @@ model Invoice {
   @@unique([companyId, number])
   @@index([jobId])
   @@index([washOrderId])
+  @@index([companyId, quoteId])
   @@map("invoice")
   @@schema("workshop")
 }
@@ -1343,6 +1353,7 @@ model JobPart {
   @@index([jobId])
   @@index([branchId, partId, status])
   @@index([supplierId])
+  @@index([companyId, partId])
   @@map("job_part")
   @@schema("workshop")
 }
@@ -1414,6 +1425,7 @@ model SupplierBill {
   @@unique([companyId, idempotencyKey])
   @@unique([companyId, id])
   @@index([supplierId])
+  @@index([companyId, branchId])
   @@map("supplier_bill")
   @@schema("purchasing")
 }
@@ -1510,6 +1522,7 @@ model StockTransferLine {
   part     Part          @relation(fields: [companyId, partId], references: [companyId, id], onDelete: Restrict)
 
   @@id([transferId, lineNo])
+  @@index([companyId, partId])
   @@map("stock_transfer_line")
   @@schema("inventory")
 }
@@ -1581,6 +1594,7 @@ model AlertEvent {
   branch  Branch? @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
 
   @@index([companyId, openedAt(sort: Desc)])
+  @@index([companyId, branchId])
   @@map("alert_event")
   @@schema("reporting")
 }
@@ -1716,6 +1730,7 @@ model WashBooking {
   @@index([companyId, branchId, startsAt])
   @@index([companyId, vehicleId, startsAt])
   @@index([stationId, startsAt])
+  @@index([companyId, customerId])
   @@map("booking")
   @@schema("carwash")
 }
@@ -1842,6 +1857,7 @@ model WashLoyaltyEntry {
   @@unique([companyId, idempotencyKey])
   @@index([companyId, offerId, customerId])
   @@index([orderId])
+  @@index([companyId, customerId])
   @@map("loyalty_entry")
   @@schema("carwash")
 }
@@ -2008,6 +2024,7 @@ model WashDiscount {
   offer WashOffer? @relation(fields: [companyId, offerId], references: [companyId, id], onDelete: Restrict)
 
   @@unique([companyId, orderId])
+  @@index([companyId, offerId])
   @@map("discount")
   @@schema("carwash")
 }

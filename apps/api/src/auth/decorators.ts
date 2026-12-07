@@ -4,6 +4,8 @@ import type { AuthedRequest, CompanyScope, Principal } from './principal';
 export const IS_PUBLIC = 'erp:isPublic';
 export const REQUIRED_PERMISSION = 'erp:permission';
 export const PLATFORM_ADMIN_ONLY = 'erp:platformAdmin';
+export const SELF_SERVICE = 'erp:selfService';
+export const SERVICE_CHECKED = 'erp:serviceChecked';
 
 /** No authentication (health checks only). */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
@@ -27,3 +29,14 @@ export const RequestId = createParamDecorator((_: unknown, ctx: ExecutionContext
   const id: unknown = (ctx.switchToHttp().getRequest<AuthedRequest>() as { id?: unknown }).id;
   return typeof id === 'string' || typeof id === 'number' ? String(id) : undefined;
 });
+
+/**
+ * Every route must say how it is protected; one that says nothing is refused (deny by default).
+ * The caller's own data only (their profile, their notifications): any signed-in user, no company.
+ */
+export const SelfService = () => SetMetadata(SELF_SERVICE, true);
+/**
+ * The service decides from the caller's grants, because the answer depends on the data (several
+ * permissions, or any branch). The reason is for the reader and the access inventory test.
+ */
+export const ServiceChecked = (reason: string) => SetMetadata(SERVICE_CHECKED, reason);

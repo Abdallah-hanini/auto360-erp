@@ -3,6 +3,7 @@ import { createTranslator, groupDigits, isLocale } from '@erp/localization';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Money, washBranches } from '@/components/carwash/shared';
+import { WashTabs } from '@/components/carwash/WashTabs';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import {
   Badge,
@@ -64,6 +65,12 @@ export default async function WashCommissionsPage({
     kind === 'percent' ? `${Number(value)} %` : `${groupDigits(Number(value).toFixed(2))} ${r.currency}`;
   return (
     <>
+      <WashTabs
+        locale={locale}
+        companyId={companyId}
+        active="commissions"
+        manage={ctx.data.can('carwash.setup.manage')}
+      />
       <PageHeader title={t('nav.washCommissions')}>{t('wash.commissionHelp')}</PageHeader>
       <div className={filterBar}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('wash.period')}>

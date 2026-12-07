@@ -3,6 +3,7 @@ import { createTranslator, isLocale, type MessageKey } from '@erp/localization';
 import { WASH_QC_MODES } from '@erp/validation';
 import { notFound } from 'next/navigation';
 import { BranchPicker, washBranches } from '@/components/carwash/shared';
+import { WashTabs } from '@/components/carwash/WashTabs';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { buttonSecondary, Card, fieldLabel, inputClass, Ltr, PageHeader } from '@/components/ui';
 import { InlineForm } from '@/components/workshop/InlineForm';
@@ -37,7 +38,13 @@ export default async function WashSetupPage({
   if (res.ok && !res.data.canSetup) return <ProblemNotice result={{ status: 403 }} locale={locale} />;
   return (
     <>
-      <PageHeader title={t('nav.washSetup')} />
+      <WashTabs
+        locale={locale}
+        companyId={companyId}
+        active="stations"
+        manage={ctx.data.can('carwash.setup.manage')}
+      />
+      <PageHeader title={t('wash.tab.stations')} />
       <BranchPicker branches={list} branchId={branchId} locale={locale} />
       {!res.ok ? (
         <ProblemNotice result={res} locale={locale} />

@@ -1620,6 +1620,37 @@ async function main() {
       assert((await page.getByRole('button', { name: 'Save changes' }).count()) === 0, 'save offered');
     });
 
+    await check(
+      'Roles by module: add a ready-made car wash role; pickers group roles by module',
+      async () => {
+        await page.goto(`${base()}/roles`);
+        const carwash = page.getByRole('region', { name: 'Car wash', exact: true });
+        const crew = carwash.locator('[data-template="carwash-crew"]');
+        await crew.getByText('Sees the wash board and washes the cars given to them.').waitFor();
+        // The custom accounting role made above sits under its module, the administrator under the company.
+        await page
+          .getByRole('region', { name: 'Finance and accounting' })
+          .getByRole('link', { name: 'Journal viewer' })
+          .waitFor();
+        await page
+          .getByRole('region', { name: 'Whole company' })
+          .getByRole('link', { name: 'Company administrator' })
+          .waitFor();
+        await crew.getByRole('button', { name: 'Add role: Car wash crew' }).click();
+        await carwash.getByRole('link', { name: 'Car wash crew' }).waitFor();
+        assert((await carwash.locator('[data-template="carwash-crew"]').count()) === 0, 'still offered');
+        await page.goto(`${base()}/users`);
+        const group = page.locator('#staff-roleId optgroup[label="Car wash"]');
+        assert((await group.locator('option', { hasText: 'Car wash crew' }).count()) === 1, 'not grouped');
+        await page.goto(`${base().replace('/en/', '/ar/')}/roles`);
+        await page
+          .getByRole('region', { name: 'مغسلة السيارات' })
+          .getByRole('link', { name: 'عامل غسيل' })
+          .waitFor();
+        await shot('roles-by-module-ar');
+      },
+    );
+
     await check('Add a staff member: the temporary password is shown once', async () => {
       await page.goto(`${base()}/users`);
       await page.getByLabel('First name').fill('Sara');

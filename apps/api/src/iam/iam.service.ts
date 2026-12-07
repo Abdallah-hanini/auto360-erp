@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Role, RoleAssignment, User } from '@prisma/client';
 import {
+  ROLE_TEMPLATES,
+  findRoleTemplate,
   isCompanyPermission,
   type CreateRoleAssignmentInput,
   type CreateRoleInput,
@@ -15,7 +17,7 @@ import { PrismaService } from '../infra/prisma.service';
 import { isUniqueViolation } from '../org/org.service';
 import { writeAudit, type AuditContext } from '../platform/audit';
 import { enqueueOutbox } from '../platform/outbox';
-import type { MeDto, RoleAssignmentDto, RoleDto, UserDto } from './iam.dto';
+import type { MeDto, RoleAssignmentDto, RoleDto, RoleTemplateDto, UserDto } from './iam.dto';
 
 export const toUserDto = (u: User): UserDto => ({
   id: u.id,
@@ -150,6 +152,53 @@ export class IamService {
       include: { _count: { select: { assignments: true } } },
     });
     return rows.map(toRoleDto);
+  }
+
+  /**
+   * The ready-made roles of every module, with the company role each one has become (matched by
+   * code) and whether the caller may add it: the same rule as defining any role, i.e. holding all
+   * its permissions company-wide.
+   */
+  async listRoleTemplates(scope: CompanyScope, p: Principal): Promise<RoleTemplateDto[]> {
+    const [existing, grants] = await Promise.all([
+      this.prisma.role.findMany({
+        where: { companyId: scope.companyId, code: { in: ROLE_TEMPLATES.map((t) => t.code) } },
+        select: { id: true, code: true },
+      }),
+      p.isPlatformAdmin ? Promise.resolve(null) : this.authz.grants(p.userId, scope.companyId),
+    ]);
+    const roleId = new Map(existing.map((r) => [r.code, r.id]));
+    return ROLE_TEMPLATES.map((t) => ({
+      code: t.code,
+      module: t.module,
+      name: t.name,
+      nameAr: t.nameAr,
+      permissions: [...t.permissions].sort(),
+      roleId: roleId.get(t.code) ?? null,
+      canAdd: grants === null || canDelegate(scope.companyId, grants, [...t.permissions], null),
+    }));
+  }
+
+  /** Adds a ready-made role to the company as an ordinary role (editable afterwards). */
+  async addRoleTemplate(
+    scope: CompanyScope,
+    p: Principal,
+    code: string,
+    ctx: AuditContext,
+  ): Promise<RoleDto> {
+    const template = findRoleTemplate(code);
+    if (!template) throw notFound('Role template');
+    return this.createRole(
+      scope,
+      p,
+      {
+        code: template.code,
+        name: template.name,
+        nameAr: template.nameAr,
+        permissions: [...template.permissions],
+      },
+      ctx,
+    );
   }
 
   /**

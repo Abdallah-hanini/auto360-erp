@@ -7,7 +7,7 @@ import { StaffForm } from '@/components/access/StaffForm';
 import { DataTable } from '@/components/DataTable';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { Badge, Card, EmptyState, PageHeader, JumpAction } from '@/components/ui';
-import { branchLabel, roleLabel } from '@/lib/access';
+import { branchLabel, roleChoices, roleLabel } from '@/lib/access';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 import { createStaffAction } from '../access-actions';
@@ -110,7 +110,7 @@ export default async function UsersPage({
           <StaffForm
             locale={locale}
             action={createStaffAction.bind(null, locale, companyId)}
-            roles={roles.data.map((r) => ({ id: r.id, label: roleLabel(r, locale) }))}
+            roles={roleChoices(roles.data, locale)}
             branches={scopeBranches.map((b) => ({
               id: b.id,
               label: branchLabel(branchList, b.id, locale, ''),

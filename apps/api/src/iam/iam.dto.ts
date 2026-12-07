@@ -63,6 +63,23 @@ export class RoleDto {
   @ApiProperty({ description: 'Number of role assignments using this role' }) memberCount!: number;
 }
 
+export class RoleTemplateDto {
+  @ApiProperty({ description: 'Template code; also the code of the role it creates' }) code!: string;
+  @ApiProperty({ enum: ['carwash', 'workshop', 'inventory', 'purchasing', 'accounting', 'reporting'] })
+  module!: 'carwash' | 'workshop' | 'inventory' | 'purchasing' | 'accounting' | 'reporting';
+  @ApiProperty() name!: string;
+  @ApiProperty() nameAr!: string;
+  @ApiProperty({ type: [String] }) permissions!: string[];
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'The company role with this code, when the template has been added',
+  })
+  roleId!: string | null;
+  @ApiProperty({ description: 'Whether the caller holds every permission of the template company-wide' })
+  canAdd!: boolean;
+}
+
 export class UpdateRoleDto {
   @ApiProperty() name!: string;
   @ApiPropertyOptional({ nullable: true, type: String }) nameAr?: string | null;

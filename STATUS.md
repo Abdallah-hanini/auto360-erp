@@ -12,6 +12,13 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-07: Roles by module (ready-made roles)
+
+- Owner's request: roles per module (car wash, workshop and so on). Thirteen ready-made roles in `packages/validation/src/permissions.ts` (`ROLE_TEMPLATES`): car wash manager, front desk, crew, quality check; workshop manager, service advisor, technician, quality inspector; stock manager, storekeeper; purchasing officer; accountant; manager (view only).
+- API: `GET /companies/{id}/role-templates` (`iam.role.read`) lists them with the company role each has become and whether the caller may add it; `POST /companies/{id}/role-templates/{code}` (`iam.role.manage`) adds one as an ordinary, editable role through the same path as creating a role: the caller must hold every permission company-wide, a code is added once (409), every addition is audited. No database change.
+- No template contains access administration (`iam.*`); that stays with the company administrator. Price and discount approvals on car wash offers still need `workshop.pricing.manage`, which the car wash roles do not include.
+- Web: the Roles page is grouped by module (whole company, each module, several modules, other) with the ready-made roles still to add under each; role pickers on the Users pages are ordered by module (grouped when adding a staff member). English and Arabic.
+- Checks: unit tests (validation 103, API 149, web 81, localization 19), API integration tests for role templates, phase 1, staff, access and contract (83), browser suite 70/70 with built-in sign-in, including a new check and the 320 px phone check. Not deployed.
 ## 2026-12-07: Phone experience, printed documents
 
 - Phone audit of every screen (144: English and Arabic, owner, 390 x 844) on the latest main: no sideways page scroll, no squeezed or cut-off columns. The one problem left was the printed check-in sheet, quote and invoice on a phone: the title overlapped the company name and the logo took half the width.

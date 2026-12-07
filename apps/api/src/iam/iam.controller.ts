@@ -52,6 +52,7 @@ import {
   MeDto,
   RoleAssignmentDto,
   RoleDto,
+  RoleTemplateDto,
   SetUserStatusDto,
   StaffCreatedDto,
   StaffMemberDto,
@@ -108,6 +109,39 @@ export class IamController {
     @RequestId() requestId?: string,
   ): Promise<RoleDto> {
     return this.iam.createRole(scope, p, body, { actorUserId: p.userId, requestId });
+  }
+
+  @Get('companies/:companyId/role-templates')
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @RequirePermission('iam.role.read')
+  @ApiOperation({
+    operationId: 'listRoleTemplates',
+    summary: 'Ready-made roles per module, with the company role each has become',
+  })
+  @ApiOkResponse({ type: [RoleTemplateDto] })
+  listRoleTemplates(
+    @CurrentScope() scope: CompanyScope,
+    @CurrentPrincipal() p: Principal,
+  ): Promise<RoleTemplateDto[]> {
+    return this.iam.listRoleTemplates(scope, p);
+  }
+
+  @Post('companies/:companyId/role-templates/:code')
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiParam({ name: 'code' })
+  @RequirePermission('iam.role.manage')
+  @ApiOperation({
+    operationId: 'addRoleTemplate',
+    summary: 'Add a ready-made role to the company (same checks as creating a role)',
+  })
+  @ApiCreatedResponse({ type: RoleDto })
+  addRoleTemplate(
+    @CurrentScope() scope: CompanyScope,
+    @CurrentPrincipal() p: Principal,
+    @Param('code') code: string,
+    @RequestId() requestId?: string,
+  ): Promise<RoleDto> {
+    return this.iam.addRoleTemplate(scope, p, code, { actorUserId: p.userId, requestId });
   }
 
   @Get('companies/:companyId/roles')

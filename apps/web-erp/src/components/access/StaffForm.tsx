@@ -18,7 +18,8 @@ export function StaffForm({
 }: {
   locale: Locale;
   action: (state: FormState, form: FormData) => Promise<FormState>;
-  roles: { id: string; label: string }[];
+  /** In display order; consecutive roles of one group are shown under its name. */
+  roles: { id: string; label: string; group?: string }[];
   branches: { id: string; label: string }[];
   allowCompanyWide: boolean;
   usersHref: string;
@@ -88,11 +89,22 @@ export function StaffForm({
               <option value="" disabled>
                 —
               </option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
+              {[...new Set(roles.map((r) => r.group ?? ''))].map((g) => {
+                const options = roles
+                  .filter((r) => (r.group ?? '') === g)
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ));
+                return g ? (
+                  <optgroup key={g} label={g}>
+                    {options}
+                  </optgroup>
+                ) : (
+                  options
+                );
+              })}
             </select>
           </Field>
           <Field id="staff-branchId" label={t('users.branch')} error={err.branchId}>

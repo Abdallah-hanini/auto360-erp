@@ -12,6 +12,13 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-07: Phone experience, printed documents
+
+- Phone audit of every screen (144: English and Arabic, owner, 390 x 844) on the latest main: no sideways page scroll, no squeezed or cut-off columns. The one problem left was the printed check-in sheet, quote and invoice on a phone: the title overlapped the company name and the logo took half the width.
+- Fixed below 640 px only: logo above the company details (at most 12rem wide), title block under the letterhead, smaller page padding, a gap between the number columns of quote and invoice lines. Paper (A4, 12 mm margins, about 700 px) keeps the side-by-side header.
+- The browser suite can now measure layout: `E2E_SCREENS_VIEWPORT=390x844` with `E2E_ALL_SCREENS=<dir>` writes `AUDIT.json` (page overflow, squeezed text, cut-off scroll areas, small targets, text under 12 px).
+- Checks: lint, type-check, build, 70/70 browser checks with built-in sign-in at phone size. Not done: checkboxes (16 px) and inline text links are still small targets; real-phone testing.
+
 ## 2026-12-06: Car wash, wash sheet and slice 1 (not committed)
 
 - Details in `docs/CAR_WASH.md`. Owner decisions CW-1 to CW-4 recorded there.

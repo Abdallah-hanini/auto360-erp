@@ -94,9 +94,9 @@ export default async function JobPrintPage({
         <article
           aria-label={doc === 'checkin' ? t('print.checkinTitle') : t('print.handoverTitle')}
           data-sheet={doc}
-          className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] leading-relaxed text-[#101828] shadow-[var(--shadow-card)] print:max-w-none print:p-0 print:shadow-none"
+          className="mx-auto max-w-[210mm] bg-white p-4 text-[13px] sm:p-8 leading-relaxed text-[#101828] shadow-[var(--shadow-card)] print:max-w-none print:p-0 print:shadow-none"
         >
-          <header className="mb-5 flex items-start justify-between gap-4 border-b-2 border-[#101828] pb-3">
+          <header className="mb-5 flex flex-col gap-3 border-b-2 border-[#101828] pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <Letterhead
               company={company}
               profile={letter}
@@ -104,7 +104,7 @@ export default async function JobPrintPage({
               companyId={companyId}
               branchCode={j.branchCode}
             />
-            <div className="text-end">
+            <div className="sm:text-end">
               <h1 className="text-lg font-bold">
                 {doc === 'checkin' ? t('print.checkinTitle') : t('print.handoverTitle')}
               </h1>

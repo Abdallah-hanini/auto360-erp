@@ -24,16 +24,16 @@ export function Letterhead({
       : profile.address
     : null;
   return (
-    <div className="flex items-start gap-3" data-letterhead>
+    <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row" data-letterhead>
       {profile?.logoVersion ? (
         // eslint-disable-next-line @next/next/no-img-element -- served by our own route with the session
         <img
           src={`/${locale}/c/${companyId}/settings/logo?v=${profile.logoVersion}`}
           alt=""
-          className="max-h-16 w-auto"
+          className="max-h-16 w-auto max-w-[12rem] object-contain"
         />
       ) : null}
-      <div className="text-xs">
+      <div className="min-w-0 text-xs">
         <p className="text-base font-bold">{name}</p>
         {address ? <p className="whitespace-pre-line">{address}</p> : null}
         {profile?.phone ? (

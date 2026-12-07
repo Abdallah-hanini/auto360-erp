@@ -41,6 +41,16 @@ Code: `components/shell/{MobileTabBar,BottomSheet,unread}`, `components/{TableCa
 
 Also checked: Arabic right-to-left at 390 px (no sideways scroll), phone landscape on four screens, browser back, no page errors. The browser suite has one new phone check.
 
+## Slice 2: printed documents on a phone (done)
+
+Audit on 2026-12-07 of all 144 screens (English and Arabic, 390 x 844): no sideways page scroll, no text squeezed into narrow columns, no cut-off scroll areas. Only the check-in sheet, quote and invoice were wrong on a phone: the document title was drawn over the company name, and the logo took half the width.
+
+Below 640 px the logo now sits above the company details (at most 12rem wide), the title block goes under the letterhead and the page padding is smaller. Quote and invoice lines have a gap between the number columns. Paper is unchanged: an A4 page with 12 mm margins is about 700 px wide, so it keeps the side-by-side header.
+
+The browser suite measures this: `E2E_SCREENS_VIEWPORT=390x844 E2E_ALL_SCREENS=<dir>` writes `AUDIT.json` next to the screenshots.
+
+Still small at 390 px: checkboxes (16 px) and links inside sentences.
+
 ## Not done
 
 - Testing on a real phone or in Safari; screen readers; slow networks. No performance work or measurement.

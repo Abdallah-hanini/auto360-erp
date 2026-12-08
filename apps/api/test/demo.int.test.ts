@@ -236,6 +236,7 @@ describe('demo sessions, role by role', () => {
     const as = api(app, session.accessToken);
     const me = (await as.get('/me').expect(200)).body;
     expect(me.demo).toBe(true);
+    expect(me.demoChanges).toBe(false);
     expect(me.user.id).toBe(ids[r.key]);
     expect(me.companies[0].assignments[0].roleName).toBe(r.role);
     expect(me.companies[0].permissions).toEqual([...r.permissions].sort());
@@ -311,6 +312,78 @@ describe('demo sessions, role by role', () => {
         phone: '+97455500000',
       })
       .expect(201);
+  });
+});
+
+describe('demo sessions with DEMO_ALLOW_CHANGES', () => {
+  let open: Awaited<ReturnType<typeof bootApp>>;
+  beforeAll(async () => {
+    open = await bootApp({ ...demoEnv, DEMO_ALLOW_CHANGES: 'true' });
+  });
+  afterAll(async () => {
+    await open.app.close();
+    await open.prisma.$disconnect();
+  });
+  const as = async (key: string) => {
+    const session = (await api(open.app).post('/auth/demo/login', { userId: ids[key] }).expect(200)).body;
+    return api(open.app, session.accessToken as string);
+  };
+
+  it('is off by default and only the exact word "true" turns it on', () => {
+    const base = { ...process.env, ...demoEnv };
+    expect(loadApiEnv(base).DEMO_ALLOW_CHANGES).toBe(false);
+    expect(loadApiEnv({ ...base, DEMO_ALLOW_CHANGES: 'true' }).DEMO_ALLOW_CHANGES).toBe(true);
+    expect(() => loadApiEnv({ ...base, DEMO_ALLOW_CHANGES: 'yes' })).toThrow();
+  });
+
+  it('lets a demo session change data its role allows, and says so in /me', async () => {
+    const sales = await as('sales');
+    expect((await sales.get('/me').expect(200)).body.demoChanges).toBe(true);
+    const created = await sales
+      .post(`/companies/${companyId}/customers`, { name: 'Demo walk-in', phone: '+974 5000 0001' })
+      .expect(201);
+    expect(created.body.name).toBe('Demo walk-in');
+    // Its role still decides: no journals for a sales representative.
+    const refused = await sales.post(`/companies/${companyId}/journals`, {}).expect(403);
+    expect(refused.body.detail).toMatch(/Missing permission/);
+  });
+
+  it('never opens users, roles, passwords or companies, even to the company administrator', async () => {
+    const admin = await as('admin');
+    for (const res of [
+      await admin.post(`/companies/${companyId}/roles`, {
+        code: 'X',
+        name: 'X',
+        permissions: ['audit.read'],
+      }),
+      await admin.patch(`/companies/${companyId}/roles/${ids.admin}`, {}),
+      await admin.post(`/companies/${companyId}/role-templates/accountant`),
+      await admin.post(`/companies/${companyId}/role-assignments`, { userId: ids.sales, roleId: ids.admin }),
+      await admin.delete(`/companies/${companyId}/role-assignments/${ids.admin}`),
+      await admin.post(`/companies/${companyId}/users`, {}),
+      await admin.post(`/companies/${companyId}/users/${ids.sales}/reset-password`),
+      await admin.post(`/companies/${companyId}/users/${ids.sales}/status`, { status: 'inactive' }),
+      await admin.post('/users', {}),
+      await admin.post('/companies', {}),
+    ]) {
+      expect(res.status).toBe(403);
+      expect(res.body.detail).toMatch(/cannot change users, roles, passwords or companies/);
+    }
+    // Ordinary data is open to it.
+    await admin
+      .post(`/companies/${companyId}/customers`, { name: 'Demo fleet', phone: '+974 5000 0002' })
+      .expect(201);
+  });
+
+  it('keeps a platform administrator’s demo session read-only', async () => {
+    const platform = await as('platform');
+    expect((await platform.get('/me').expect(200)).body.demoChanges).toBe(false);
+    const res = await platform.post(`/companies/${companyId}/customers`, {
+      name: 'X',
+      phone: '+974 5000 0003',
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.detail).toMatch(/read-only/);
   });
 });
 

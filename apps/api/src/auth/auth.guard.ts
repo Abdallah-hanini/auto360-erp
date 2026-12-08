@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { decodeJwt, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { API_ENV, type ApiEnv } from '../config/env';
 import { forbidden } from '../common/errors';
-import { DEMO_ISSUER, demoAllows, isDemoAccount, verifyDemoToken } from '../demo/demo-token';
+import { DEMO_ISSUER, demoAllows, demoMayChange, isDemoAccount, verifyDemoToken } from '../demo/demo-token';
 import { PrismaService } from '../infra/prisma.service';
 import { IS_PUBLIC, PLATFORM_ADMIN_ONLY } from './decorators';
 import { JWT_KEY_RESOLVER } from './jwks';
@@ -95,13 +95,24 @@ export class AuthGuard implements CanActivate {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !isDemoAccount(this.env, user))
       throw new UnauthorizedException('The demo session has ended');
-    if (!demoAllows(req.method))
-      throw forbidden('Demo sessions are read-only: sign in with your own account to make changes');
+    const allowChanges = demoMayChange(this.env, user);
+    if (
+      !demoAllows(req.method, req.originalUrl ?? req.url, {
+        allowChanges,
+        platformAdmin: user.isPlatformAdmin,
+      })
+    )
+      throw forbidden(
+        allowChanges
+          ? 'Demo sessions cannot change users, roles, passwords or companies'
+          : 'Demo sessions are read-only: sign in with your own account to make changes',
+      );
     req.principal = {
       userId: user.id,
       email: user.email,
       isPlatformAdmin: user.isPlatformAdmin,
       demo: true,
+      demoChanges: allowChanges,
     };
     this.requirePlatformAdmin(ctx, user.isPlatformAdmin);
     return true;

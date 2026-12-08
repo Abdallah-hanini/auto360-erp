@@ -6,6 +6,8 @@ export interface Principal {
   isPlatformAdmin: boolean;
   /** Signed in through demo mode (read-only). */
   demo?: boolean;
+  /** Demo session that may change data (DEMO_ALLOW_CHANGES). */
+  demoChanges?: boolean;
 }
 
 /** Effective scope for the permission a route requires, resolved on the server per request. */

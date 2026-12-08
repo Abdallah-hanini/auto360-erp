@@ -50,7 +50,11 @@ export async function mutate(
     await fn(apiFor(session.accessToken));
   } catch (err) {
     if (err instanceof ApiProblemError) {
-      if (err.status === 403) return { error: t(session.demo ? 'demo.readOnly' : 'error.forbidden'), values };
+      if (err.status === 403) {
+        const closed = !!err.problem?.detail?.startsWith('Demo sessions cannot');
+        const key = !session.demo ? 'error.forbidden' : closed ? 'demo.notForDemo' : 'demo.readOnly';
+        return { error: t(key), values };
+      }
       return { error: err.problem?.detail ?? err.problem?.title ?? t('error.title'), values };
     }
     console.error('server action failed:', err instanceof Error ? err.message : err);

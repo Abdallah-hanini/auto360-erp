@@ -62,9 +62,9 @@ export default async function InvoicePrintPage({
       <article
         aria-label={credit ? t('bill.creditNote') : t('bill.invoice')}
         data-sheet="invoice"
-        className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] leading-relaxed text-[#101828] shadow-[var(--shadow-card)] print:max-w-none print:p-0 print:shadow-none"
+        className="mx-auto max-w-[210mm] bg-white p-4 text-[13px] sm:p-8 leading-relaxed text-[#101828] shadow-[var(--shadow-card)] print:max-w-none print:p-0 print:shadow-none"
       >
-        <header className="mb-5 flex items-start justify-between gap-4 border-b-2 border-[#101828] pb-3">
+        <header className="mb-5 flex flex-col gap-3 border-b-2 border-[#101828] pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <Letterhead
             company={company}
             profile={profile.ok ? profile.data : null}
@@ -72,7 +72,7 @@ export default async function InvoicePrintPage({
             companyId={companyId}
             branchCode={j.branchCode}
           />
-          <div className="text-end">
+          <div className="sm:text-end">
             <h1 className="text-lg font-bold">{credit ? t('bill.creditNote') : t('bill.invoice')}</h1>
             <p className="font-semibold">
               <Ltr>{d.number}</Ltr>
@@ -123,10 +123,10 @@ export default async function InvoicePrintPage({
               <th scope="col" className="py-1 text-start">
                 {t('job.task')}
               </th>
-              <th scope="col" className="py-1 text-end">
+              <th scope="col" className="py-1 ps-3 text-end">
                 {t('quote.hours')}
               </th>
-              <th scope="col" className="py-1 text-end">{`${t('quote.amount')} (${d.currency})`}</th>
+              <th scope="col" className="py-1 ps-3 text-end">{`${t('quote.amount')} (${d.currency})`}</th>
             </tr>
           </thead>
           <tbody>
@@ -134,10 +134,10 @@ export default async function InvoicePrintPage({
               <tr key={l.lineNo}>
                 <td className={`${cell} pe-2`}>{l.lineNo}</td>
                 <td className={cell}>{l.description}</td>
-                <td className={`${cell} text-end`}>
+                <td className={`${cell} ps-3 text-end whitespace-nowrap`}>
                   <Ltr>{l.hours}</Ltr>
                 </td>
-                <td className={`${cell} text-end`}>
+                <td className={`${cell} ps-3 text-end whitespace-nowrap`}>
                   <Ltr>{l.amount}</Ltr>
                 </td>
               </tr>

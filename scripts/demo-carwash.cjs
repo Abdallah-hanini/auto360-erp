@@ -126,9 +126,16 @@ const classOf = (make, model) => {
 
 async function main() {
   const url = new URL(process.env.DATABASE_URL);
-  if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1'].includes(url.hostname))
-    throw new Error('Sample data is for a local development database only');
-  url.hostname = '127.0.0.1';
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  // A demonstration installation (a database that holds only the sample company) may be filled on
+  // purpose: DEMO_REMOTE_TARGET must name the sample company's code. Checked again below.
+  const remote = !local && process.env.DEMO_REMOTE_TARGET === COMPANY.code;
+  if (!local && !remote)
+    throw new Error(
+      `Sample data is for a local development database only (or set DEMO_REMOTE_TARGET=${COMPANY.code} for a demonstration installation)`,
+    );
+  if (process.env.NODE_ENV === 'production' && !remote) throw new Error('Not in production');
+  if (local) url.hostname = '127.0.0.1';
   process.env.DATABASE_URL = url.href;
 
   const { createApp } = dist('bootstrap');
@@ -163,6 +170,10 @@ async function main() {
   try {
     const company = await prisma.company.findFirst({ where: { code: COMPANY.code } });
     if (!company) throw new Error(`${COMPANY.code} is missing; run pnpm demo:showcase first`);
+    if (remote && (await prisma.company.count({ where: { code: { not: COMPANY.code } } })))
+      throw new Error(
+        'This database holds other companies: sample data goes only to a demonstration installation',
+      );
     if (
       await prisma.washOrder.findFirst({
         where: { companyId: company.id, createdAt: { gte: new RealDate(END - 86_400_000) } },
@@ -239,14 +250,38 @@ async function main() {
     };
     const assign = (userId, roleId, branchId = null) =>
       post('/role-assignments', { userId, roleId, branchId }).catch(taken);
-    const reading = ['org.company.read', 'org.branch.read', 'carwash.read'];
-    const washerRole = await role('WASH-CREW', 'Car wash crew', [...reading, 'carwash.order.work']);
-    const checkRole = await role('WASH-QC', 'Car wash quality check', [...reading, 'carwash.order.qc']);
+    // The ready-made module roles (Roles page), added the way the administrator would add them.
+    const ready = async (code) =>
+      (await prisma.role.findFirst({ where: { companyId: company.id, code } }))?.id ??
+      (await post(`/role-templates/${code}`)).id;
+    const washerRole = await ready('carwash-crew');
+    const checkRole = await ready('carwash-quality-check');
     const adminRole = (
       await prisma.role.findFirstOrThrow({ where: { companyId: company.id, code: 'company-admin' } })
     ).id;
     await assign(second.id, adminRole);
     await assign(checker.id, checkRole);
+    // One person per ready-made role, so Quick Demo Access can show each module from its own side.
+    const front = {};
+    for (const [name, code, branch] of [
+      ['Nadia Karimi', 'carwash-manager', null],
+      ['Rania Saad', 'carwash-front-desk', 'DOH'],
+      ['Huda Mahmoud', 'carwash-front-desk', 'WAK'],
+      ['Samir Aoun', 'workshop-manager', null],
+      ['Lina Haddad', 'service-advisor', 'DOH'],
+      ['George Thomas', 'stock-manager', null],
+      ['Ali Hassan', 'storekeeper', 'WAK'],
+      ['Sana Mirza', 'purchasing-officer', null],
+      ['Khalid Ansari', 'management-viewer', null],
+    ]) {
+      const u = await person(name);
+      await assign(u.id, await ready(code), branch && branches[branch].id);
+      if (code === 'carwash-front-desk') front[branch] = u;
+    }
+    const accountant = await prisma.user.findFirst({
+      where: { oidcIssuer: ISSUER, oidcSubject: 'hadi.farouk' },
+    });
+    if (accountant) await assign(accountant.id, await ready('accountant'));
     for (const [code, names] of [
       ['DOH', ['Yusuf Haddad', 'Omar Khalil', 'Bilal Aziz', 'Hamza Qadir']],
       ['WAK', ['Nasser Idris', 'Saif Rahman']],
@@ -475,15 +510,19 @@ async function main() {
       const set = pick(SERVICE_SETS).map((c) => svc[c].id);
       const crew = pick(b.washers);
       clock(at(day, hour, minute));
-      const created = await post(`/branches/${b.id}/wash-orders`, {
-        idempotencyKey: randomUUID(),
-        vehicleId: v.id,
-        vehicleClass: v.cls,
-        serviceIds: set,
-        staffIds: stage === 'waiting' ? [] : [crew.id],
-        stationId: stage === 'waiting' ? null : 'auto',
-        notes: chance(0.08) ? 'Customer asks for extra care on the wheels' : null,
-      });
+      const created = await post(
+        `/branches/${b.id}/wash-orders`,
+        {
+          idempotencyKey: randomUUID(),
+          vehicleId: v.id,
+          vehicleClass: v.cls,
+          serviceIds: set,
+          staffIds: stage === 'waiting' ? [] : [crew.id],
+          stationId: stage === 'waiting' ? null : 'auto',
+          notes: chance(0.08) ? 'Customer asks for extra care on the wheels' : null,
+        },
+        front[code],
+      );
       const id = created.id;
       if (stage === 'waiting') return id;
       const minutes = int(15, 45);
@@ -587,6 +626,12 @@ async function main() {
       });
     }
 
+    const demoUsers = await prisma.user.findMany({
+      where: { oidcIssuer: ISSUER, status: 'active', roleAssignments: { some: { companyId: company.id } } },
+      select: { email: true },
+      orderBy: { email: 'asc' },
+    });
+    console.log(`DEMO_USER_EMAILS=${demoUsers.map((u) => u.email).join(',')}`);
     const n = (model) => prisma[model].count({ where: { companyId: company.id } });
     console.log(
       `Car wash sample data added to "${COMPANY.legalName}": ${await n('washOrder')} washes (${washes} over ${DAYS} days plus today), ${await n('washBooking')} bookings, ${await n('washCommissionEntry')} commission entries, ${await n('washOffer')} offers, ${calls} API requests.`,

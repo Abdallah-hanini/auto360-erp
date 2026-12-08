@@ -6,7 +6,7 @@ import { ActionButton } from '@/components/access/ActionButton';
 import { ProblemNotice } from '@/components/ProblemNotice';
 import { SimpleForm } from '@/components/SimpleForm';
 import { Badge, buttonSecondary, Card, Notice, PageHeader } from '@/components/ui';
-import { branchLabel, roleLabel } from '@/lib/access';
+import { branchLabel, roleChoices, roleLabel } from '@/lib/access';
 import { attempt } from '@/lib/api';
 import { loadCompany } from '@/lib/context';
 import {
@@ -119,7 +119,7 @@ export default async function UserPage({
                   label: t('users.role'),
                   type: 'select',
                   required: true,
-                  options: roles.data.map((r) => ({ value: r.id, label: roleLabel(r, locale) })),
+                  options: roleChoices(roles.data, locale).map((r) => ({ value: r.id, label: r.label })),
                 },
                 {
                   name: 'branchId',

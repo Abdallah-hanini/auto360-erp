@@ -1620,6 +1620,37 @@ async function main() {
       assert((await page.getByRole('button', { name: 'Save changes' }).count()) === 0, 'save offered');
     });
 
+    await check(
+      'Roles by module: add a ready-made car wash role; pickers group roles by module',
+      async () => {
+        await page.goto(`${base()}/roles`);
+        const carwash = page.getByRole('region', { name: 'Car wash', exact: true });
+        const crew = carwash.locator('[data-template="carwash-crew"]');
+        await crew.getByText('Sees the wash board and washes the cars given to them.').waitFor();
+        // The custom accounting role made above sits under its module, the administrator under the company.
+        await page
+          .getByRole('region', { name: 'Finance and accounting' })
+          .getByRole('link', { name: 'Journal viewer' })
+          .waitFor();
+        await page
+          .getByRole('region', { name: 'Whole company' })
+          .getByRole('link', { name: 'Company administrator' })
+          .waitFor();
+        await crew.getByRole('button', { name: 'Add role: Car wash crew' }).click();
+        await carwash.getByRole('link', { name: 'Car wash crew' }).waitFor();
+        assert((await carwash.locator('[data-template="carwash-crew"]').count()) === 0, 'still offered');
+        await page.goto(`${base()}/users`);
+        const group = page.locator('#staff-roleId optgroup[label="Car wash"]');
+        assert((await group.locator('option', { hasText: 'Car wash crew' }).count()) === 1, 'not grouped');
+        await page.goto(`${base().replace('/en/', '/ar/')}/roles`);
+        await page
+          .getByRole('region', { name: 'مغسلة السيارات' })
+          .getByRole('link', { name: 'عامل غسيل' })
+          .waitFor();
+        await shot('roles-by-module-ar');
+      },
+    );
+
     await check('Add a staff member: the temporary password is shown once', async () => {
       await page.goto(`${base()}/users`);
       await page.getByLabel('First name').fill('Sara');
@@ -2921,7 +2952,86 @@ async function main() {
         const slug = (r) => (r || 'dashboard').replace(/\[([^\]]+)\]/g, '$1').replace(/[/?=]/g, '_');
         const missing = [];
         let n = 0;
-        await page.setViewportSize({ width: 1440, height: 900 });
+        // E2E_SCREENS_VIEWPORT=390x844: phone size, plus a layout audit of every screen (AUDIT.json).
+        const [vw, vh] = (process.env.E2E_SCREENS_VIEWPORT ?? '1440x900').split('x').map(Number);
+        await page.setViewportSize({ width: vw, height: vh });
+        const audit = [];
+        const measure = async (p, name) => {
+          const r = await p.evaluate(() => {
+            const W = window.innerWidth;
+            const desc = (e) =>
+              `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${String(e.className).split(' ').slice(0, 3).join('.')} "${(e.textContent || '').trim().slice(0, 40)}"`;
+            const clipped = (e) => {
+              for (let a = e.parentElement; a; a = a.parentElement) {
+                const o = getComputedStyle(a).overflowX;
+                if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true;
+              }
+              return false;
+            };
+            const vis = (e) => {
+              const s = getComputedStyle(e);
+              const b = e.getBoundingClientRect();
+              return s.visibility !== 'hidden' && s.display !== 'none' && b.width > 0 && b.height > 0;
+            };
+            const all = [...document.body.querySelectorAll('*')].filter(vis);
+            const over = all
+              .filter((e) => {
+                const b = e.getBoundingClientRect();
+                return (b.right > W + 2 || b.left < -2) && !clipped(e);
+              })
+              .filter(
+                (e) =>
+                  ![...e.children].some(
+                    (c) =>
+                      vis(c) &&
+                      (c.getBoundingClientRect().right > W + 2 || c.getBoundingClientRect().left < -2),
+                  ),
+              );
+            const targets = all.filter((e) =>
+              e.matches('a[href],button,select,input:not([type=hidden]),[role=button],summary'),
+            );
+            const small = targets.filter((e) => {
+              const b = e.getBoundingClientRect();
+              return b.height < 32 || b.width < 24;
+            });
+            const tiny = all.filter(
+              (e) =>
+                [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) &&
+                parseFloat(getComputedStyle(e).fontSize) < 12,
+            );
+            // Text squeezed into a narrow box (letters or words stacked one per line).
+            const squeezed = all.filter((e) => {
+              if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 6))
+                return false;
+              const b = e.getBoundingClientRect();
+              const lh = parseFloat(getComputedStyle(e).lineHeight) || 20;
+              return b.width < 72 && b.height > lh * 3.5;
+            });
+            // Content past the visible edge of a sideways scroll box with no visible cue.
+            const cut = [...document.querySelectorAll('*')].filter((e) => {
+              const st = getComputedStyle(e);
+              if (!(st.overflowX === 'auto' || st.overflowX === 'scroll')) return false;
+              return (
+                e.scrollWidth > e.clientWidth + 4 &&
+                e.getBoundingClientRect().height > 40 &&
+                !e.matches('[role=tablist],ul,nav')
+              );
+            });
+            return {
+              squeezed: squeezed.length,
+              squeezedExamples: squeezed.slice(0, 4).map(desc),
+              cutScrollBoxes: cut.length,
+              cutExamples: cut.slice(0, 3).map(desc),
+              pageOverflowPx: document.documentElement.scrollWidth - W,
+              overflowing: over.slice(0, 6).map(desc),
+              overflowCount: over.length,
+              smallTargets: small.length,
+              smallExamples: small.slice(0, 4).map(desc),
+              tinyText: tiny.length,
+            };
+          });
+          audit.push({ name, ...r });
+        };
         for (const lang of ['en', 'ar']) {
           // Home (company list) and the new-company form are outside the company.
           for (const [name, path] of [
@@ -2930,6 +3040,7 @@ async function main() {
           ]) {
             await page.goto(`${WEB}/${lang}${path}`);
             await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+            await measure(page, `${lang}-${name}`);
             await page.screenshot({
               path: join(dir, `${lang}-${name}.jpg`),
               fullPage: true,
@@ -2945,6 +3056,7 @@ async function main() {
               continue;
             }
             await visit(lang, real);
+            await measure(page, `${lang}-${slug(r)}`);
             await page.screenshot({
               path: join(dir, `${lang}-${slug(r)}.jpg`),
               fullPage: true,
@@ -2958,11 +3070,12 @@ async function main() {
         for (const lang of ['en', 'ar']) {
           const anon = await browser.newContext({
             locale: lang === 'ar' ? 'ar' : 'en-GB',
-            viewport: { width: 1440, height: 900 },
+            viewport: { width: vw, height: vh },
           });
           const p = await anon.newPage();
           await p.goto(`${WEB}/${lang}${co}`);
           await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+          await measure(p, `${lang}-sign_in`);
           await p.screenshot({
             path: join(dir, `${lang}-sign_in.jpg`),
             fullPage: true,
@@ -2972,6 +3085,7 @@ async function main() {
           n++;
           await anon.close();
         }
+        await writeFile(join(dir, 'AUDIT.json'), JSON.stringify(audit, null, 1));
         await writeFile(join(dir, 'MISSING.txt'), missing.length ? `${missing.join('\n')}\n` : 'none\n');
         console.log(
           `      ${n} screenshots in ${dir}; record pages without a record in this run: ${missing.join(', ') || 'none'}`,

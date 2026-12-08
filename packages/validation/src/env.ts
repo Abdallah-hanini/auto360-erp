@@ -65,6 +65,13 @@ export const apiEnvSchema = z
      * Demo sessions are read-only and still pass every permission check.
      */
     ENABLE_DEMO_MODE: demoFlag,
+    /**
+     * Demo mode only: "true" lets demo sessions add and change data (orders, invoices, payments,
+     * stock…) within their roles. Users, roles, passwords and companies stay closed to them, and a
+     * platform administrator's account stays read-only. For a demonstration installation only:
+     * anyone who opens the sign-in page can then change that data.
+     */
+    DEMO_ALLOW_CHANGES: demoFlag,
     /** Comma-separated e-mail addresses of existing users who may be entered in demo mode. */
     DEMO_USER_EMAILS: z
       .string()

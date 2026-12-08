@@ -12,6 +12,27 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-07: Demo installation: changes allowed, car wash demo with module-role staff
+
+- Owner's decisions (2026-12-07): demo users of the live demonstration installation may add and change data; load the car wash demo there. New setting `DEMO_ALLOW_CHANGES` (API, off by default): demo sessions may change data within their roles, never users, roles, assignments, ready-made roles, passwords or companies, and a platform administrator's demo session stays read-only. Details in `docs/DEMO_MODE.md`.
+- `scripts/demo-carwash.cjs`: adds the ready-made module roles and one person for each (car wash manager, front desk ×2, crew, quality check, workshop manager, service advisor, stock manager, storekeeper, purchasing officer, accountant, manager view-only); front desk staff take cars in; prints the `DEMO_USER_EMAILS` line. It fills a non-local database only with `DEMO_REMOTE_TARGET=GAC-DEMO`, and refuses one that holds any other company.
+- Checked on a local copy of the demonstration data (workshop year + car wash): 521 washes, 508 invoices for 508 completed washes, every journal balanced, no negative stock, today's board with cars waiting, washing, in quality check, ready and done.
+- Not done from the cloud session: the live load (the session cannot open a database connection); it runs from the owner's computer.
+
+## 2026-12-07: Roles by module (ready-made roles)
+
+- Owner's request: roles per module (car wash, workshop and so on). Thirteen ready-made roles in `packages/validation/src/permissions.ts` (`ROLE_TEMPLATES`): car wash manager, front desk, crew, quality check; workshop manager, service advisor, technician, quality inspector; stock manager, storekeeper; purchasing officer; accountant; manager (view only).
+- API: `GET /companies/{id}/role-templates` (`iam.role.read`) lists them with the company role each has become and whether the caller may add it; `POST /companies/{id}/role-templates/{code}` (`iam.role.manage`) adds one as an ordinary, editable role through the same path as creating a role: the caller must hold every permission company-wide, a code is added once (409), every addition is audited. No database change.
+- No template contains access administration (`iam.*`); that stays with the company administrator. Price and discount approvals on car wash offers still need `workshop.pricing.manage`, which the car wash roles do not include.
+- Web: the Roles page is grouped by module (whole company, each module, several modules, other) with the ready-made roles still to add under each; role pickers on the Users pages are ordered by module (grouped when adding a staff member). English and Arabic.
+- Checks: unit tests (validation 103, API 149, web 81, localization 19), API integration tests for role templates, phase 1, staff, access and contract (83), browser suite 70/70 with built-in sign-in, including a new check and the 320 px phone check. Not deployed.
+## 2026-12-07: Phone experience, printed documents
+
+- Phone audit of every screen (144: English and Arabic, owner, 390 x 844) on the latest main: no sideways page scroll, no squeezed or cut-off columns. The one problem left was the printed check-in sheet, quote and invoice on a phone: the title overlapped the company name and the logo took half the width.
+- Fixed below 640 px only: logo above the company details (at most 12rem wide), title block under the letterhead, smaller page padding, a gap between the number columns of quote and invoice lines. Paper (A4, 12 mm margins, about 700 px) keeps the side-by-side header.
+- The browser suite can now measure layout: `E2E_SCREENS_VIEWPORT=390x844` with `E2E_ALL_SCREENS=<dir>` writes `AUDIT.json` (page overflow, squeezed text, cut-off scroll areas, small targets, text under 12 px).
+- Checks: lint, type-check, build, 70/70 browser checks with built-in sign-in at phone size. Not done: checkboxes (16 px) and inline text links are still small targets; real-phone testing.
+
 ## 2026-12-06: Car wash, wash sheet and slice 1 (not committed)
 
 - Details in `docs/CAR_WASH.md`. Owner decisions CW-1 to CW-4 recorded there.

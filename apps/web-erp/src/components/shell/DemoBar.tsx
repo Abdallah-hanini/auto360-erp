@@ -30,7 +30,9 @@ export async function DemoBar({ locale, companyId }: { locale: Locale; companyId
         <strong>{me.user.displayName}</strong>
         {roles.size ? ` · ${[...roles].join(' · ')}` : ''}
       </span>
-      <span className="hidden text-[var(--demo-muted)] md:inline">{t('demo.viewOnly')}</span>
+      <span className="hidden text-[var(--demo-muted)] md:inline">
+        {t(me.demoChanges ? 'demo.changesAllowed' : 'demo.viewOnly')}
+      </span>
       <form action="/session/logout" method="post" className="ms-auto shrink-0">
         <input type="hidden" name="locale" value={locale} />
         <button

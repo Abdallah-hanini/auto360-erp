@@ -221,3 +221,22 @@ export async function deleteRoleAction(
   if (failed) return failed;
   redirect(`/${locale}/c/${companyId}/roles`);
 }
+
+/** Adds a ready-made module role; the server checks the caller may grant all its permissions. */
+export async function addRoleTemplateAction(
+  localeRaw: string,
+  companyId: string,
+  code: string,
+): Promise<FormState> {
+  const locale = resolveLocale(localeRaw);
+  const failed = await mutate(locale, {}, async (api) => {
+    unwrap(
+      await api.POST('/api/v1/companies/{companyId}/role-templates/{code}', {
+        params: { path: { companyId, code } },
+      }),
+    );
+  });
+  if (failed) return failed;
+  revalidatePath(`/${locale}/c/${companyId}/roles`);
+  return {};
+}

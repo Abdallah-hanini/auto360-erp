@@ -17,7 +17,13 @@ import {
   type ManualTimeEntryInput,
   type VoidTimeEntryInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -47,6 +53,7 @@ export class LabourController {
   @Post('jobs/:jobId/tasks/:taskId/clock-on')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'taskId', format: 'uuid' })
   @ApiOperation({ operationId: 'clockOnTask', summary: 'The assigned technician starts timing a task' })
@@ -64,6 +71,7 @@ export class LabourController {
   @Post('time-entries/:entryId/clock-off')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'entryId', format: 'uuid' })
   @ApiOperation({
     operationId: 'clockOffTimeEntry',
@@ -81,6 +89,7 @@ export class LabourController {
 
   @Post('jobs/:jobId/time-entries')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'addManualTimeEntry',
@@ -101,6 +110,7 @@ export class LabourController {
   @Post('time-entries/:entryId/void')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'entryId', format: 'uuid' })
   @ApiOperation({ operationId: 'voidTimeEntry', summary: 'A manager voids a wrong entry with a reason' })
   @ApiBody({ type: VoidTimeEntryDto })

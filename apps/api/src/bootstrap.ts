@@ -6,7 +6,9 @@ import type { JWTVerifyGetKey } from 'jose';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
-import { rateLimit } from './common/rate-limit';
+import { rateLimit, sharedRateLimit } from './common/rate-limit';
+import { databaseCounter } from './common/rate-limit-store';
+import { PrismaService } from './infra/prisma.service';
 import type { ApiEnv } from './config/env';
 import type { IdentityProvisioner } from './iam/identity-provisioner';
 import { ProblemDetailsDto } from './health/health.dto';
@@ -26,9 +28,24 @@ export async function createApp(
   app.use(helmet());
   // Requests arrive through the shop's reverse proxy (Caddy) on the private Docker network.
   app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, uniquelocal');
+  // Serverless instances do not share memory: count in the database there (audit AUD-004).
+  const shared =
+    (env.RATE_LIMIT_STORE ?? (env.API_RUNTIME === 'serverless' ? 'database' : 'memory')) === 'database';
+  const counter = shared ? databaseCounter(app.get(PrismaService)) : undefined;
+  const limiter = (o: Parameters<typeof rateLimit>[0]) =>
+    counter
+      ? sharedRateLimit({
+          ...o,
+          count: counter,
+          onError: (err) =>
+            app
+              .get(Logger)
+              .error(`rate limit store failed, request allowed: ${(err as Error).message}`, 'RateLimit'),
+        })
+      : rateLimit(o);
   if (env.RATE_LIMIT_PER_MINUTE > 0)
     app.use(
-      rateLimit({
+      limiter({
         perToken: env.RATE_LIMIT_PER_MINUTE,
         perAddress: env.RATE_LIMIT_ANON_PER_MINUTE || Number.MAX_SAFE_INTEGER,
         exempt: (path) => path.startsWith('/api/v1/health/'),
@@ -42,7 +59,7 @@ export async function createApp(
     // By address only: a made-up Authorization header must not buy a fresh allowance.
     app.use(
       '/api/v1/auth/demo/login',
-      rateLimit({
+      limiter({
         perToken: env.DEMO_LOGIN_PER_MINUTE,
         perAddress: env.DEMO_LOGIN_PER_MINUTE,
         byAddressOnly: true,

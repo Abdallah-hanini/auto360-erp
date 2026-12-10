@@ -43,7 +43,13 @@ import {
   type TaxSettingsInput,
   type UpdateTaxCodeInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -86,6 +92,7 @@ export class SettingsController {
 
   @Put('tax/settings')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({ operationId: 'setTaxSettings' })
   @ApiBody({ type: TaxSettingsDto })
   @ApiOkResponse({ type: TaxSetupDto })
@@ -100,6 +107,7 @@ export class SettingsController {
 
   @Post('tax/codes')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({ operationId: 'createTaxCode' })
   @ApiBody({ type: CreateTaxCodeDto })
   @ApiCreatedResponse({ type: TaxSetupDto })
@@ -114,6 +122,7 @@ export class SettingsController {
 
   @Patch('tax/codes/:taxCodeId')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'taxCodeId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateTaxCode' })
   @ApiBody({ type: UpdateTaxCodeDto })
@@ -130,6 +139,7 @@ export class SettingsController {
 
   @Post('tax/codes/:taxCodeId/rates')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'taxCodeId', format: 'uuid' })
   @ApiOperation({ operationId: 'addTaxRate', summary: 'A rate from a date onwards (today or later)' })
   @ApiBody({ type: AddTaxRateDto })
@@ -146,6 +156,7 @@ export class SettingsController {
 
   @Delete('tax/codes/:taxCodeId/rates/:rateId')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'taxCodeId', format: 'uuid' })
   @ApiParam({ name: 'rateId', format: 'uuid' })
   @ApiOperation({ operationId: 'removeTaxRate', summary: 'Remove a rate that has not started yet' })
@@ -171,6 +182,7 @@ export class SettingsController {
 
   @Put('pricing/settings')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({ operationId: 'setPricingSettings' })
   @ApiBody({ type: PricingSettingsDto })
   @ApiOkResponse({ type: PricingDto })
@@ -185,6 +197,7 @@ export class SettingsController {
 
   @Post('branches/:branchId/labour-rates')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'addLabourRate', summary: 'A rate per hour from a date onwards' })
   @ApiBody({ type: AddLabourRateDto })
@@ -201,6 +214,7 @@ export class SettingsController {
 
   @Delete('labour-rates/:rateId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'rateId', format: 'uuid' })
   @ApiOperation({ operationId: 'removeLabourRate', summary: 'Remove a rate that has not started yet' })
   @ApiOkResponse({ type: PricingDto })
@@ -224,6 +238,7 @@ export class SettingsController {
 
   @Put('profile')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({ operationId: 'setCompanyProfile' })
   @ApiBody({ type: UpdateCompanyProfileDto })
   @ApiOkResponse({ type: CompanyProfileDto })
@@ -239,6 +254,7 @@ export class SettingsController {
   @Put('profile/logo')
   @HttpCode(200)
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({
     operationId: 'setCompanyLogo',
     summary: 'Upload the logo (JPEG, PNG or WebP; stored as PNG)',
@@ -260,6 +276,7 @@ export class SettingsController {
 
   @Delete('profile/logo')
   @RequirePermission('org.company.read')
+  @WriteAccess('org.company.manage', 'accounting.tax.manage', 'workshop.pricing.manage')
   @ApiOperation({ operationId: 'removeCompanyLogo' })
   @ApiOkResponse({ type: CompanyProfileDto })
   removeLogo(

@@ -398,6 +398,8 @@ export class WashBillingService {
     ctx: AuditContext,
   ) {
     const orderId = await this.orderOf(scope, invoiceId);
+    // Permission first: a replayed payment answers only to someone who may take payments.
+    await this.billing.mustBillInvoice(p, scope, invoiceId);
     if (!(await this.billing.repeatedPayment(scope, invoiceId, input))) {
       await this.prisma.$transaction(async (tx) => {
         const o = await this.order(tx, scope, orderId, true);

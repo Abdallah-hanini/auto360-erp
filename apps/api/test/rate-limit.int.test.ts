@@ -35,3 +35,33 @@ it('calls without a token are limited per address', async () => {
   await api(app).get('/me').expect(401);
   await api(app).get('/me').expect(429);
 });
+
+it('serverless instances share one count in the database', async () => {
+  const env = {
+    RATE_LIMIT_PER_MINUTE: '3',
+    RATE_LIMIT_ANON_PER_MINUTE: '1000',
+    RATE_LIMIT_STORE: 'database',
+  };
+  const a = await bootApp(env);
+  const b = await bootApp(env);
+  try {
+    const token = await a.auth.sign((await createUser(prisma)).sub);
+    // The test keys are signed per app; the same bearer string is what is counted.
+    await api(a.app, token).get('/health/live').expect(200);
+    const statuses: number[] = [];
+    for (const target of [a.app, b.app, a.app, b.app]) {
+      statuses.push(
+        (await request(target.getHttpServer()).get('/api/v1/me').set('Authorization', `Bearer ${token}`))
+          .status,
+      );
+    }
+    // Two instances, one allowance of 3: the fourth call is refused wherever it lands.
+    expect(statuses.slice(0, 3).every((s) => s !== 429)).toBe(true);
+    expect(statuses[3]).toBe(429);
+  } finally {
+    await a.app.close();
+    await b.app.close();
+    await a.prisma.$disconnect();
+    await b.prisma.$disconnect();
+  }
+});

@@ -107,6 +107,8 @@ export class AuthGuard implements CanActivate {
           ? 'Demo sessions cannot change users, roles, passwords or companies'
           : 'Demo sessions are read-only: sign in with your own account to make changes',
       );
+    if (allowChanges && !['GET', 'HEAD', 'OPTIONS'].includes(req.method))
+      await this.demoCompanyOnly(req.originalUrl ?? req.url);
     req.principal = {
       userId: user.id,
       email: user.email,
@@ -116,6 +118,19 @@ export class AuthGuard implements CanActivate {
     };
     this.requirePlatformAdmin(ctx, user.isPlatformAdmin);
     return true;
+  }
+
+  /**
+   * Demo changes reach only the sample companies named in DEMO_COMPANY_CODES (audit AUD-001): if
+   * real data ever shares this database, demo visitors still cannot touch it.
+   */
+  private async demoCompanyOnly(path: string): Promise<void> {
+    const id = /^\/api\/v1\/companies\/([0-9a-f-]{36})(?:\/|$|\?)/i.exec(path)?.[1];
+    const company = id
+      ? await this.prisma.company.findUnique({ where: { id }, select: { code: true } })
+      : null;
+    if (!company || !this.env.DEMO_COMPANY_CODES.includes(company.code))
+      throw forbidden('Demo sessions can change only the sample company');
   }
 
   private requirePlatformAdmin(ctx: ExecutionContext, isPlatformAdmin: boolean): void {

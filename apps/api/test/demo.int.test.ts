@@ -318,7 +318,8 @@ describe('demo sessions, role by role', () => {
 describe('demo sessions with DEMO_ALLOW_CHANGES', () => {
   let open: Awaited<ReturnType<typeof bootApp>>;
   beforeAll(async () => {
-    open = await bootApp({ ...demoEnv, DEMO_ALLOW_CHANGES: 'true' });
+    const sample = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    open = await bootApp({ ...demoEnv, DEMO_ALLOW_CHANGES: 'true', DEMO_COMPANY_CODES: sample.code });
   });
   afterAll(async () => {
     await open.app.close();
@@ -373,6 +374,33 @@ describe('demo sessions with DEMO_ALLOW_CHANGES', () => {
     await admin
       .post(`/companies/${companyId}/customers`, { name: 'Demo fleet', phone: '+974 5000 0002' })
       .expect(201);
+  });
+
+  it('changes only the sample companies listed in DEMO_COMPANY_CODES', async () => {
+    const admin = await as('admin');
+    const res = await admin.post(`/companies/${otherCompanyId}/customers`, {
+      name: 'Not a sample',
+      phone: '+974 5000 0009',
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.detail).toMatch(/only the sample company/);
+    // Without a list, no company can be changed from a demo session.
+    const none = await bootApp({ ...demoEnv, DEMO_ALLOW_CHANGES: 'true' });
+    try {
+      const session = (await api(none.app).post('/auth/demo/login', { userId: ids.sales }).expect(200)).body;
+      const refused = await api(none.app, session.accessToken as string).post(
+        `/companies/${companyId}/customers`,
+        {
+          name: 'Nowhere',
+          phone: '+974 5000 0010',
+        },
+      );
+      expect(refused.status).toBe(403);
+      expect(refused.body.detail).toMatch(/only the sample company/);
+    } finally {
+      await none.app.close();
+      await none.prisma.$disconnect();
+    }
   });
 
   it('keeps a platform administrator’s demo session read-only', async () => {

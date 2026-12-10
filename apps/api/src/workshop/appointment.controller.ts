@@ -23,7 +23,13 @@ import {
   type RescheduleAppointmentInput,
   type WorkshopScheduleInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -65,6 +71,7 @@ export class AppointmentController {
 
   @Put('branches/:branchId/workshop-schedule')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({
     operationId: 'setWorkshopSchedule',
@@ -101,6 +108,7 @@ export class AppointmentController {
 
   @Post('appointments')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiOperation({ operationId: 'bookAppointment' })
   @ApiBody({ type: CreateAppointmentDto })
   @ApiCreatedResponse({ type: AppointmentDto })
@@ -129,6 +137,7 @@ export class AppointmentController {
   @Post('appointments/:appointmentId/reschedule')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiParam({ name: 'appointmentId', format: 'uuid' })
   @ApiOperation({ operationId: 'rescheduleAppointment' })
   @ApiBody({ type: RescheduleAppointmentDto })
@@ -146,6 +155,7 @@ export class AppointmentController {
   @Post('appointments/:appointmentId/cancel')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiParam({ name: 'appointmentId', format: 'uuid' })
   @ApiOperation({ operationId: 'cancelAppointment' })
   @ApiBody({ type: CancelJobDto })
@@ -163,6 +173,7 @@ export class AppointmentController {
   @Post('appointments/:appointmentId/no-show')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiParam({ name: 'appointmentId', format: 'uuid' })
   @ApiOperation({ operationId: 'markAppointmentNoShow', summary: 'After the appointment time' })
   @ApiBody({ type: JobVersionDto })

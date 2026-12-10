@@ -9,7 +9,13 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { createBaySchema, updateBaySchema, type CreateBayInput, type UpdateBayInput } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { BayBoardDto, CreateBayDto, UpdateBayDto } from './bay.dto';
@@ -44,6 +50,7 @@ export class BayController {
 
   @Post('branches/:branchId/bays')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'createBay', summary: 'Add a bay (managers)' })
   @ApiBody({ type: CreateBayDto })
@@ -60,6 +67,7 @@ export class BayController {
 
   @Patch('bays/:bayId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work')
   @ApiParam({ name: 'bayId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateBay', summary: 'Rename, deactivate or reactivate a bay (managers)' })
   @ApiBody({ type: UpdateBayDto })

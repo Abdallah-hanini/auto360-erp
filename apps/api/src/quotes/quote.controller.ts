@@ -16,7 +16,13 @@ import {
   type QuoteVersionInput,
   type UpdateQuoteInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { JobQuotesDto, QuoteDecisionDto, QuoteVersionDto, UpdateQuoteDto } from './quote.dto';
@@ -52,6 +58,7 @@ export class QuoteController {
 
   @Post('jobs/:jobId/quotes')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'createQuote',
@@ -69,6 +76,7 @@ export class QuoteController {
 
   @Patch('quotes/:quoteId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'quoteId', format: 'uuid' })
   @ApiOperation({
     operationId: 'updateQuote',
@@ -89,6 +97,7 @@ export class QuoteController {
   @Post('quotes/:quoteId/approve-discount')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'quoteId', format: 'uuid' })
   @ApiOperation({
     operationId: 'approveQuoteDiscount',
@@ -109,6 +118,7 @@ export class QuoteController {
   @Post('quotes/:quoteId/issue')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'quoteId', format: 'uuid' })
   @ApiOperation({ operationId: 'issueQuote', summary: 'Number and freeze the draft for the customer' })
   @ApiBody({ type: QuoteVersionDto })
@@ -126,6 +136,7 @@ export class QuoteController {
   @Post('quotes/:quoteId/decision')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'quoteId', format: 'uuid' })
   @ApiOperation({
     operationId: 'decideQuote',
@@ -146,6 +157,7 @@ export class QuoteController {
   @Post('quotes/:quoteId/discard')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.pricing.manage')
   @ApiParam({ name: 'quoteId', format: 'uuid' })
   @ApiOperation({ operationId: 'discardQuote', summary: 'Delete a draft (issued quotes stay on record)' })
   @ApiBody({ type: QuoteVersionDto })

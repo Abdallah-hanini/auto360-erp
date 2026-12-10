@@ -24,7 +24,13 @@ import {
   type UpdateSupplierInput,
 } from '@erp/validation';
 import { z } from 'zod';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -68,6 +74,7 @@ export class PurchasingController {
 
   @Post('suppliers')
   @RequirePermission('purchasing.read')
+  @WriteAccess('workshop.pricing.manage', 'purchasing.manage', 'purchasing.pay')
   @ApiOperation({ operationId: 'createSupplier' })
   @ApiBody({ type: CreateSupplierDto })
   @ApiCreatedResponse({ type: SupplierDetailDto })
@@ -95,6 +102,7 @@ export class PurchasingController {
 
   @Patch('suppliers/:supplierId')
   @RequirePermission('purchasing.read')
+  @WriteAccess('workshop.pricing.manage', 'purchasing.manage', 'purchasing.pay')
   @ApiParam({ name: 'supplierId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateSupplier' })
   @ApiBody({ type: UpdateSupplierDto })
@@ -141,6 +149,7 @@ export class PurchasingController {
 
   @Post('supplier-bills')
   @RequirePermission('purchasing.read')
+  @WriteAccess('workshop.pricing.manage', 'purchasing.manage', 'purchasing.pay')
   @ApiOperation({
     operationId: 'createSupplierBill',
     summary: 'A supplier invoice for receipts; posts Dr goods received (+variance, input tax), Cr payables',
@@ -171,6 +180,7 @@ export class PurchasingController {
 
   @Post('supplier-bills/:billId/payments')
   @RequirePermission('purchasing.read')
+  @WriteAccess('workshop.pricing.manage', 'purchasing.manage', 'purchasing.pay')
   @ApiParam({ name: 'billId', format: 'uuid' })
   @ApiOperation({ operationId: 'paySupplierBill', summary: 'Cash or bank transfer to the supplier' })
   @ApiBody({ type: SupplierPaymentInputDto })
@@ -187,6 +197,7 @@ export class PurchasingController {
 
   @Post('supplier-bills/:billId/cancel')
   @RequirePermission('purchasing.read')
+  @WriteAccess('workshop.pricing.manage', 'purchasing.manage', 'purchasing.pay')
   @ApiParam({ name: 'billId', format: 'uuid' })
   @ApiOperation({ operationId: 'cancelSupplierBill', summary: 'Cancel an unpaid bill (reversing journal)' })
   @ApiBody({ type: CancelSupplierBillDto })

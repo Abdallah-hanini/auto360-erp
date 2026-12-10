@@ -1599,6 +1599,19 @@ model AlertEvent {
   @@schema("reporting")
 }
 
+/// Requests counted per caller and clock minute, shared by every API instance (serverless rate
+/// limiting). UNLOGGED in the database: disposable counters, cleaned up as they age.
+model RateLimitWindow {
+  key         String
+  windowStart DateTime @map("window_start") @db.Timestamptz(6)
+  hits        Int      @default(1)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+  @@map("rate_limit_window")
+  @@schema("platform")
+}
+
 /// When a company's alerts were last checked on demand (serverless runtime, R3b1): the check runs
 /// at most every 15 minutes; the conditional upsert makes two simultaneous requests run it once.
 model AlertCheck {

@@ -73,7 +73,13 @@ import {
   type WashHistoryQuery,
   type WashSettingInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { CreditNoteDto, RecordPaymentDto } from '../billing/billing.dto';
 import { ZodPipe } from '../common/zod.pipe';
@@ -153,6 +159,12 @@ export class CarWashController {
 
   @Post('wash-offers')
   @RequirePermission('carwash.read')
+  @WriteAccess(
+    'workshop.pricing.manage',
+    'billing.invoice.manage',
+    'carwash.order.manage',
+    'carwash.setup.manage',
+  )
   @ApiOperation({ operationId: 'createWashOffer' })
   @ApiBody({ type: CreateWashOfferDto })
   @ApiCreatedResponse({ type: WashOffersDto })
@@ -168,6 +180,12 @@ export class CarWashController {
   @Post('wash-offers/:offerId/actions')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess(
+    'workshop.pricing.manage',
+    'billing.invoice.manage',
+    'carwash.order.manage',
+    'carwash.setup.manage',
+  )
   @ApiOperation({ operationId: 'actOnWashOffer' })
   @ApiBody({ type: WashOfferActionDto })
   @ApiOkResponse({ type: WashOffersDto })
@@ -184,6 +202,12 @@ export class CarWashController {
   @Post('wash-offers/:offerId/adjustments')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess(
+    'workshop.pricing.manage',
+    'billing.invoice.manage',
+    'carwash.order.manage',
+    'carwash.setup.manage',
+  )
   @ApiOperation({ operationId: 'adjustWashRewards' })
   @ApiBody({ type: WashLoyaltyAdjustDto })
   @ApiOkResponse({ type: WashOffersDto })
@@ -212,6 +236,12 @@ export class CarWashController {
   @Post('wash-orders/:orderId/offer')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess(
+    'workshop.pricing.manage',
+    'billing.invoice.manage',
+    'carwash.order.manage',
+    'carwash.setup.manage',
+  )
   @ApiOperation({ operationId: 'applyWashOffer' })
   @ApiBody({ type: ApplyWashOfferDto })
   @ApiOkResponse({ type: WashOrderOffersDto })
@@ -252,6 +282,7 @@ export class CarWashController {
 
   @Post('wash-commission-rules')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.setup.manage')
   @ApiOperation({ operationId: 'addWashCommissionRule' })
   @ApiBody({ type: CreateWashCommissionRuleDto })
   @ApiCreatedResponse({ type: WashCommissionRulesDto })
@@ -296,6 +327,7 @@ export class CarWashController {
 
   @Put('branches/:branchId/wash-hours')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.setup.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'saveWashHours' })
   @ApiBody({ type: SaveWashHoursDto })
@@ -312,6 +344,7 @@ export class CarWashController {
 
   @Post('branches/:branchId/wash-bookings')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.setup.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'createWashBooking' })
   @ApiBody({ type: CreateWashBookingDto })
@@ -329,6 +362,7 @@ export class CarWashController {
   @Post('wash-bookings/:bookingId/actions')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.setup.manage')
   @ApiParam({ name: 'bookingId', format: 'uuid' })
   @ApiOperation({ operationId: 'actOnWashBooking', summary: 'Move, check in, cancel or mark as not shown' })
   @ApiBody({ type: WashBookingActionDto })
@@ -353,6 +387,7 @@ export class CarWashController {
 
   @Put('wash-services/:serviceId/materials')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.setup.manage')
   @ApiParam({ name: 'serviceId', format: 'uuid' })
   @ApiOperation({ operationId: 'saveWashRules' })
   @ApiBody({ type: SaveWashRulesDto })
@@ -383,6 +418,7 @@ export class CarWashController {
   @Post('wash-orders/:orderId/materials/issue')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.setup.manage')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'issueWashMaterials', summary: 'Record pending consumables; safe to repeat' })
   @ApiOkResponse({ type: WashMaterialsDto })
@@ -405,6 +441,7 @@ export class CarWashController {
 
   @Post('wash-services')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.setup.manage')
   @ApiOperation({ operationId: 'createWashService' })
   @ApiBody({ type: CreateWashServiceDto })
   @ApiCreatedResponse({ type: WashServiceListDto })
@@ -419,6 +456,7 @@ export class CarWashController {
 
   @Patch('wash-services/:serviceId')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.setup.manage')
   @ApiParam({ name: 'serviceId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateWashService' })
   @ApiBody({ type: UpdateWashServiceDto })
@@ -448,6 +486,7 @@ export class CarWashController {
 
   @Post('branches/:branchId/wash-stations')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.order.work', 'carwash.order.qc', 'carwash.setup.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'createWashStation' })
   @ApiBody({ type: CreateWashStationDto })
@@ -465,6 +504,7 @@ export class CarWashController {
 
   @Patch('wash-stations/:stationId')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.order.work', 'carwash.order.qc', 'carwash.setup.manage')
   @ApiParam({ name: 'stationId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateWashStation' })
   @ApiBody({ type: UpdateWashStationDto })
@@ -482,6 +522,7 @@ export class CarWashController {
 
   @Put('branches/:branchId/wash-setting')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.order.work', 'carwash.order.qc', 'carwash.setup.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({ operationId: 'saveWashSetting', summary: 'Who may approve a washed car' })
   @ApiBody({ type: WashSettingDto })
@@ -516,6 +557,7 @@ export class CarWashController {
 
   @Post('branches/:branchId/wash-orders')
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.order.work', 'carwash.order.qc', 'carwash.setup.manage')
   @ApiParam({ name: 'branchId', format: 'uuid' })
   @ApiOperation({
     operationId: 'createWashOrder',
@@ -549,6 +591,7 @@ export class CarWashController {
   @Post('wash-orders/:orderId/actions')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('carwash.order.manage', 'carwash.order.work', 'carwash.order.qc', 'carwash.setup.manage')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'actOnWashOrder', summary: 'Move an order along its lifecycle' })
   @ApiBody({ type: WashActionDto })
@@ -578,6 +621,7 @@ export class CarWashController {
 
   @Put('wash-orders/:orderId/discount')
   @RequirePermission('carwash.read')
+  @WriteAccess('workshop.pricing.manage', 'billing.invoice.manage', 'carwash.order.manage')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'setWashDiscount' })
   @ApiBody({ type: WashDiscountDto })
@@ -595,6 +639,7 @@ export class CarWashController {
   @Post('wash-orders/:orderId/discount/approval')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('workshop.pricing.manage', 'billing.invoice.manage', 'carwash.order.manage')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'approveWashDiscount' })
   @ApiBody({ type: WashDiscountApprovalDto })
@@ -611,6 +656,7 @@ export class CarWashController {
 
   @Post('wash-orders/:orderId/invoices')
   @RequirePermission('carwash.read')
+  @WriteAccess('workshop.pricing.manage', 'billing.invoice.manage', 'carwash.order.manage')
   @ApiParam({ name: 'orderId', format: 'uuid' })
   @ApiOperation({ operationId: 'createWashInvoice', summary: 'Invoice the wash and post it to the ledger' })
   @ApiBody({ type: WashInvoiceDto })
@@ -628,6 +674,7 @@ export class CarWashController {
   @Post('wash-invoices/:invoiceId/payments')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('workshop.pricing.manage', 'billing.invoice.manage', 'carwash.order.manage')
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
   @ApiOperation({ operationId: 'recordWashPayment' })
   @ApiBody({ type: RecordPaymentDto })
@@ -645,6 +692,7 @@ export class CarWashController {
   @Post('wash-invoices/:invoiceId/credit-note')
   @HttpCode(200)
   @RequirePermission('carwash.read')
+  @WriteAccess('workshop.pricing.manage', 'billing.invoice.manage', 'carwash.order.manage')
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
   @ApiOperation({ operationId: 'creditWashInvoice', summary: 'Cancel an unpaid wash invoice' })
   @ApiBody({ type: CreditNoteDto })

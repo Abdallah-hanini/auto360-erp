@@ -14,7 +14,13 @@ import {
   type CreateJobCategoryInput,
   type UpdateJobCategoryInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { CreateJobCategoryDto, JobCategoryListDto, UpdateJobCategoryDto } from './job-category.dto';
@@ -40,6 +46,7 @@ export class JobCategoryController {
 
   @Post()
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiOperation({ operationId: 'createJobCategory' })
   @ApiBody({ type: CreateJobCategoryDto })
   @ApiCreatedResponse({ type: JobCategoryListDto })
@@ -54,6 +61,7 @@ export class JobCategoryController {
 
   @Patch(':categoryId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage')
   @ApiParam({ name: 'categoryId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateJobCategory' })
   @ApiBody({ type: UpdateJobCategoryDto })

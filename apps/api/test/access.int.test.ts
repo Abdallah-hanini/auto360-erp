@@ -6,6 +6,7 @@ import {
   REQUIRED_PERMISSION,
   SELF_SERVICE,
   SERVICE_CHECKED,
+  WRITE_ANY_OF,
 } from '../src/auth/decorators';
 import { createApp } from '../src/bootstrap';
 import { loadApiEnv } from '../src/config/env';
@@ -42,5 +43,35 @@ describe('access inventory: every route says how it is protected (integration)',
     }
     expect(routes).toBeGreaterThan(200);
     expect(open).toEqual([]);
+  });
+
+  it('every change states a change permission at the route, not only a read permission', () => {
+    const reflector = app.get(Reflector);
+    const exempt = [IS_PUBLIC, PLATFORM_ADMIN_ONLY, SELF_SERVICE, SERVICE_CHECKED];
+    const readOnly: string[] = [];
+    let writes = 0;
+    const controllers = [...app.get(ModulesContainer).values()].flatMap((m) => [...m.controllers.values()]);
+    for (const w of controllers) {
+      const proto = w.metatype?.prototype as Record<string, unknown> | undefined;
+      if (!proto || !w.metatype) continue;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        const handler = proto[name];
+        if (typeof handler !== 'function') continue;
+        const verb: unknown = Reflect.getMetadata(METHOD, handler);
+        // RequestMethod: GET = 0, HEAD = 4, OPTIONS = 6.
+        if (verb === undefined || verb === 0 || verb === 4 || verb === 6) continue;
+        writes++;
+        const targets = [handler, w.metatype];
+        if (exempt.some((k) => !!reflector.getAllAndOverride(k, targets))) continue;
+        const permission = reflector.getAllAndOverride<string | undefined>(REQUIRED_PERMISSION, targets);
+        const anyOf = reflector.getAllAndOverride<string[] | undefined>(WRITE_ANY_OF, targets);
+        const readPermission = !permission || permission.endsWith('.read');
+        if (readPermission && !anyOf?.length) readOnly.push(`${w.metatype.name}.${name}`);
+        if (anyOf?.some((p) => p.endsWith('.read')))
+          readOnly.push(`${w.metatype.name}.${name} (read in @WriteAccess)`);
+      }
+    }
+    expect(writes).toBeGreaterThan(120);
+    expect(readOnly).toEqual([]);
   });
 });

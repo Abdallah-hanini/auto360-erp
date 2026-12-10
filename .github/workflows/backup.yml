@@ -1,0 +1,73 @@
+# Nightly off-site backup of the cloud database (audit AUD-009).
+# Needs two repository secrets, set by the owner (never committed):
+#   BACKUP_DATABASE_URL  direct (non-pooled) PostgreSQL connection string of the database to back up
+#   BACKUP_PASSPHRASE    long random passphrase; the dump is encrypted with it before upload
+# The encrypted dump is kept as a workflow artifact for 30 days. Restore: docs/ROLLBACK.md.
+name: backup
+
+on:
+  schedule:
+    - cron: '17 23 * * *' # 02:17 in Qatar, every night
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check the secrets are set
+        env:
+          URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$PASS" ]; then
+            echo "::error::BACKUP_DATABASE_URL and BACKUP_PASSPHRASE must be set as repository secrets"
+            exit 1
+          fi
+
+      - name: Dump (custom format, compressed)
+        env:
+          URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          mkdir -p out
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          docker run --rm -e URL -v "$PWD/out:/out" postgres:17-alpine \
+            sh -c 'pg_dump --format=custom --compress=6 --no-owner --no-privileges --dbname="$URL" --file=/out/erp.dump'
+          test -s out/erp.dump
+
+      - name: Check the dump can be read back
+        run: |
+          docker run --rm -v "$PWD/out:/out" postgres:17-alpine pg_restore --list /out/erp.dump > out/contents.txt
+          tables=$(grep -c ' TABLE DATA ' out/contents.txt || true)
+          echo "Tables with data in the dump: $tables"
+          if [ "$tables" -lt 50 ]; then
+            echo "::error::Only $tables tables in the dump; expected the full ERP schema"
+            exit 1
+          fi
+
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "out/erp-$STAMP.dump.gpg" out/erp.dump <<< "$PASS"
+          rm out/erp.dump
+          sha256sum "out/erp-$STAMP.dump.gpg" > "out/erp-$STAMP.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erp-backup-${{ env.STAMP }}
+          path: |
+            out/erp-*.dump.gpg
+            out/erp-*.sha256
+            out/contents.txt
+          retention-days: 30
+          if-no-files-found: error

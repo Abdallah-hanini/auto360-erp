@@ -313,6 +313,16 @@ export class BillingService {
     return new Map(rows.map((r) => [r.id, r.displayName]));
   }
 
+  /** mustBill for the branch of an invoice of this company (not found outside the caller's scope). */
+  async mustBillInvoice(p: Principal, scope: CompanyScope, invoiceId: string) {
+    const inv = await this.prisma.invoice.findFirst({
+      where: { id: invoiceId, companyId: scope.companyId },
+      select: { branchId: true },
+    });
+    if (!inv || (!scope.allBranches && !scope.branchIds.includes(inv.branchId))) throw notFound('Invoice');
+    await this.mustBill(p, scope.companyId, inv.branchId);
+  }
+
   async mustBill(p: Principal, companyId: string, branchId: string) {
     if (!(await this.can(p, companyId, 'billing.invoice.manage', branchId)))
       throw forbidden('Only cashiers (invoicing permission) invoice and take payments');
@@ -564,6 +574,8 @@ export class BillingService {
     input: RecordPaymentInput,
     ctx: AuditContext,
   ) {
+    // The caller must be allowed to take payments before anything is answered, a replay included.
+    await this.mustBillInvoice(p, scope, invoiceId);
     // A repeated submission of the same form returns the payment it already recorded.
     if (await this.repeatedPayment(scope, invoiceId, input)) {
       const inv = await this.prisma.invoice.findFirstOrThrow({

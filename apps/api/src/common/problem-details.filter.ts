@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 import type { ProblemDetailsDto } from '../health/health.dto';
+import { reportError } from '../instrument';
 
 /**
  * Renders every error as RFC 9457 application/problem+json. Unexpected errors are logged with the
@@ -21,6 +22,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         { requestId: body.requestId, err: exception instanceof Error ? exception : String(exception) },
         'Unhandled error',
       );
+      reportError(exception, body.requestId);
     }
     if (body.status === 401) res.setHeader('WWW-Authenticate', 'Bearer');
     res.status(body.status).type('application/problem+json').json(body);

@@ -142,6 +142,31 @@ describe('ready-made roles', () => {
     await api(app, token).post(`/companies/${companyId}/role-templates/accountant`).expect(403);
   });
 
+  it('stops a read-only manager at the route before any change is attempted', async () => {
+    const viewer = await createUser(prisma);
+    const roleId = (
+      await api(app, tokens.admin)
+        .post(`/companies/${companyId}/role-templates/management-viewer`)
+        .expect(201)
+    ).body.id as string;
+    await api(app, tokens.admin)
+      .post(`/companies/${companyId}/role-assignments`, { userId: viewer.id, roleId })
+      .expect(201);
+    const token = await auth.sign(viewer.sub);
+    const someId = '00000000-0000-4000-8000-000000000000';
+    for (const res of [
+      await api(app, token).post(`/companies/${companyId}/jobs/${someId}/start`, { version: 1 }),
+      await api(app, token).post(`/companies/${companyId}/branches/${someId}/wash-orders`, {}),
+      await api(app, token).post(`/companies/${companyId}/invoices/${someId}/payments`, {}),
+      await api(app, token).put(`/companies/${companyId}/tax/settings`, {}),
+    ]) {
+      expect(res.status).toBe(403);
+      expect(res.body.detail).toMatch(/Missing permission: one of /);
+    }
+    // Reading is still allowed.
+    await api(app, token).get(`/companies/${companyId}/jobs`).expect(200);
+  });
+
   it('stays inside the company: another company’s administrator sees nothing', async () => {
     await api(app, tokens.other).get(`/companies/${companyId}/role-templates`).expect(404);
     await api(app, tokens.other).post(`/companies/${companyId}/role-templates/accountant`).expect(404);

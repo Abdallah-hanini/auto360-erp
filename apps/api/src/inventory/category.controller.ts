@@ -14,7 +14,13 @@ import {
   type CreatePartCategoryInput,
   type UpdatePartCategoryInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { CategoryService } from './category.service';
@@ -40,6 +46,7 @@ export class CategoryController {
 
   @Post()
   @RequirePermission('inventory.read')
+  @WriteAccess('inventory.manage')
   @ApiOperation({ operationId: 'createPartCategory' })
   @ApiBody({ type: CreatePartCategoryDto })
   @ApiCreatedResponse({ type: PartCategoryListDto })
@@ -54,6 +61,7 @@ export class CategoryController {
 
   @Patch(':categoryId')
   @RequirePermission('inventory.read')
+  @WriteAccess('inventory.manage')
   @ApiParam({ name: 'categoryId', format: 'uuid' })
   @ApiOperation({ operationId: 'updatePartCategory' })
   @ApiBody({ type: UpdatePartCategoryDto })

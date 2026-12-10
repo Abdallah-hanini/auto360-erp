@@ -17,7 +17,13 @@ import {
   type CreateTransferInput,
   type TransferListQuery,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import { CancelTransferDto, CreateTransferDto, TransferDto, TransferListDto } from './transfer.dto';
@@ -52,6 +58,7 @@ export class TransferController {
 
   @Post('transfers')
   @RequirePermission('inventory.read')
+  @WriteAccess('inventory.manage')
   @ApiOperation({
     operationId: 'sendTransfer',
     summary: 'Send stock to another branch (out at average cost into stock in transit)',
@@ -83,6 +90,7 @@ export class TransferController {
   @Post('transfers/:transferId/receive')
   @HttpCode(200)
   @RequirePermission('inventory.read')
+  @WriteAccess('inventory.manage')
   @ApiParam({ name: 'transferId', format: 'uuid' })
   @ApiOperation({ operationId: 'receiveTransfer', summary: 'Confirm arrival: in at the value sent' })
   @ApiOkResponse({ type: TransferDto })
@@ -98,6 +106,7 @@ export class TransferController {
   @Post('transfers/:transferId/cancel')
   @HttpCode(200)
   @RequirePermission('inventory.read')
+  @WriteAccess('inventory.manage')
   @ApiParam({ name: 'transferId', format: 'uuid' })
   @ApiOperation({
     operationId: 'cancelTransfer',

@@ -68,7 +68,13 @@ import {
   type QcResultInput,
   type UpdateJobDraftInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -165,6 +171,7 @@ export class JobController {
   @Post('jobs/:jobId/category')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'setJobCategory',
@@ -199,6 +206,7 @@ export class JobController {
 
   @Post('jobs')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiOperation({
     operationId: 'createJob',
     summary: 'Vehicle check-in: open a job card (workshop.job.manage on the branch)',
@@ -245,6 +253,7 @@ export class JobController {
 
   @Patch('jobs/:jobId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'updateJobDraft', summary: 'Edit a draft (details and tasks)' })
   @ApiBody({ type: UpdateJobDraftDto })
@@ -262,6 +271,7 @@ export class JobController {
   @Post('jobs/:jobId/authorize')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'authorizeJob',
@@ -282,6 +292,7 @@ export class JobController {
   @Post('jobs/:jobId/bay')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'placeJobBay', summary: 'Put the car on a bay, move it, or release the bay' })
   @ApiBody({ type: PlaceJobBayDto })
@@ -298,6 +309,7 @@ export class JobController {
 
   @Post('jobs/:jobId/additions')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'proposeAddition',
@@ -318,6 +330,7 @@ export class JobController {
   @Post('jobs/:jobId/additions/:additionId/decision')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'additionId', format: 'uuid' })
   @ApiOperation({
@@ -340,6 +353,7 @@ export class JobController {
   @Post('jobs/:jobId/additions/:additionId/withdraw')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'additionId', format: 'uuid' })
   @ApiOperation({
@@ -362,6 +376,7 @@ export class JobController {
   @Post('jobs/:jobId/tasks/:taskId/assign')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'taskId', format: 'uuid' })
   @ApiOperation({ operationId: 'assignJobTask', summary: 'Set or clear the technician of a task' })
@@ -381,6 +396,7 @@ export class JobController {
   @Post('jobs/:jobId/tasks/:taskId/complete')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'taskId', format: 'uuid' })
   @ApiOperation({ operationId: 'completeJobTask', summary: 'Mark a task done (its technician or a manager)' })
@@ -400,6 +416,7 @@ export class JobController {
   @Post('jobs/:jobId/start')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'startJob', summary: 'assigned → in progress' })
   @ApiBody({ type: JobVersionDto })
@@ -417,6 +434,7 @@ export class JobController {
   @Post('jobs/:jobId/submit-qc')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'submitJobForQc', summary: 'All tasks done → quality check' })
   @ApiBody({ type: JobVersionDto })
@@ -434,6 +452,7 @@ export class JobController {
   @Post('jobs/:jobId/qc')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'recordJobQc',
@@ -454,6 +473,7 @@ export class JobController {
   @Post('jobs/:jobId/deliver')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'deliverJob', summary: 'ready → delivered (hand-over)' })
   @ApiBody({ type: DeliverJobDto })
@@ -471,6 +491,7 @@ export class JobController {
   @Post('jobs/:jobId/cancel')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'cancelJob' })
   @ApiBody({ type: CancelJobDto })
@@ -488,6 +509,7 @@ export class JobController {
   @Post('jobs/:jobId/promise')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'setJobPromise', summary: 'Set or clear the promised time (ETA)' })
   @ApiBody({ type: PromiseJobDto })
@@ -505,6 +527,7 @@ export class JobController {
   @Post('jobs/:jobId/notes')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({ operationId: 'addJobNote' })
   @ApiBody({ type: JobNoteDto })
@@ -522,6 +545,7 @@ export class JobController {
   @Post('jobs/:jobId/inspection')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'recordJobInspection',
@@ -542,6 +566,7 @@ export class JobController {
   @Post('jobs/:jobId/photos')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'addJobPhotos',
@@ -608,6 +633,7 @@ export class JobController {
 
   @Delete('jobs/:jobId/photos/:photoId')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'workshop.job.work', 'workshop.job.qc', 'workshop.pricing.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiParam({ name: 'photoId', format: 'uuid' })
   @ApiOperation({ operationId: 'removeJobPhoto', summary: 'Remove a photo (draft only; managers)' })

@@ -72,6 +72,19 @@ export const apiEnvSchema = z
      * anyone who opens the sign-in page can then change that data.
      */
     DEMO_ALLOW_CHANGES: demoFlag,
+    /**
+     * With DEMO_ALLOW_CHANGES: the codes of the sample companies demo sessions may change (comma
+     * separated). Any other company stays read-only to them; empty means no changes anywhere.
+     */
+    DEMO_COMPANY_CODES: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
     /** Comma-separated e-mail addresses of existing users who may be entered in demo mode. */
     DEMO_USER_EMAILS: z
       .string()
@@ -115,6 +128,11 @@ export const apiEnvSchema = z
     // API calls through the web server); 50/s per person still stops runaway scripts and abuse.
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(3000),
     RATE_LIMIT_ANON_PER_MINUTE: z.coerce.number().int().min(0).default(120),
+    /**
+     * Where rate-limit counts are kept: "memory" (one long-running process) or "database" (shared by
+     * every instance; required for the serverless runtime). Default: database when serverless.
+     */
+    RATE_LIMIT_STORE: z.enum(['memory', 'database']).optional(),
     /** Check every company's alerts in the background (off in tests that drive the sweep). */
     ALERT_SWEEP: z.enum(['on', 'off']).default('on'),
     ALERT_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),

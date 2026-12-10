@@ -7,6 +7,7 @@ import {
   REQUIRED_PERMISSION,
   SELF_SERVICE,
   SERVICE_CHECKED,
+  WRITE_ANY_OF,
 } from '../auth/decorators';
 import type { AuthedRequest } from '../auth/principal';
 import { AuthzService } from './authz.service';
@@ -47,6 +48,12 @@ export class PermissionGuard implements CanActivate {
     if (grants.length === 0) throw notFound('Company');
     const scope = resolveScope(companyId, permission, grants);
     if (!scope) throw forbidden(`Missing permission ${permission}`);
+    const anyOf = this.reflector.getAllAndOverride<string[] | undefined>(WRITE_ANY_OF, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (anyOf && !grants.some((g) => g.permissions.some((p) => anyOf.includes(p))))
+      throw forbidden(`Missing permission: one of ${anyOf.join(', ')}`);
     req.scope = scope;
     return true;
   }

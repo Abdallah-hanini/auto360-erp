@@ -20,7 +20,13 @@ import {
   type RecordPaymentInput,
   type ReleaseUnpaidInput,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -60,6 +66,7 @@ export class BillingController {
 
   @Put('posting-settings')
   @RequirePermission('org.company.read')
+  @WriteAccess('accounting.account.manage', 'workshop.pricing.manage', 'billing.invoice.manage')
   @ApiOperation({ operationId: 'setPostingSettings' })
   @ApiBody({ type: SetPostingSettingsDto })
   @ApiOkResponse({ type: PostingSettingsDto })
@@ -90,6 +97,7 @@ export class BillingController {
 
   @Post('jobs/:jobId/invoices')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('accounting.account.manage', 'workshop.pricing.manage', 'billing.invoice.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'createInvoice',
@@ -122,6 +130,7 @@ export class BillingController {
 
   @Post('invoices/:invoiceId/payments')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('accounting.account.manage', 'workshop.pricing.manage', 'billing.invoice.manage')
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
   @ApiOperation({ operationId: 'recordPayment', summary: 'Cash, card or bank transfer against the invoice' })
   @ApiBody({ type: RecordPaymentDto })
@@ -138,6 +147,7 @@ export class BillingController {
 
   @Post('invoices/:invoiceId/credit-note')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('accounting.account.manage', 'workshop.pricing.manage', 'billing.invoice.manage')
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
   @ApiOperation({
     operationId: 'creditInvoice',
@@ -158,6 +168,7 @@ export class BillingController {
   @Post('jobs/:jobId/release-unpaid')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('accounting.account.manage', 'workshop.pricing.manage', 'billing.invoice.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'releaseUnpaid',

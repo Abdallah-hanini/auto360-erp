@@ -24,7 +24,13 @@ import {
   type UpdatePartInput,
 } from '@erp/validation';
 import { z } from 'zod';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -74,6 +80,7 @@ export class InventoryController {
 
   @Post('parts')
   @RequirePermission('inventory.read')
+  @WriteAccess('workshop.pricing.manage', 'inventory.manage', 'inventory.adjust')
   @ApiOperation({ operationId: 'createPart' })
   @ApiBody({ type: CreatePartDto })
   @ApiCreatedResponse({ type: PartDto })
@@ -97,6 +104,7 @@ export class InventoryController {
 
   @Patch('parts/:partId')
   @RequirePermission('inventory.read')
+  @WriteAccess('workshop.pricing.manage', 'inventory.manage', 'inventory.adjust')
   @ApiParam({ name: 'partId', format: 'uuid' })
   @ApiOperation({ operationId: 'updatePart' })
   @ApiBody({ type: UpdatePartDto })
@@ -113,6 +121,7 @@ export class InventoryController {
 
   @Put('parts/:partId/price')
   @RequirePermission('inventory.read')
+  @WriteAccess('workshop.pricing.manage', 'inventory.manage', 'inventory.adjust')
   @ApiParam({ name: 'partId', format: 'uuid' })
   @ApiOperation({ operationId: 'setPartPrice', summary: 'Selling price per unit (owner)' })
   @ApiBody({ type: PartPriceDto })
@@ -129,6 +138,7 @@ export class InventoryController {
 
   @Post('parts/:partId/receipts')
   @RequirePermission('inventory.read')
+  @WriteAccess('workshop.pricing.manage', 'inventory.manage', 'inventory.adjust')
   @ApiParam({ name: 'partId', format: 'uuid' })
   @ApiOperation({
     operationId: 'receiveStock',
@@ -148,6 +158,7 @@ export class InventoryController {
 
   @Post('parts/:partId/adjustments')
   @RequirePermission('inventory.read')
+  @WriteAccess('workshop.pricing.manage', 'inventory.manage', 'inventory.adjust')
   @ApiParam({ name: 'partId', format: 'uuid' })
   @ApiOperation({
     operationId: 'adjustStock',

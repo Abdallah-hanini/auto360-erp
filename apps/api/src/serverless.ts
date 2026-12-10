@@ -1,3 +1,4 @@
+import { errorTracking, flushErrors, reportError } from './instrument';
 import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createApp } from './bootstrap';
@@ -27,12 +28,24 @@ async function boot(): Promise<INestApplication> {
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  ready ??= boot().catch((e: unknown) => {
+  ready ??= boot().catch(async (e: unknown) => {
     ready = undefined; // a failed start is retried by the next request
+    reportError(e);
+    await flushErrors();
     throw e;
   });
   const app = await ready;
-  app.getHttpAdapter().getInstance()(req, res);
+  if (!errorTracking) {
+    app.getHttpAdapter().getInstance()(req, res);
+    return;
+  }
+  // With error tracking on, wait for the response and let reported errors leave before the
+  // platform freezes the instance.
+  await new Promise<void>((done) => {
+    res.once('close', () => done());
+    app.getHttpAdapter().getInstance()(req, res);
+  });
+  await flushErrors();
 }
 
 /** Closes the cached app (tests; Vercel freezes instances instead). */

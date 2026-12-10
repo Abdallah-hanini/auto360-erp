@@ -6,12 +6,20 @@ export const REQUIRED_PERMISSION = 'erp:permission';
 export const PLATFORM_ADMIN_ONLY = 'erp:platformAdmin';
 export const SELF_SERVICE = 'erp:selfService';
 export const SERVICE_CHECKED = 'erp:serviceChecked';
+export const WRITE_ANY_OF = 'erp:writeAnyOf';
 
 /** No authentication (health checks only). */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 /** Route lives under /companies/:companyId and needs this permission in that company. */
 export const RequirePermission = (permission: string) => SetMetadata(REQUIRED_PERMISSION, permission);
 export const PlatformAdminOnly = () => SetMetadata(PLATFORM_ADMIN_ONLY, true);
+/**
+ * A change on a route whose @RequirePermission is a read permission (the scope used to find the
+ * record): the caller must also hold at least one of these permissions somewhere in the company.
+ * The service still decides the exact rule (which permission, which branch, whose record); this
+ * stops a read-only caller at the door if a service ever forgets its own check.
+ */
+export const WriteAccess = (...permissions: string[]) => SetMetadata(WRITE_ANY_OF, permissions);
 
 export const CurrentPrincipal = createParamDecorator((_: unknown, ctx: ExecutionContext): Principal => {
   const p = ctx.switchToHttp().getRequest<AuthedRequest>().principal;

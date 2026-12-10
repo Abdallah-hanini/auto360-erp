@@ -21,7 +21,13 @@ import {
   type OrderJobPartInput,
   type SpecialOrderListQuery,
 } from '@erp/validation';
-import { CurrentPrincipal, CurrentScope, RequestId, RequirePermission } from '../auth/decorators';
+import {
+  CurrentPrincipal,
+  CurrentScope,
+  RequestId,
+  RequirePermission,
+  WriteAccess,
+} from '../auth/decorators';
 import type { CompanyScope, Principal } from '../auth/principal';
 import { ZodPipe } from '../common/zod.pipe';
 import {
@@ -60,6 +66,7 @@ export class JobPartController {
 
   @Post('jobs/:jobId/parts')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'reserveJobPart',
@@ -80,6 +87,7 @@ export class JobPartController {
   @Post('job-parts/:jobPartId/release')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobPartId', format: 'uuid' })
   @ApiOperation({ operationId: 'releaseJobPart', summary: 'Give a reservation back to stock' })
   @ApiOkResponse({ type: JobPartsDto })
@@ -95,6 +103,7 @@ export class JobPartController {
   @Post('job-parts/:jobPartId/issue')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobPartId', format: 'uuid' })
   @ApiOperation({
     operationId: 'issueJobPart',
@@ -115,6 +124,7 @@ export class JobPartController {
   @Post('job-parts/:jobPartId/return')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobPartId', format: 'uuid' })
   @ApiOperation({
     operationId: 'returnJobPart',
@@ -134,6 +144,7 @@ export class JobPartController {
 
   @Post('jobs/:jobId/parts/order')
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobId', format: 'uuid' })
   @ApiOperation({
     operationId: 'orderJobPart',
@@ -154,6 +165,7 @@ export class JobPartController {
   @Post('job-parts/:jobPartId/cancel-order')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobPartId', format: 'uuid' })
   @ApiOperation({ operationId: 'cancelPartOrder', summary: 'Cancel a special order (with a reason)' })
   @ApiBody({ type: CancelOrderDto })
@@ -171,6 +183,7 @@ export class JobPartController {
   @Post('job-parts/:jobPartId/allocate')
   @HttpCode(200)
   @RequirePermission('workshop.job.read')
+  @WriteAccess('workshop.job.manage', 'inventory.manage')
   @ApiParam({ name: 'jobPartId', format: 'uuid' })
   @ApiOperation({
     operationId: 'allocateOrderedPart',

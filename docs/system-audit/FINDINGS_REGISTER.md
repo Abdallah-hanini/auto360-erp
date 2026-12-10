@@ -2,6 +2,8 @@
 
 Audit of `Abdallah-hanini/auto360-erp` at commit `7746133` (main, 2026-12-08), carried out on 2026-12-10. Read-only: no application code, configuration or data was changed.
 
+**Correction (2026-12-10):** AUD-003 first counted 97 of 133 write routes. The route-rule test added in the phase 1 fixes found two more `@Post()` routes without a path (job and part categories), so the correct figure is 99 of 135.
+
 **How to read this:** "Confirmed" means the defect was seen in code, configuration, test output or the live configuration. "Risk" means a weakness with no observed failure yet. "Not Verified" means the evidence was not enough to decide either way.
 
 Severity: CRITICAL, HIGH, MEDIUM, LOW, INFORMATIONAL (definitions in the audit brief). Effort: S ≤ 2 days, M ≤ 2 weeks, L > 2 weeks, for one experienced engineer.
@@ -72,7 +74,7 @@ Severity: CRITICAL, HIGH, MEDIUM, LOW, INFORMATIONAL (definitions in the audit b
 - **Category:** Security / Architecture
 - **File:** `apps/api/src/**/**.controller.ts` (e.g. `carwash/carwash.controller.ts:147,155,170`); services `billing/billing.service.ts:81`, `carwash/booking.service.ts:48`, `carwash/materials.service.ts:40`, `carwash/wash-billing.service.ts:53`, `inventory/inventory.service.ts:47`, `purchasing/purchasing.service.ts:80`, `quotes/quote.service.ts:39`, `workshop/bay.service.ts:37`, `workshop/job-part.service.ts:40`, `workshop/labour.service.ts:38`
 - **Function/Component:** `PermissionGuard`, per-service `can()`, `sees()`, `mustBill()`, `mustManageTax()`, `mustManageCompany()`, `canConfigure()`, `transition()`, `act()`
-- **Evidence:** Of 133 write routes (POST/PUT/PATCH/DELETE), **97** declare only a read permission at route level: `workshop.job.read` ×52, `carwash.read` ×22, `org.company.read` ×9, `inventory.read` ×9, `purchasing.read` ×5. The real write permission is checked inside the service. A pattern scan found 32 write methods without an obvious check. A manual read of 6 of them found a check every time, under a different helper name. The parameter order of the `can()` helpers also differs between services (`permission, branchId` versus `branchId, permission`).
+- **Evidence:** Of 135 write routes (POST/PUT/PATCH/DELETE), **99** declare only a read permission at route level: `workshop.job.read` ×52, `carwash.read` ×22, `org.company.read` ×9, `inventory.read` ×9, `purchasing.read` ×5. The real write permission is checked inside the service. A pattern scan found 32 write methods without an obvious check. A manual read of 6 of them found a check every time, under a different helper name. The parameter order of the `can()` helpers also differs between services (`permission, branchId` versus `branchId, permission`).
 - **Business Impact:** One forgotten check in a future service method lets anyone with read access change data. Neither the type system nor the route guard would catch it.
 - **Technical Impact:** Authorisation can't be audited by reading routes. The OpenAPI contract misstates what each route requires.
 - **Recommended Fix:** Declare the write permission on the route (`@RequirePermission('carwash.order.manage')`). Keep service checks only for record-level rules (own order, branch, second person). Add a test that fails if a non-GET route declares only a `*.read` permission without an explicit exemption.

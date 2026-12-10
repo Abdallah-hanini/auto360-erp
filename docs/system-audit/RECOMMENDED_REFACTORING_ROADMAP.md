@@ -9,7 +9,7 @@ Effort is for one senior engineer who reviews every change (AI-assisted or not),
 |---|---|---|
 | Separate the demo into its own Vercel and Neon projects; `ENABLE_DEMO_MODE=false` on production; startup refusal if demo mode meets non-sample companies | AUD-001 | 2 d |
 | Create the owner account; delete `AUTH_SETUP_TOKEN`; separate preview secrets | AUD-016, AUD-027 | 0.5 d |
-| Declare write permissions on all 97 routes; CI test that fails when a write route declares only `*.read` | AUD-003 | 5 d |
+| Declare write permissions on all 99 routes; CI test that fails when a write route declares only `*.read` | AUD-003 | 5 d |
 | Shared-store rate limiting for serverless (or Vercel firewall rules) | AUD-004 | 2 d |
 | Paid Neon plan (≥ 7 days of history), daily off-site `pg_dump`, one recorded restore drill | AUD-009 | 2 d |
 | Error tracking for web and API; uptime alert on `/api/v1/health/ready`; log drain | AUD-008 | 1 d |

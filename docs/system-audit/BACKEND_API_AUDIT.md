@@ -23,7 +23,7 @@
 
 ## Problems
 
-1. **Authorisation design** (AUD-003). 97 of 133 write routes declare only a read permission. The write permission is checked in services through about 7 helper styles. Six flagged methods were read and all had a check, but completeness across all 97 is **Not Verified** without a full manual review or a test.
+1. **Authorisation design** (AUD-003). 99 of 135 write routes declare only a read permission. The write permission is checked in services through about 7 helper styles. Six flagged methods were read and all had a check, but completeness across all 99 is **Not Verified** without a full manual review or a test.
 2. **Grants loaded repeatedly.** `authz.grants()` is called 40 times inside services, in addition to the guard, so an action can read the user's roles from the database 2–3 times. This costs performance under load.
 3. **No retry on serialization conflicts** (AUD-012).
 4. **Check order in payment replay** (AUD-023).

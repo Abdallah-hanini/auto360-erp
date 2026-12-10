@@ -10,6 +10,7 @@ For product demonstrations: the sign-in page offers chosen, existing users and s
 |---|---|---|---|
 | `ENABLE_DEMO_MODE` | API **and** web | `false` | `true` turns demo mode on. Other values than `true`/`false` stop the server at start. |
 | `DEMO_ALLOW_CHANGES` | API | `false` | `true` lets demo sessions add and change data within their roles. See below. For a demonstration installation only. |
+| `DEMO_COMPANY_CODES` | API | empty | With `DEMO_ALLOW_CHANGES`: codes of the sample companies demo sessions may change. Any other company stays read-only to them; empty means no changes at all. |
 | `DEMO_USER_EMAILS` | API | empty | Comma-separated e-mail addresses of existing users who may be entered. Empty: nobody. If several users share a listed address, all of them are offered. |
 | `DEMO_AUTH_SECRET` | API | none | At least 32 random characters; signs demo sessions only. Required when demo mode is on. Changing it ends all demo sessions. |
 | `DEMO_SESSION_MINUTES` | API | `60` | Length of a demo session (5–240). Not renewed. |
@@ -34,7 +35,7 @@ The token goes through the same global guard and permission checks as any other:
 ## Limits of a demo session
 
 - **View only by default.** The API refuses every request other than `GET`, `HEAD` and `OPTIONS` with 403, whatever the role allows. That covers postings, payments, stock, users, settings, deletions and also new exports and marking notifications read.
-- **With `DEMO_ALLOW_CHANGES=true`** (owner's decision, 2026-12-07, for the demonstration installation): a demo session may add and change data that its role allows (orders, invoices, payments, stock, customers…). The permission checks still apply. Never open to it: users, roles, role assignments, ready-made roles, passwords and companies (403 "Demo sessions cannot change users, roles, passwords or companies"), and nothing at all for a platform administrator's account. Anyone who opens the sign-in page can then change the sample data, and posted entries are permanent: use it only on an installation that holds sample data. The header strip says "Sample data: you can add and change it".
+- **With `DEMO_ALLOW_CHANGES=true`** (owner's decision, 2026-12-07, for the demonstration installation): a demo session may add and change data that its role allows (orders, invoices, payments, stock, customers…). The permission checks still apply. Never open to it: users, roles, role assignments, ready-made roles, passwords and companies (403 "Demo sessions cannot change users, roles, passwords or companies"), and nothing at all for a platform administrator's account. Anyone who opens the sign-in page can then change the sample data, and posted entries are permanent: use it only on an installation that holds sample data. The header strip says "Sample data: you can add and change it". Changes reach only the companies listed in `DEMO_COMPANY_CODES` (403 "Demo sessions can change only the sample company" elsewhere), so real data in the same database would stay out of reach (audit AUD-001, 2026-12-10).
 - It cannot be renewed. Signing out clears the cookie; a copy of the token would stay valid until it expires. Removing the user from the list, deactivating them or turning demo mode off ends it at once.
 - A header strip shows **Demo mode**, the person's name and role, and **Exit demo**.
 

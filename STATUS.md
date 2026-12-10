@@ -12,6 +12,17 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-10: Audit phase 1 fixes (code)
+
+- Owner's decisions (2026-12-10): today's site stays the public demo; a separate production installation follows; nightly backup and uptime checks in GitHub Actions; Neon paid plan and Sentry approved (owner sets up the accounts).
+- AUD-003: `@WriteAccess(...)` on all 99 write routes whose route permission is a read permission; `PermissionGuard` refuses callers without one of the listed change permissions before any service code runs. The access inventory test fails for a new write route without it. Service checks are unchanged.
+- AUD-023: payment replay answers only after the billing permission check (workshop and car wash).
+- AUD-004: on serverless, rate limits are counted in `platform.rate_limit_window` (UNLOGGED, migration `20261219090000_shared_rate_limit`), shared by every instance; if the counter fails the request passes and the error is logged.
+- AUD-001 (code part): `DEMO_COMPANY_CODES` limits demo changes to the listed sample companies; empty means no demo changes. **Set `DEMO_COMPANY_CODES=GAC-DEMO` on the demo API before deploying**, or demo users can no longer change anything.
+- AUD-008: optional Sentry error reporting (API and web server) with `SENTRY_DSN`; no cookies, headers, bodies or user details are sent. GitHub `uptime` workflow every 15 minutes.
+- AUD-009: GitHub `backup` workflow: nightly `pg_dump`, checked with `pg_restore --list`, encrypted with `BACKUP_PASSPHRASE`, kept 30 days. Restore steps in `docs/ROLLBACK.md`. Tried locally against a copy of the demo data (77 tables, encryption round trip).
+- Not done here (needs the owner or accounts): separate production installation, owner account and deleting `AUTH_SETUP_TOKEN` (AUD-016), Neon paid plan, Sentry project, accountant review.
+
 ## 2026-12-07: Demo installation: changes allowed, car wash demo with module-role staff
 
 - Owner's decisions (2026-12-07): demo users of the live demonstration installation may add and change data; load the car wash demo there. New setting `DEMO_ALLOW_CHANGES` (API, off by default): demo sessions may change data within their roles, never users, roles, assignments, ready-made roles, passwords or companies, and a platform administrator's demo session stays read-only. Details in `docs/DEMO_MODE.md`.

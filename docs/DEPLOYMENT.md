@@ -48,6 +48,27 @@ time (everyone signs in again).
 After saving the secrets: Vercel → `auto360-api` → Deployments → latest → *Redeploy*; when it is
 ready, the same for `auto360-erp`.
 
+### Optional settings (audit phase 1)
+
+| Project | Name | Value |
+|---|---|---|
+| auto360-api, auto360-erp | `SENTRY_DSN` | Sentry → project → Client Keys (DSN). Turns on error reporting; without it nothing is sent. Only unexpected errors are reported, without cookies, headers, bodies or user details |
+| auto360-api, auto360-erp | `SENTRY_ENVIRONMENT` | `production` or `demo` (defaults to Vercel's environment name) |
+| auto360-api | `RATE_LIMIT_STORE` | leave unset: on serverless the limits are counted in the database (`platform.rate_limit_window`), shared by every instance. `memory` only for one long-running process |
+| auto360-api (demo only) | `DEMO_COMPANY_CODES` | codes of the sample companies demo sessions may change, e.g. `GAC-DEMO`. Needed with `DEMO_ALLOW_CHANGES=true`; empty means demo sessions change nothing |
+
+### Backups and uptime (GitHub)
+
+- **Nightly backup** (`.github/workflows/backup.yml`, 02:17 Qatar time): GitHub → repository →
+  Settings → Secrets and variables → Actions → *New repository secret*: `BACKUP_DATABASE_URL` (Neon
+  *direct* connection string of the production database) and `BACKUP_PASSPHRASE` (a long random
+  value, kept in a password manager; without it the backups cannot be opened). The encrypted dump is
+  kept 30 days under Actions → backup → the run → Artifacts. Run it once by hand (*Run workflow*)
+  after setting the secrets.
+- **Uptime check** (`.github/workflows/uptime.yml`, every 15 minutes): Actions variables
+  `UPTIME_API_URL` and `UPTIME_WEB_URL` (defaults: the demo addresses). GitHub e-mails the owner
+  when a run fails (GitHub → Settings → Notifications → Actions).
+
 ## First owner (once)
 
 ```powershell

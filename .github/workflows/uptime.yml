@@ -1,0 +1,33 @@
+# Uptime check every 15 minutes (audit AUD-008). A failed run makes GitHub e-mail the repository
+# owner (Settings → Notifications → Actions: "Send notifications for failed workflows only").
+# The addresses come from repository variables, so production and demo can be watched separately:
+#   UPTIME_API_URL  e.g. https://auto360-api.vercel.app
+#   UPTIME_WEB_URL  e.g. https://auto360-erp.vercel.app
+name: uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      API: ${{ vars.UPTIME_API_URL || 'https://auto360-api.vercel.app' }}
+      WEB: ${{ vars.UPTIME_WEB_URL || 'https://auto360-erp.vercel.app' }}
+    steps:
+      - name: API answers and its database is up
+        run: |
+          body=$(curl -fsS --retry 3 --retry-delay 10 --max-time 20 "$API/api/v1/health/ready")
+          echo "$body"
+          echo "$body" | grep -q '"status":"up"' || { echo "::error::API not ready: $body"; exit 1; }
+      - name: Web app answers with a complete configuration
+        run: |
+          body=$(curl -fsS --retry 3 --retry-delay 10 --max-time 20 "$WEB/healthz")
+          echo "$body"
+          echo "$body" | grep -q '"config":"complete"' || { echo "::error::Web not ready: $body"; exit 1; }

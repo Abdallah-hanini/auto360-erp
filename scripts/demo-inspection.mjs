@@ -165,21 +165,19 @@ const REPORTS = [
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** A clearly marked sample image (not a real photo): the finding written on a plain background. */
 async function samplePhoto(caption, color) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="#111827"/></linearGradient></defs>
-    <rect width="640" height="480" fill="url(#g)"/>
-    <rect x="24" y="24" width="592" height="432" rx="24" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-dasharray="18 12"/>
-    <text x="320" y="225" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">${esc(caption)}</text>
-    <text x="320" y="275" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">Sample photo · demo data</text>
+    <rect width="400" height="300" fill="url(#g)"/>
+    <rect x="14" y="14" width="372" height="272" rx="24" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-dasharray="18 12"/>
+    <text x="200" y="140" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">${esc(caption)}</text>
+    <text x="200" y="172" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">Sample photo · demo data</text>
   </svg>`;
-  const content = await sharp(Buffer.from(svg)).jpeg({ quality: 70, mozjpeg: true }).toBuffer();
-  const thumbnail = await sharp(content).resize({ width: 320 }).jpeg({ quality: 75 }).toBuffer();
+  const content = await sharp(Buffer.from(svg)).jpeg({ quality: 55, mozjpeg: true }).toBuffer();
   return {
     content,
-    thumbnail,
-    width: 640,
-    height: 480,
+    width: 400,
+    height: 300,
     sha256: createHash('sha256').update(content).digest('hex'),
   };
 }
@@ -222,10 +220,11 @@ for (const r of REPORTS) {
     if (!results.some((x) => x.key === ph.point))
       throw new Error(`${r.job}: photo for a point not recorded: ${ph.point}`);
     const img = await samplePhoto(ph.caption, ph.color);
+    // The sample image is small enough to serve as its own thumbnail (keeps the SQL short).
     photoSql.push(`  INSERT INTO workshop.vehicle_inspection_photo
     (company_id, inspection_id, point_key, caption, content, thumbnail, width, height, size_bytes, sha256, uploaded_by, created_at)
-    VALUES (cid, rid, ${q(ph.point)}, ${q(ph.caption)}, decode('${img.content.toString('hex')}', 'hex'),
-      decode('${img.thumbnail.toString('hex')}', 'hex'), ${img.width}, ${img.height}, ${img.content.length}, '${img.sha256}', uid, ${at} + interval '1 hour');`);
+    SELECT cid, rid, ${q(ph.point)}, ${q(ph.caption)}, d, d, ${img.width}, ${img.height}, ${img.content.length}, '${img.sha256}', uid, ${at} + interval '1 hour'
+      FROM (SELECT decode('${img.content.toString('base64')}', 'base64') AS d) img;`);
   }
   const completed = r.status === 'completed';
   const job = `(SELECT j.id FROM workshop.job_card j JOIN org.company c ON c.id = j.company_id WHERE c.code = ${q(COMPANY)} AND j.number = ${q(r.job)})`;

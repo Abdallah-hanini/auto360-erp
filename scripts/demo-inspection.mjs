@@ -5,6 +5,7 @@
 //   psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/vir.sql
 // It refuses to add a second report to a job (the database allows one per job), finds every id by
 // company code, job number and display name, and scores with the same rules as the API.
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const v = createRequire(join(root, 'packages/validation/package.json'))('./dist/index.js');
 const { INSPECTION_SECTIONS, inspectionPoint, summarizeRatings } = v;
+// The API re-encodes photos with sharp; the demo images are drawn with the same library.
+const sharp = createRequire(join(root, 'apps/api/package.json'))('sharp');
 
 const COMPANY = process.env.DEMO_COMPANY_CODE ?? 'GAC-DEMO';
 
@@ -30,6 +33,12 @@ const REPORTS = [
       other: 'Buyer advised to replace the timing belt soon (no service record).',
     },
     sections: { body: 'Several left-side panels refinished; paint readings below.' },
+    photos: [
+      { point: 'fender_fl', caption: 'Front left fender: repainted (290 µm)', color: '#7a5c3e' },
+      { point: 'door_fl', caption: 'Front left door: dent below the handle', color: '#6b7280' },
+      { point: 'tyres_front', caption: 'Front tyres: tread near the wear bars', color: '#374151' },
+      { point: 'oil_leaks', caption: 'Valve cover gasket: oil seepage', color: '#57534e' },
+    ],
     points: {
       hood: { rating: 'good', findings: ['bolts_opened'], reading: 145 },
       fender_fl: { rating: 'bad', findings: ['repainted'], reading: 290 },
@@ -70,6 +79,7 @@ const REPORTS = [
     odometer: 12850,
     notes: { important: 'Original paint on every panel. No faults found.', wear: null, other: null },
     sections: {},
+    photos: [{ point: 'bumper_r', caption: 'Rear bumper: light scratch, lower left', color: '#1e3a5f' }],
     points: {
       ...Object.fromEntries(
         [
@@ -109,6 +119,7 @@ const REPORTS = [
     notes: { important: null, wear: null, other: null },
     sections: {},
     onlySections: ['electrical', 'ac', 'body'],
+    photos: [{ point: 'hood', caption: 'Hood: repainted (260 µm)', color: '#4b5563' }],
     points: {
       headlights: { rating: 'good', findings: ['faded'] },
       sunroof: { rating: 'bad', findings: ['not_working'] },
@@ -118,6 +129,28 @@ const REPORTS = [
     },
   },
 ];
+
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** A clearly marked sample image (not a real photo): the finding written on a plain background. */
+async function samplePhoto(caption, color) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="#111827"/></linearGradient></defs>
+    <rect width="640" height="480" fill="url(#g)"/>
+    <rect x="24" y="24" width="592" height="432" rx="24" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-dasharray="18 12"/>
+    <text x="320" y="225" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">${esc(caption)}</text>
+    <text x="320" y="275" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">Sample photo · demo data</text>
+  </svg>`;
+  const content = await sharp(Buffer.from(svg)).jpeg({ quality: 70, mozjpeg: true }).toBuffer();
+  const thumbnail = await sharp(content).resize({ width: 320 }).jpeg({ quality: 75 }).toBuffer();
+  return {
+    content,
+    thumbnail,
+    width: 640,
+    height: 480,
+    sha256: createHash('sha256').update(content).digest('hex'),
+  };
+}
 
 const q = (s) => (s === null || s === undefined ? 'NULL' : `'${String(s).replace(/'/g, "''")}'`);
 const arr = (xs) => (xs.length ? `ARRAY[${xs.map(q).join(', ')}]::text[]` : `'{}'::text[]`);
@@ -151,8 +184,18 @@ for (const r of REPORTS) {
     for (const fk of x.findings) if (!allowed.has(fk)) throw new Error(`${x.key}: unknown finding ${fk}`);
   }
   const summary = summarizeRatings(results.map((x) => x.rating));
-  const completed = r.status === 'completed';
   const at = `now() - interval '${r.daysAgo} days'`;
+  const photoSql = [];
+  for (const ph of r.photos ?? []) {
+    if (!results.some((x) => x.key === ph.point))
+      throw new Error(`${r.job}: photo for a point not recorded: ${ph.point}`);
+    const img = await samplePhoto(ph.caption, ph.color);
+    photoSql.push(`  INSERT INTO workshop.vehicle_inspection_photo
+    (company_id, inspection_id, point_key, caption, content, thumbnail, width, height, size_bytes, sha256, uploaded_by, created_at)
+    VALUES (cid, rid, ${q(ph.point)}, ${q(ph.caption)}, decode('${img.content.toString('hex')}', 'hex'),
+      decode('${img.thumbnail.toString('hex')}', 'hex'), ${img.width}, ${img.height}, ${img.content.length}, '${img.sha256}', uid, ${at} + interval '1 hour');`);
+  }
+  const completed = r.status === 'completed';
   const job = `(SELECT j.id FROM workshop.job_card j JOIN org.company c ON c.id = j.company_id WHERE c.code = ${q(COMPANY)} AND j.number = ${q(r.job)})`;
   const who = `(SELECT u.id FROM iam."user" u JOIN iam.role_assignment ra ON ra.user_id = u.id JOIN org.company c ON c.id = ra.company_id WHERE c.code = ${q(COMPANY)} AND u.display_name = ${q(r.inspector)} LIMIT 1)`;
   out.push(`
@@ -184,6 +227,7 @@ ${Object.entries(r.sections)
       `  INSERT INTO workshop.vehicle_inspection_section_note (company_id, inspection_id, section_key, note) VALUES (cid, rid, ${q(k)}, ${q(n)});`,
   )
   .join('\n')}
+${photoSql.join('\n')}
   INSERT INTO workshop.job_event (company_id, job_id, actor_user_id, kind, data, occurred_at)
     VALUES (cid, jid, uid, 'report_started', '{}'::jsonb, ${at});
 ${

@@ -1049,6 +1049,95 @@ async function main() {
       await page.locator('#results-vehicle-title').locator('xpath=../..').getByText('123 456').waitFor();
     });
 
+    await check(
+      'Full inspection report: record with the body diagram, photo, complete, share a private link, switch it off',
+      async () => {
+        const tiny = await sharp({ create: { width: 320, height: 240, channels: 3, background: '#2255aa' } })
+          .png()
+          .toBuffer();
+        await page.goto(jobUrl);
+        await Promise.all([
+          page.waitForURL(/\/inspection$/),
+          page.locator('#full-inspection').getByRole('link', { name: 'Start full inspection' }).click(),
+        ]);
+        await Promise.all([
+          page.waitForURL(/\/inspection$/),
+          page.getByRole('button', { name: 'Start full inspection' }).click(),
+        ]);
+        await page.locator('#vir-form').waitFor();
+        // Rate a panel by hand: the body diagram follows at once.
+        await page.locator('#pt-hood').getByText('Needs repair', { exact: true }).click();
+        await page.locator('#pt-hood').getByText('Repainted', { exact: true }).click();
+        await page.locator('input[name=reading_hood]').fill('320');
+        await page.locator('svg [data-panel=hood][data-rating=bad]').first().waitFor();
+        // Everything else very good; the engine health percentage and the odometer.
+        await page.evaluate(() => {
+          for (const el of document.querySelectorAll('#vir-form input[type=radio][value=very_good]')) {
+            const name = el.getAttribute('name');
+            if (!document.querySelector(`#vir-form input[name="${name}"]:checked`)) el.checked = true;
+          }
+        });
+        await page.locator('input[name=reading_engine_health]').fill('88');
+        await page.locator('input[name=odometer]').fill('120500');
+        await page.locator('textarea[name=general_important]').fill('Hood refinished after a minor front impact.');
+        await Promise.all([
+          page.waitForURL(/\/inspection\?saved=1$/),
+          page.getByRole('button', { name: 'Save draft' }).click(),
+        ]);
+        // A photo for the hood.
+        await page.locator('select[name=pointKey]').selectOption('hood');
+        await page.locator('input[name=files]').setInputFiles({ name: 'hood.png', mimeType: 'image/png', buffer: tiny });
+        await Promise.all([
+          page.waitForURL(/\/inspection#pt-hood$/),
+          page.getByRole('button', { name: 'Add photos' }).click(),
+        ]);
+        await page.locator('#photos img').first().waitFor();
+        await shot('inspection-record-en');
+        page.once('dialog', (d) => d.accept());
+        await Promise.all([
+          page.waitForURL(/\/inspection$/),
+          page.getByRole('button', { name: 'Save and complete' }).click(),
+        ]);
+        await page.locator('article[data-report=completed]').waitFor();
+        await page.locator('#pt-hood img').waitFor();
+        await page.getByText('Hood refinished after a minor front impact.').waitFor();
+        await page.locator('svg [data-panel=hood][data-rating=bad]').first().waitFor();
+        const grade = await page.locator('#vir-head').locator('xpath=ancestor::section[1]').getByRole('img').first().getAttribute('aria-label');
+        assert(/Grade A\+/.test(grade ?? ''), `expected grade A+, got ${grade}`);
+        await shot('inspection-report-en');
+
+        // Share: the link is shown once and opens without signing in, with no customer details.
+        await page.locator('input[name=expiresInDays]').fill('7');
+        await page.getByRole('button', { name: 'Create link' }).click();
+        const link = (await page.getByTestId('share-link').textContent())?.trim() ?? '';
+        assert(/\/en\/r\/[A-Za-z0-9_-]{43}$/.test(link), `unexpected link ${link}`);
+        const shared = link.replace(/^https?:\/\/[^/]+/, WEB);
+        const anon = await browser.newContext({ locale: 'en-GB' });
+        const visitor = await anon.newPage();
+        await visitor.goto(shared);
+        await visitor.locator('article[data-report=completed]').waitFor();
+        await visitor.getByText('Land Cruiser').first().waitFor();
+        assert(!(await visitor.content()).includes('Khalid'), 'customer name must not appear on the shared page');
+        await visitor.locator('#pt-hood img').waitFor();
+        await visitor.goto(shared.replace('/en/r/', '/ar/r/'));
+        await visitor.getByRole('heading', { name: 'تقرير الفحص الشامل' }).waitFor();
+        assert((await visitor.locator('html').getAttribute('dir')) === 'rtl', 'Arabic page is right-to-left');
+        if (shots) await visitor.screenshot({ path: join(shots, 'inspection-shared-ar.png'), fullPage: true });
+
+        // Switch it off: the visitor's page stops working.
+        await page.reload();
+        await page.locator('#share').getByRole('button', { name: 'Switch off' }).click();
+        await Promise.all([
+          page.waitForURL(/\/inspection#share$/),
+          page.getByRole('dialog').getByRole('button', { name: 'Switch off' }).click(),
+        ]);
+        await page.locator('#share [data-share=off]').waitFor();
+        await visitor.goto(shared);
+        await visitor.getByRole('heading', { name: 'Report not available' }).waitFor();
+        await anon.close();
+      },
+    );
+
     await check('Car wash sheet: filled from the vehicle, one A4 page, fits a phone', async () => {
       await page.goto(`${base()}/search?q=123456`);
       await page.locator('#results-vehicle-title').locator('xpath=../..').getByRole('link').first().click();

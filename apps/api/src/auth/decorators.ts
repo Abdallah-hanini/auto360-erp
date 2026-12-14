@@ -8,7 +8,7 @@ export const SELF_SERVICE = 'erp:selfService';
 export const SERVICE_CHECKED = 'erp:serviceChecked';
 export const WRITE_ANY_OF = 'erp:writeAnyOf';
 
-/** No authentication (health checks only). */
+/** No authentication: health checks, sign-in, and shared report links (their token is the key). */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 /** Route lives under /companies/:companyId and needs this permission in that company. */
 export const RequirePermission = (permission: string) => SetMetadata(REQUIRED_PERMISSION, permission);

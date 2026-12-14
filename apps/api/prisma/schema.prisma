@@ -68,6 +68,7 @@ model Company {
   washOrders          WashOrder[]
   washCommissionRules WashCommissionRule[]
   washOffers          WashOffer[]
+  vehicleInspections  VehicleInspection[]
 
   @@map("company")
   @@schema("org")
@@ -104,6 +105,7 @@ model Branch {
   washSetting      WashBranchSetting?
   washOrders       WashOrder[]
   washBookings     WashBooking[]
+  inspections      VehicleInspection[]
 
   @@unique([companyId, code])
   @@unique([companyId, id])
@@ -546,6 +548,7 @@ model Vehicle {
   appointments Appointment[]
   washOrders   WashOrder[]
   washBookings WashBooking[]
+  inspections  VehicleInspection[]
 
   @@unique([companyId, id])
   @@unique([companyId, plate])
@@ -612,6 +615,7 @@ model JobCard {
   parts           JobPart[]
   bay             Bay?             @relation(fields: [bayId], references: [id], onDelete: Restrict)
   category        JobCategory?     @relation(fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict)
+  fullInspection  VehicleInspection?
 
   @@unique([companyId, id])
   @@unique([companyId, number])
@@ -724,6 +728,123 @@ model JobPhoto {
 
   @@index([jobId, createdAt])
   @@map("job_photo")
+  @@schema("workshop")
+}
+
+// ───────────────────── full vehicle inspection report (WMS-030) ─────────────────────
+
+/// A full inspection of a vehicle, recorded on a job (catalogue in @erp/validation inspection.ts).
+/// Draft while recorded; once completed nothing in it changes (database triggers).
+model VehicleInspection {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId     String    @map("company_id") @db.Uuid
+  branchId      String    @map("branch_id") @db.Uuid
+  jobId         String    @map("job_id") @db.Uuid
+  vehicleId     String    @map("vehicle_id") @db.Uuid
+  status        String    @default("draft")
+  odometer      Int?
+  noteImportant String?   @map("note_important")
+  noteWear      String?   @map("note_wear")
+  noteOther     String?   @map("note_other")
+  /// Overall score and grade, fixed when completed (KPI_DICTIONARY: inspection score).
+  score         Decimal?  @db.Decimal(4, 1)
+  grade         String?
+  createdBy     String    @map("created_by") @db.Uuid
+  completedBy   String?   @map("completed_by") @db.Uuid
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company      Company                        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  branch       Branch                         @relation(fields: [companyId, branchId], references: [companyId, id], onDelete: Restrict)
+  job          JobCard                        @relation(fields: [companyId, jobId], references: [companyId, id], onDelete: Restrict)
+  vehicle      Vehicle                        @relation(fields: [companyId, vehicleId], references: [companyId, id], onDelete: Restrict)
+  points       VehicleInspectionPoint[]
+  sectionNotes VehicleInspectionSectionNote[]
+  photos       VehicleInspectionPhoto[]
+  shares       VehicleInspectionShare[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, jobId])
+  @@index([companyId, vehicleId])
+  @@map("vehicle_inspection")
+  @@schema("workshop")
+}
+
+/// The result of one check point: rating, ticked findings, note and an optional reading.
+model VehicleInspectionPoint {
+  companyId    String   @map("company_id") @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  pointKey     String   @map("point_key")
+  sectionKey   String   @map("section_key")
+  rating       String?
+  findings     String[] @default([])
+  note         String?
+  /// Paint thickness in µm (body panels) or a percentage (engine health).
+  reading      Int?
+
+  inspection VehicleInspection @relation(fields: [companyId, inspectionId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([inspectionId, pointKey])
+  @@map("vehicle_inspection_point")
+  @@schema("workshop")
+}
+
+model VehicleInspectionSectionNote {
+  companyId    String @map("company_id") @db.Uuid
+  inspectionId String @map("inspection_id") @db.Uuid
+  sectionKey   String @map("section_key")
+  note         String
+
+  inspection VehicleInspection @relation(fields: [companyId, inspectionId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([inspectionId, sectionKey])
+  @@map("vehicle_inspection_section_note")
+  @@schema("workshop")
+}
+
+/// Evidence photo for a check point (re-encoded like job photos; metadata removed).
+model VehicleInspectionPhoto {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  inspectionId String   @map("inspection_id") @db.Uuid
+  pointKey     String   @map("point_key")
+  caption      String?
+  content      Bytes
+  thumbnail    Bytes
+  width        Int
+  height       Int
+  sizeBytes    Int      @map("size_bytes")
+  sha256       String
+  uploadedBy   String   @map("uploaded_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  inspection VehicleInspection @relation(fields: [companyId, inspectionId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([inspectionId, createdAt])
+  @@map("vehicle_inspection_photo")
+  @@schema("workshop")
+}
+
+/// A private read-only link to a completed report. Only the token's SHA-256 is stored.
+model VehicleInspectionShare {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  inspectionId String    @map("inspection_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdBy    String    @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedBy    String?   @map("revoked_by") @db.Uuid
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  viewCount    Int       @default(0) @map("view_count")
+  lastViewedAt DateTime? @map("last_viewed_at") @db.Timestamptz(6)
+
+  inspection VehicleInspection @relation(fields: [companyId, inspectionId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([inspectionId])
+  @@map("vehicle_inspection_share")
   @@schema("workshop")
 }
 

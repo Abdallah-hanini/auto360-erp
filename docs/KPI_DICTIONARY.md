@@ -238,3 +238,11 @@ Alerts are computed when asked (no stored copy), each only for people with the p
 - An alert that is gone at the next check is **cleared** (resolved, with the time). If it comes back later, a new event opens.
 - Switching a group off on the Alerts page hides it from the card at once and clears its open events at the next check.
 
+## Vehicle inspection score (WMS-030)
+
+| KPI | Formula | Source | Filters | Owner |
+|---|---|---|---|---|
+| Inspection score | average over rated points of very good = 100, good = 60, needs repair = 0; "not available" left out; 1 dp, half up. Null when nothing is rated | `summarizeRatings` in `packages/validation/src/inspection.ts`; stored in `workshop.vehicle_inspection.score` at completion | one report; per section the same formula on its points | Workshop |
+| Inspection grade | A+ ≥ 95, A ≥ 88, B+ ≥ 80, B ≥ 70, C ≥ 60, D ≥ 50, F below (assumption; owner may change for new reports) | `gradeFor` | as above | Workshop |
+| Rating shares | each rating's count ÷ rated points × 100, 2 dp ("not available" excluded) | `summarizeRatings` | report, section | Workshop |
+

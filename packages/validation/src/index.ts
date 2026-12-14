@@ -9,3 +9,4 @@ export * from './purchasing';
 export * from './targets';
 export * from './auth';
 export * from './carwash';
+export * from './inspection';

@@ -12,6 +12,16 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-14: Full vehicle inspection report (WMS-030)
+
+- Owner's request: a detailed bilingual inspection report like the pre-purchase reports customers know. Owner's decisions (2026-12-14): separate from the 14-point check-in (one optional report per job); print/PDF **and** a private share link; the clickable body diagram and paint-thickness readings in the first version. Details: `docs/VEHICLE_INSPECTION.md`.
+- Catalogue (`packages/validation/src/inspection.ts`): 8 sections, 81 points, ready-made findings, all in English and Arabic, written for AUTO360 (not copied from another company's report). Ratings very good / good / needs repair / not available; paint µm on 13 body panels; engine health %.
+- API: start, save draft (optimistic version), complete (every point rated), photos per point, share links (token shown once, SHA-256 stored, 1–180 days, revocable), public read without sign-in that never shows customer details. Manager or the assigned technician records; managers share. Audit and job timeline.
+- Database: migration `20261220090000_vehicle_inspection_report`. Check constraints for every value; triggers make a completed report (points, notes, photos) unchangeable and undeletable, refuse links to drafts, and stop a switched-off link being switched back on.
+- Web: card on the job page; recording form with a live body diagram (top view, 13 panels coloured by rating, paint readings, click to jump); report view with overall and section scores, all findings, notes, photos; A4 print with letterhead; customer page `/{en|ar}/r/{token}` (noindex, no cache, no referrer).
+- **Assumption to confirm:** score weights (very good 100, good 60, needs repair 0) and grade limits (A+ ≥ 95 … F < 50) are a starting point; see `docs/KPI_DICTIONARY.md`.
+- Not in this version: correcting a completed report, tyre tread per tyre, structured fault codes, sending the link by SMS/WhatsApp, showing reports in the customer app.
+
 ## 2026-12-10: Audit phase 1 fixes (code)
 
 - Owner's decisions (2026-12-10): today's site stays the public demo; a separate production installation follows; nightly backup and uptime checks in GitHub Actions; Neon paid plan and Sentry approved (owner sets up the accounts).

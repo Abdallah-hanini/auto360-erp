@@ -26,6 +26,7 @@ import { JobPartsCard } from '@/components/workshop/JobPartsCard';
 import { categoryLabel } from '@/components/workshop/JobCardTile';
 import { JobProgress } from '@/components/workshop/JobProgress';
 import { InspectionCard, PhotosCard } from '@/components/workshop/CheckIn';
+import { FullInspectionCard } from '@/components/workshop/inspection/FullInspectionCard';
 import { InlineForm } from '@/components/workshop/InlineForm';
 import { JobForm } from '@/components/workshop/JobForm';
 import { JobStatus } from '@/components/workshop/JobStatus';
@@ -91,6 +92,9 @@ export default async function JobPage({
   const jobParts = await attempt(async () =>
     unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}/parts', path)),
   );
+  const fullInspection = await attempt(async () =>
+    unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}/full-inspection', path)),
+  );
   const billing = await attempt(async () =>
     unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}/billing', path)),
   );
@@ -155,6 +159,7 @@ export default async function JobPage({
         items={[
           { id: 'details', label: t('job.complaint') },
           { id: 'inspection', label: t('insp.title') },
+          { id: 'full-inspection', label: t('vir.title') },
           { id: 'photos', label: t('photo.title') },
           { id: 'tasks', label: t('job.tasks') },
           { id: 'parts', label: t('jp.title') },
@@ -233,6 +238,12 @@ export default async function JobPage({
             locale={locale}
             timeZone={tz}
             action={can('inspect') ? recordInspectionAction.bind(null, locale, companyId, j.id) : undefined}
+          />
+          <FullInspectionCard
+            locale={locale}
+            href={`${base}/jobs/${j.id}/inspection`}
+            report={fullInspection.ok ? fullInspection.data : null}
+            canStart={can('addPhoto')}
           />
           <PhotosCard
             job={j}

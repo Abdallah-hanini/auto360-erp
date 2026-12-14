@@ -3,6 +3,8 @@ import { AppointmentController } from './appointment.controller';
 import { AppointmentService } from './appointment.service';
 import { BayController } from './bay.controller';
 import { BayService } from './bay.service';
+import { InspectionController, PublicInspectionController } from './inspection.controller';
+import { InspectionService } from './inspection.service';
 import { JobCategoryController } from './job-category.controller';
 import { JobCategoryService } from './job-category.service';
 import { JobController } from './job.controller';
@@ -20,7 +22,17 @@ import { LabourService } from './labour.service';
     LabourController,
     BayController,
     JobPartController,
+    InspectionController,
+    PublicInspectionController,
   ],
-  providers: [JobService, JobCategoryService, AppointmentService, LabourService, BayService, JobPartService],
+  providers: [
+    JobService,
+    JobCategoryService,
+    AppointmentService,
+    LabourService,
+    BayService,
+    JobPartService,
+    InspectionService,
+  ],
 })
 export class WorkshopModule {}

@@ -116,6 +116,7 @@ function ScoreDial({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
         <span
+          dir="ltr"
           className={`${size === 'lg' ? 'text-3xl' : 'text-lg'} leading-none font-bold`}
           style={{ color: tone }}
         >
@@ -390,7 +391,9 @@ export function ReportView({
             </h2>
             <span className="flex items-center gap-2 text-sm">
               {t('vir.score')} <strong className="tabular">{s.summary.score ?? '—'}</strong>
-              <Badge tone="info">{s.summary.grade ?? '—'}</Badge>
+              <Badge tone="info">
+                <Ltr>{s.summary.grade ?? '—'}</Ltr>
+              </Badge>
             </span>
           </div>
           <RatingBar locale={locale} summary={s.summary} />

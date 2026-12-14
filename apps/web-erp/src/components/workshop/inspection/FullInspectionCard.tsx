@@ -42,7 +42,7 @@ export function FullInspectionCard({
           {report.status === 'completed' ? (
             <span>
               {t('vir.score')} <strong className="tabular">{report.summary.score ?? '—'}</strong> ·{' '}
-              {t('vir.grade')} <strong>{report.summary.grade ?? '—'}</strong>
+              {t('vir.grade')} <strong dir="ltr">{report.summary.grade ?? '—'}</strong>
             </span>
           ) : (
             <span className="text-[var(--color-text-muted)]">

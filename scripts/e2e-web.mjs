@@ -1080,14 +1080,18 @@ async function main() {
         });
         await page.locator('input[name=reading_engine_health]').fill('88');
         await page.locator('input[name=odometer]').fill('120500');
-        await page.locator('textarea[name=general_important]').fill('Hood refinished after a minor front impact.');
+        await page
+          .locator('textarea[name=general_important]')
+          .fill('Hood refinished after a minor front impact.');
         await Promise.all([
           page.waitForURL(/\/inspection\?saved=1$/),
           page.getByRole('button', { name: 'Save draft' }).click(),
         ]);
         // A photo for the hood.
         await page.locator('select[name=pointKey]').selectOption('hood');
-        await page.locator('input[name=files]').setInputFiles({ name: 'hood.png', mimeType: 'image/png', buffer: tiny });
+        await page
+          .locator('input[name=files]')
+          .setInputFiles({ name: 'hood.png', mimeType: 'image/png', buffer: tiny });
         await Promise.all([
           page.waitForURL(/\/inspection#pt-hood$/),
           page.getByRole('button', { name: 'Add photos' }).click(),
@@ -1103,7 +1107,12 @@ async function main() {
         await page.locator('#pt-hood img').waitFor();
         await page.getByText('Hood refinished after a minor front impact.').waitFor();
         await page.locator('svg [data-panel=hood][data-rating=bad]').first().waitFor();
-        const grade = await page.locator('#vir-head').locator('xpath=ancestor::section[1]').getByRole('img').first().getAttribute('aria-label');
+        const grade = await page
+          .locator('#vir-head')
+          .locator('xpath=ancestor::section[1]')
+          .getByRole('img')
+          .first()
+          .getAttribute('aria-label');
         assert(/Grade A\+/.test(grade ?? ''), `expected grade A+, got ${grade}`);
         await shot('inspection-report-en');
 
@@ -1118,12 +1127,16 @@ async function main() {
         await visitor.goto(shared);
         await visitor.locator('article[data-report=completed]').waitFor();
         await visitor.getByText('Land Cruiser').first().waitFor();
-        assert(!(await visitor.content()).includes('Khalid'), 'customer name must not appear on the shared page');
+        assert(
+          !(await visitor.content()).includes('Khalid'),
+          'customer name must not appear on the shared page',
+        );
         await visitor.locator('#pt-hood img').waitFor();
         await visitor.goto(shared.replace('/en/r/', '/ar/r/'));
         await visitor.getByRole('heading', { name: 'تقرير الفحص الشامل' }).waitFor();
         assert((await visitor.locator('html').getAttribute('dir')) === 'rtl', 'Arabic page is right-to-left');
-        if (shots) await visitor.screenshot({ path: join(shots, 'inspection-shared-ar.png'), fullPage: true });
+        if (shots)
+          await visitor.screenshot({ path: join(shots, 'inspection-shared-ar.png'), fullPage: true });
 
         // Switch it off: the visitor's page stops working.
         await page.reload();

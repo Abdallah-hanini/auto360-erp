@@ -1,5 +1,11 @@
 import type { InspectionReport, PublicInspectionReport } from '@erp/api-client';
-import { createTranslator, formatDateTime, groupDigits, type Locale, type MessageKey } from '@erp/localization';
+import {
+  createTranslator,
+  formatDateTime,
+  groupDigits,
+  type Locale,
+  type MessageKey,
+} from '@erp/localization';
 import { paintBand } from '@erp/validation';
 import type { ReactNode } from 'react';
 import { Badge, Ltr } from '../../ui';
@@ -65,7 +71,15 @@ export function RatingBar({ locale, summary }: { locale: Locale; summary: Summar
   );
 }
 
-function ScoreDial({ locale, summary, size = 'lg' }: { locale: Locale; summary: Summary; size?: 'lg' | 'sm' }) {
+function ScoreDial({
+  locale,
+  summary,
+  size = 'lg',
+}: {
+  locale: Locale;
+  summary: Summary;
+  size?: 'lg' | 'sm';
+}) {
   const t = createTranslator(locale);
   const score = summary.score ?? null;
   const tone =
@@ -80,7 +94,11 @@ function ScoreDial({ locale, summary, size = 'lg' }: { locale: Locale; summary: 
   const c = 2 * Math.PI * r;
   const dim = size === 'lg' ? 'h-28 w-28' : 'h-16 w-16';
   return (
-    <div className={`relative ${dim} shrink-0`} role="img" aria-label={`${t('vir.score')} ${score ?? '—'} · ${t('vir.grade')} ${summary.grade ?? '—'}`}>
+    <div
+      className={`relative ${dim} shrink-0`}
+      role="img"
+      aria-label={`${t('vir.score')} ${score ?? '—'} · ${t('vir.grade')} ${summary.grade ?? '—'}`}
+    >
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-surface-muted)" strokeWidth="9" />
         {score !== null ? (
@@ -97,7 +115,10 @@ function ScoreDial({ locale, summary, size = 'lg' }: { locale: Locale; summary: 
         ) : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        <span className={`${size === 'lg' ? 'text-3xl' : 'text-lg'} leading-none font-bold`} style={{ color: tone }}>
+        <span
+          className={`${size === 'lg' ? 'text-3xl' : 'text-lg'} leading-none font-bold`}
+          style={{ color: tone }}
+        >
           {summary.grade ?? '—'}
         </span>
         <span className="mt-1 text-xs text-[var(--color-text-muted)] tabular">{score ?? '—'}</span>
@@ -221,7 +242,9 @@ export function ReportView({
   const flagged = report.sections
     .map((s) => ({
       section: s,
-      points: s.points.filter((p) => p.rating === 'bad' || p.rating === 'good' || p.findings.length || p.note),
+      points: s.points.filter(
+        (p) => p.rating === 'bad' || p.rating === 'good' || p.findings.length || p.note,
+      ),
     }))
     .filter((x) => x.points.length);
   const notes = (['important', 'wear', 'other'] as const).filter((k) => report.notes[k]);
@@ -232,7 +255,9 @@ export function ReportView({
       <section className={box} aria-labelledby="vir-head">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-medium tracking-wide text-[var(--color-text-muted)] uppercase">{company}</p>
+            <p className="text-xs font-medium tracking-wide text-[var(--color-text-muted)] uppercase">
+              {company}
+            </p>
             <h1 id="vir-head" className="mt-1 text-xl font-semibold">
               {t('vir.title')}
             </h1>
@@ -260,7 +285,11 @@ export function ReportView({
           </Fact>
           <Fact label={t('vir.color')}>{v.color ?? '—'}</Fact>
           <Fact label={t('vir.odometer')}>
-            <Ltr>{report.odometer !== null && report.odometer !== undefined ? groupDigits(String(report.odometer)) : '—'}</Ltr>
+            <Ltr>
+              {report.odometer !== null && report.odometer !== undefined
+                ? groupDigits(String(report.odometer))
+                : '—'}
+            </Ltr>
           </Fact>
           <Fact label={t('vir.inspector')}>{report.inspectorName}</Fact>
           <Fact label={t('vir.date')}>{when(report.completedAt ?? report.createdAt)}</Fact>
@@ -349,7 +378,12 @@ export function ReportView({
       </div>
 
       {report.sections.map((s) => (
-        <section key={s.key} id={`sec-${s.key}`} className={`${box} scroll-mt-36`} aria-labelledby={`sec-${s.key}-h`}>
+        <section
+          key={s.key}
+          id={`sec-${s.key}`}
+          className={`${box} scroll-mt-36`}
+          aria-labelledby={`sec-${s.key}-h`}
+        >
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <h2 id={`sec-${s.key}-h`} className="text-[15px] font-semibold">
               {pick(locale, s)}

@@ -190,7 +190,10 @@ export default async function InspectionReportPage({
                         locale={locale}
                         label={t('vir.removePhoto')}
                         className={`${buttonGhost} ${buttonSm}`}
-                        confirm={{ title: t('confirm.removePhoto.title'), body: t('confirm.removePhoto.body') }}
+                        confirm={{
+                          title: t('confirm.removePhoto.title'),
+                          body: t('confirm.removePhoto.body'),
+                        }}
                         action={removeInspectionPhotoAction.bind(null, locale, companyId, jobId, ph.id)}
                       />
                     </li>
@@ -222,10 +225,24 @@ export default async function InspectionReportPage({
         customerName={r.customerName}
       />
       {r.canShare ? (
-        <Card title={t('vir.share')} description={t('vir.shareHelp')} id="share" className="mt-4 print:hidden">
-          <ShareLinkForm locale={locale} action={createShareLinkAction.bind(null, locale, companyId, jobId)} />
+        <Card
+          title={t('vir.share')}
+          description={t('vir.shareHelp')}
+          id="share"
+          className="mt-4 print:hidden"
+        >
+          <ShareLinkForm
+            locale={locale}
+            action={createShareLinkAction.bind(null, locale, companyId, jobId)}
+          />
           {r.shares.length ? (
-            <ShareList locale={locale} shares={r.shares} timeZone={company.timezone} companyId={companyId} jobId={jobId} />
+            <ShareList
+              locale={locale}
+              shares={r.shares}
+              timeZone={company.timezone}
+              companyId={companyId}
+              jobId={jobId}
+            />
           ) : null}
         </Card>
       ) : null}
@@ -241,7 +258,15 @@ function ShareList({
   jobId,
 }: {
   locale: Locale;
-  shares: { id: string; createdAt: string; createdByName: string; expiresAt: string; revokedAt?: string | null; viewCount: number; active: boolean }[];
+  shares: {
+    id: string;
+    createdAt: string;
+    createdByName: string;
+    expiresAt: string;
+    revokedAt?: string | null;
+    viewCount: number;
+    active: boolean;
+  }[];
   timeZone: string;
   companyId: string;
   jobId: string;
@@ -252,7 +277,11 @@ function ShareList({
       <h3 className="mb-2 text-sm font-semibold">{t('vir.links')}</h3>
       <ul className="divide-y divide-[var(--color-border)] text-sm">
         {shares.map((s) => (
-          <li key={s.id} data-share={s.active ? 'active' : 'off'} className="flex flex-wrap items-center justify-between gap-3 py-2">
+          <li
+            key={s.id}
+            data-share={s.active ? 'active' : 'off'}
+            className="flex flex-wrap items-center justify-between gap-3 py-2"
+          >
             <span className="flex flex-wrap items-center gap-2">
               <Badge tone={s.active ? 'success' : 'neutral'}>
                 {s.active ? t('vir.linkActive') : s.revokedAt ? t('vir.linkOff') : t('vir.linkExpired')}

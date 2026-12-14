@@ -46,7 +46,12 @@ export default async function SharedReportPage({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
           <span className="text-sm font-bold tracking-tight">{t('app.brand')}</span>
           <span className="flex items-center gap-2">
-            <Link href={`/${other}/r/${token}`} hrefLang={other} lang={other} className="text-sm font-semibold hover:underline">
+            <Link
+              href={`/${other}/r/${token}`}
+              hrefLang={other}
+              lang={other}
+              className="text-sm font-semibold hover:underline"
+            >
               {other === 'ar' ? 'العربية' : 'English'}
             </Link>
             {report && report !== 'error' ? <PrintButton label={t('vir.print')} /> : null}

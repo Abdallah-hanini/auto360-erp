@@ -74,7 +74,10 @@ export async function saveInspectionAction(
     version: Number(values.version),
     odometer: int(form.get('odometer')),
     notes: Object.fromEntries(INSPECTION_NOTE_KINDS.map((k) => [k, blank(form.get(`general_${k}`))])),
-    sectionNotes: INSPECTION_SECTIONS.map((s) => ({ section: s.key, note: blank(form.get(`section_${s.key}`)) })),
+    sectionNotes: INSPECTION_SECTIONS.map((s) => ({
+      section: s.key,
+      note: blank(form.get(`section_${s.key}`)),
+    })),
     points: points.filter((p) => p.rating || p.findings.length || p.note || p.reading !== null),
   };
   const v = validate(saveInspectionSchema, input);

@@ -216,10 +216,30 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
     en: 'Chassis and frame',
     ar: 'الشاصي والهيكل',
     points: [
-      check('chassis_fl', 'Front left chassis rail', 'الشاصي الأمامي الأيسر', CHASSIS_FINDINGS('front left', 'الأمامي الأيسر')),
-      check('chassis_fr', 'Front right chassis rail', 'الشاصي الأمامي الأيمن', CHASSIS_FINDINGS('front right', 'الأمامي الأيمن')),
-      check('chassis_rl', 'Rear left chassis rail', 'الشاصي الخلفي الأيسر', CHASSIS_FINDINGS('rear left', 'الخلفي الأيسر')),
-      check('chassis_rr', 'Rear right chassis rail', 'الشاصي الخلفي الأيمن', CHASSIS_FINDINGS('rear right', 'الخلفي الأيمن')),
+      check(
+        'chassis_fl',
+        'Front left chassis rail',
+        'الشاصي الأمامي الأيسر',
+        CHASSIS_FINDINGS('front left', 'الأمامي الأيسر'),
+      ),
+      check(
+        'chassis_fr',
+        'Front right chassis rail',
+        'الشاصي الأمامي الأيمن',
+        CHASSIS_FINDINGS('front right', 'الأمامي الأيمن'),
+      ),
+      check(
+        'chassis_rl',
+        'Rear left chassis rail',
+        'الشاصي الخلفي الأيسر',
+        CHASSIS_FINDINGS('rear left', 'الخلفي الأيسر'),
+      ),
+      check(
+        'chassis_rr',
+        'Rear right chassis rail',
+        'الشاصي الخلفي الأيمن',
+        CHASSIS_FINDINGS('rear right', 'الخلفي الأيمن'),
+      ),
       check('underbody', 'Underbody', 'الهيكل السفلي', [
         f('stone_hits', 'Stone hits under the car', 'ضربات حجارة أسفل السيارة'),
         f('rust', 'Rust under the car', 'صدأ أسفل السيارة'),
@@ -246,11 +266,16 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
         f('cut_welded', 'Right side panel cut and welded', 'قص ولحام في الجانب الأيمن'),
         f('sill', 'Right sill dented or broken', 'العتبة اليمنى مطعوجة أو مكسورة'),
       ]),
-      check('frame_upper', 'Upper structure (pillars and roof rails)', 'الهيكل العلوي (الأعمدة وحواف السقف)', [
-        f('repaired', 'Upper structure repaired', 'الهيكل العلوي مُصلَّح'),
-        f('dent', 'Upper structure dented', 'طعجة في الهيكل العلوي'),
-        f('cut_welded', 'Upper structure cut and welded', 'قص ولحام في الهيكل العلوي'),
-      ]),
+      check(
+        'frame_upper',
+        'Upper structure (pillars and roof rails)',
+        'الهيكل العلوي (الأعمدة وحواف السقف)',
+        [
+          f('repaired', 'Upper structure repaired', 'الهيكل العلوي مُصلَّح'),
+          f('dent', 'Upper structure dented', 'طعجة في الهيكل العلوي'),
+          f('cut_welded', 'Upper structure cut and welded', 'قص ولحام في الهيكل العلوي'),
+        ],
+      ),
     ],
   },
   {
@@ -263,7 +288,11 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
         f('mounts', 'Front shock mounts or bushes worn', 'قواعد المساعدات الأمامية تالفة'),
         f('weak', 'Front shocks weak', 'المساعدات الأمامية ضعيفة'),
         f('modified', 'Front suspension modified', 'التعليق الأمامي معدَّل'),
-        f('air_hydraulic', 'Air or hydraulic suspension needs service', 'التعليق الهوائي أو الهيدروليكي بحاجة صيانة'),
+        f(
+          'air_hydraulic',
+          'Air or hydraulic suspension needs service',
+          'التعليق الهوائي أو الهيدروليكي بحاجة صيانة',
+        ),
       ]),
       check('shocks_rear', 'Rear shock absorbers', 'المساعدات الخلفية', [
         f('replace', 'Rear shocks need replacing', 'المساعدات الخلفية بحاجة تبديل'),
@@ -331,7 +360,11 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
         findings: [],
       },
       check('engine', 'Engine condition', 'حالة المحرك', [
-        f('service', 'Engine service due (oil, filters, plugs)', 'المحرك بحاجة صيانة دورية (زيت، فلاتر، بواجي)'),
+        f(
+          'service',
+          'Engine service due (oil, filters, plugs)',
+          'المحرك بحاجة صيانة دورية (زيت، فلاتر، بواجي)',
+        ),
         f('opened', 'Engine opened before', 'المحرك مفتوح سابقاً'),
         f('sump_opened', 'Oil sump opened before', 'كارتير الزيت مفتوح سابقاً'),
         f('belts', 'Drive belt or tensioner worn', 'السير أو الشداد تالف'),
@@ -408,7 +441,9 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
         f('old', 'Tyres older than five years', 'عمر الإطارات أكثر من خمس سنوات'),
         f('rim', 'Wheel rim scratched or bent', 'الجنط مخدوش أو معوج'),
       ]),
-      check('wheel_nuts', 'Wheel nuts', 'صواميل العجلات', [f('missing', 'Wheel nut missing', 'صامولة عجلة مفقودة')]),
+      check('wheel_nuts', 'Wheel nuts', 'صواميل العجلات', [
+        f('missing', 'Wheel nut missing', 'صامولة عجلة مفقودة'),
+      ]),
       check('seat_belts', 'Seat belts', 'أحزمة الأمان', [
         f('faulty', 'Seat belt does not lock or retract', 'الحزام لا يقفل أو لا يرجع'),
         f('worn', 'Seat belt webbing worn', 'شريط الحزام تالف'),
@@ -461,7 +496,11 @@ export const INSPECTION_SECTIONS: readonly InspectionSection[] = [
       check('rt_brakes', 'Brakes', 'الفرامل', [
         f('front_pads', 'Front pads and discs need replacing', 'فحمات وأقراص الفرامل الأمامية بحاجة تبديل'),
         f('rear_pads', 'Rear pads and discs need replacing', 'فحمات وأقراص الفرامل الخلفية بحاجة تبديل'),
-        f('vibration', 'Brake judder (discs need skimming or replacing)', 'رجفة عند الفرملة (الأقراص بحاجة خرط أو تبديل)'),
+        f(
+          'vibration',
+          'Brake judder (discs need skimming or replacing)',
+          'رجفة عند الفرملة (الأقراص بحاجة خرط أو تبديل)',
+        ),
         f('master', 'Brake master cylinder faulty', 'الطرمبة الرئيسية للفرامل معطلة'),
         f('service', 'Brake system needs service', 'نظام الفرامل بحاجة صيانة'),
       ]),
@@ -547,10 +586,7 @@ export function summarizeRatings(ratings: readonly (InspectionRating | null | un
   const rated = counts.very_good + counts.good + counts.bad;
   const pct = (n: number) => (rated ? round((n / rated) * 100, 2) : 0);
   const score = rated
-    ? round(
-        (counts.very_good * RATING_VALUE.very_good + counts.good * RATING_VALUE.good) / rated,
-        1,
-      )
+    ? round((counts.very_good * RATING_VALUE.very_good + counts.good * RATING_VALUE.good) / rated, 1)
     : null;
   return {
     total: rated + counts.not_available,
@@ -588,7 +624,12 @@ export const pointResultSchema = z
     const { point } = found;
     const allowed = new Set(point.findings.map((x) => x.key));
     const bad = p.findings.filter((x) => !allowed.has(x));
-    if (bad.length) ctx.addIssue({ code: 'custom', path: ['findings'], message: `not a finding of this point: ${bad.join(', ')}` });
+    if (bad.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['findings'],
+        message: `not a finding of this point: ${bad.join(', ')}`,
+      });
     if (new Set(p.findings).size !== p.findings.length)
       ctx.addIssue({ code: 'custom', path: ['findings'], message: 'a finding is listed twice' });
     if (p.reading !== null) {
@@ -604,9 +645,17 @@ export const pointResultSchema = z
         message: 'findings mean the point is not very good; rate it good or bad',
       });
     if (p.rating === 'bad' && p.findings.length === 0 && !p.note)
-      ctx.addIssue({ code: 'custom', path: ['note'], message: 'say what is wrong: tick a finding or write a note' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['note'],
+        message: 'say what is wrong: tick a finding or write a note',
+      });
     if (p.rating === 'not_available' && p.reading !== null)
-      ctx.addIssue({ code: 'custom', path: ['reading'], message: 'a point that is not available has no reading' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reading'],
+        message: 'a point that is not available has no reading',
+      });
   });
 export type PointResultInput = z.infer<typeof pointResultSchema>;
 

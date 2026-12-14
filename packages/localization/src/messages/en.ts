@@ -2077,7 +2077,8 @@ export const en = {
   'job.event.report_shared': 'Inspection report shared',
   'job.event.report_share_revoked': 'Report link switched off',
   'vir.title': 'Full inspection report',
-  'vir.cardHelp': 'A detailed inspection of about 80 points in 8 sections, with photos, paint thickness and a score. Use it for pre-purchase or periodic inspections.',
+  'vir.cardHelp':
+    'A detailed inspection of about 80 points in 8 sections, with photos, paint thickness and a score. Use it for pre-purchase or periodic inspections.',
   'vir.start': 'Start full inspection',
   'vir.open': 'Open report',
   'vir.continue': 'Continue inspection',
@@ -2114,7 +2115,8 @@ export const en = {
   'vir.noFindings': 'Nothing found that needs attention.',
   'vir.note': 'Note',
   'vir.paint': 'Paint (µm)',
-  'vir.paintHelp': 'Paint thickness in micrometres. Factory paint is usually 80–160 µm; above 200 suggests refinishing, above 400 filler.',
+  'vir.paintHelp':
+    'Paint thickness in micrometres. Factory paint is usually 80–160 µm; above 200 suggests refinishing, above 400 filler.',
   'vir.band.original': 'Original paint',
   'vir.band.thick': 'Thicker than usual',
   'vir.band.refinished': 'Likely refinished',
@@ -2128,7 +2130,8 @@ export const en = {
   'vir.right': 'Right',
   'vir.save': 'Save draft',
   'vir.complete': 'Save and complete',
-  'vir.completeHelp': 'Completing fixes the report: it can no longer be changed. Every point needs a rating; use “Not available” for features the car does not have.',
+  'vir.completeHelp':
+    'Completing fixes the report: it can no longer be changed. Every point needs a rating; use “Not available” for features the car does not have.',
   'vir.missing': 'Still to rate',
   'vir.photos': 'Photos',
   'vir.photoPoint': 'Check point',
@@ -2138,7 +2141,8 @@ export const en = {
   'vir.print': 'Print or save as PDF',
   'vir.printLink': 'Printable report',
   'vir.share': 'Share with the customer',
-  'vir.shareHelp': 'Creates a private link to this report that anyone holding it can open without signing in. Customer name and phone are not shown. You can switch a link off at any time.',
+  'vir.shareHelp':
+    'Creates a private link to this report that anyone holding it can open without signing in. Customer name and phone are not shown. You can switch a link off at any time.',
   'vir.shareDays': 'Link valid for (days)',
   'vir.createLink': 'Create link',
   'vir.linkCreated': 'Copy this link now; it is shown only once.',
@@ -2150,10 +2154,12 @@ export const en = {
   'vir.views': 'Views',
   'vir.revoke': 'Switch off',
   'vir.revokeConfirmTitle': 'Switch this link off?',
-  'vir.revokeConfirmBody': 'Anyone using it will no longer be able to open the report. This cannot be undone; you can create a new link.',
+  'vir.revokeConfirmBody':
+    'Anyone using it will no longer be able to open the report. This cannot be undone; you can create a new link.',
   'vir.completeConfirmTitle': 'Complete the report?',
   'vir.completeConfirmBody': 'After completing, the report cannot be changed.',
-  'vir.disclaimer': 'This report describes the vehicle’s condition as found on the date of inspection, by visual checks, measurement and a road test, without dismantling. It is not a warranty.',
+  'vir.disclaimer':
+    'This report describes the vehicle’s condition as found on the date of inspection, by visual checks, measurement and a road test, without dismantling. It is not a warranty.',
   'vir.sharedBy': 'Inspection report from',
   'vir.linkValidUntil': 'This link is valid until',
   'vir.notFoundTitle': 'Report not available',

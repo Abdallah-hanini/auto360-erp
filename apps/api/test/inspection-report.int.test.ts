@@ -31,12 +31,16 @@ function results(over: Record<string, object> = {}) {
   }));
 }
 const image = () =>
-  sharp({ create: { width: 64, height: 48, channels: 3, background: '#2255aa' } }).jpeg().toBuffer();
+  sharp({ create: { width: 64, height: 48, channels: 3, background: '#2255aa' } })
+    .jpeg()
+    .toBuffer();
 const pub = (path: string) => request(app.getHttpServer()).get(`/api/v1/public/inspection-reports/${path}`);
 
 async function person(name: string, permissions: string[], branch: string | null) {
   const role = (
-    await api(app, tok.admin).post(`${base()}/roles`, { code: `r-${uid()}`, name, permissions }).expect(201)
+    await api(app, tok.admin)
+      .post(`${base()}/roles`, { code: `r-${uid()}`, name, permissions })
+      .expect(201)
   ).body.id;
   const u = await createUser(prisma);
   await prisma.user.update({ where: { id: u.id }, data: { displayName: name } });
@@ -89,7 +93,9 @@ beforeAll(async () => {
   await person('viewer', ['workshop.job.read'], ids.DOH!);
   await person('wakAdvisor', ['workshop.job.read', 'workshop.job.manage'], ids.WAK!);
   const customer = (
-    await api(app, tok.advisor).post(`${base()}/customers`, { name: 'Private Buyer', phone: '+97455550909' }).expect(201)
+    await api(app, tok.advisor)
+      .post(`${base()}/customers`, { name: 'Private Buyer', phone: '+97455550909' })
+      .expect(201)
   ).body.id;
   ids.vehicle = (
     await api(app, tok.advisor)
@@ -106,7 +112,10 @@ beforeAll(async () => {
   const j = await newJob();
   ids.job = j.id;
   await api(app, tok.advisor)
-    .post(`${base()}/jobs/${j.id}/tasks/${j.tasks[0]!.id}/assign`, { version: j.version, technicianId: ids.tech })
+    .post(`${base()}/jobs/${j.id}/tasks/${j.tasks[0]!.id}/assign`, {
+      version: j.version,
+      technicianId: ids.tech,
+    })
     .expect(200);
 });
 
@@ -137,7 +146,10 @@ describe('full inspection report', () => {
     const put = (t: string, body: object) => api(app, t).put(report(ids.job!)).send(body);
     await put(tok.viewer!, { version: 1, points: [] }).expect(403);
     // A finding that belongs to another point, and "bad" without saying why, are refused.
-    await put(tok.tech!, { version: 1, points: [{ key: 'horn', rating: 'good', findings: ['repainted'] }] }).expect(400);
+    await put(tok.tech!, {
+      version: 1,
+      points: [{ key: 'horn', rating: 'good', findings: ['repainted'] }],
+    }).expect(400);
     await put(tok.tech!, { version: 1, points: [{ key: 'horn', rating: 'bad', findings: [] }] }).expect(400);
     const saved = (
       await put(tok.tech!, {
@@ -178,20 +190,35 @@ describe('full inspection report', () => {
     await send(tok.tech!, 'not_a_point').attach('files', img, 'a.jpg').expect(400);
     await send(tok.viewer!, 'hood').attach('files', img, 'a.jpg').expect(403);
     await send(tok.tech!, 'hood').attach('files', Buffer.from('not an image'), 'x.jpg').expect(422);
-    const r = (await send(tok.tech!, 'hood').attach('files', img, 'a.jpg').attach('files', img, 'b.jpg').expect(200))
-      .body;
-    const hood = r.sections.flatMap((s: { points: object[] }) => s.points).find((p: { key: string }) => p.key === 'hood');
+    const r = (
+      await send(tok.tech!, 'hood').attach('files', img, 'a.jpg').attach('files', img, 'b.jpg').expect(200)
+    ).body;
+    const hood = r.sections
+      .flatMap((s: { points: object[] }) => s.points)
+      .find((p: { key: string }) => p.key === 'hood');
     expect(hood.photos).toHaveLength(2);
     ids.photo = hood.photos[0].id;
-    const thumb = await api(app, tok.viewer).get(`${report(ids.job!)}/photos/${ids.photo}?size=thumb`).expect(200);
+    const thumb = await api(app, tok.viewer)
+      .get(`${report(ids.job!)}/photos/${ids.photo}?size=thumb`)
+      .expect(200);
     expect(thumb.headers['content-type']).toBe('image/jpeg');
-    const after = (await api(app, tok.tech).delete(`${report(ids.job!)}/photos/${hood.photos[1].id}`).expect(200)).body;
-    expect(after.sections.flatMap((s: { points: { photos: object[] }[] }) => s.points).flatMap((p: { photos: object[] }) => p.photos)).toHaveLength(1);
+    const after = (
+      await api(app, tok.tech)
+        .delete(`${report(ids.job!)}/photos/${hood.photos[1].id}`)
+        .expect(200)
+    ).body;
+    expect(
+      after.sections
+        .flatMap((s: { points: { photos: object[] }[] }) => s.points)
+        .flatMap((p: { photos: object[] }) => p.photos),
+    ).toHaveLength(1);
   });
 
   it('completes only when every point is rated, scores it, and then it never changes', async () => {
     let r = (await api(app, tok.advisor).get(report(ids.job!)).expect(200)).body;
-    await api(app, tok.tech).post(`${report(ids.job!)}/complete`, { version: r.version }).expect(422);
+    await api(app, tok.tech)
+      .post(`${report(ids.job!)}/complete`, { version: r.version })
+      .expect(422);
     r = (
       await api(app, tok.tech)
         .put(report(ids.job!))
@@ -208,9 +235,13 @@ describe('full inspection report', () => {
         .expect(200)
     ).body;
     expect(r.missing).toEqual([]);
-    const done = (await api(app, tok.tech).post(`${report(ids.job!)}/complete`, { version: r.version }).expect(200)).body;
+    const done = (
+      await api(app, tok.tech)
+        .post(`${report(ids.job!)}/complete`, { version: r.version })
+        .expect(200)
+    ).body;
     const rated = INSPECTION_POINT_COUNT - 1;
-    const expected = Math.round(((rated - 2) * 100 + 60) / rated * 10) / 10;
+    const expected = Math.round((((rated - 2) * 100 + 60) / rated) * 10) / 10;
     expect(done).toMatchObject({ status: 'completed', canEdit: false });
     expect(done.summary.score).toBe(expected);
     expect(done.summary.grade).toBe('A+');
@@ -219,26 +250,38 @@ describe('full inspection report', () => {
     expect(done.inspectorName).toBe('tech');
     // Fixed: the API refuses every change ...
     await api(app, tok.advisor).put(report(ids.job!)).send({ version: done.version, points: [] }).expect(409);
-    await api(app, tok.advisor).post(`${report(ids.job!)}/complete`, { version: done.version }).expect(409);
-    await api(app, tok.advisor).delete(`${report(ids.job!)}/photos/${ids.photo}`).expect(409);
+    await api(app, tok.advisor)
+      .post(`${report(ids.job!)}/complete`, { version: done.version })
+      .expect(409);
+    await api(app, tok.advisor)
+      .delete(`${report(ids.job!)}/photos/${ids.photo}`)
+      .expect(409);
     // ... and so does the database, whatever the caller.
     await expect(
-      prisma.vehicleInspectionPoint.updateMany({ where: { inspectionId: done.id }, data: { rating: 'good' } }),
+      prisma.vehicleInspectionPoint.updateMany({
+        where: { inspectionId: done.id },
+        data: { rating: 'good' },
+      }),
     ).rejects.toThrow(/vehicle_inspection_completed/);
-    await expect(prisma.vehicleInspection.update({ where: { id: done.id }, data: { odometer: 1 } })).rejects.toThrow(
-      /vehicle_inspection_completed/,
-    );
-    await expect(prisma.vehicleInspectionPhoto.deleteMany({ where: { inspectionId: done.id } })).rejects.toThrow(
-      /vehicle_inspection_completed/,
-    );
+    await expect(
+      prisma.vehicleInspection.update({ where: { id: done.id }, data: { odometer: 1 } }),
+    ).rejects.toThrow(/vehicle_inspection_completed/);
+    await expect(
+      prisma.vehicleInspectionPhoto.deleteMany({ where: { inspectionId: done.id } }),
+    ).rejects.toThrow(/vehicle_inspection_completed/);
     const job = (await api(app, tok.advisor).get(`${base()}/jobs/${ids.job}`).expect(200)).body;
     expect(job.events.at(-1)).toMatchObject({ kind: 'report_completed' });
   });
 
   it('shares the completed report through a private, revocable link', async () => {
-    await api(app, tok.tech).post(`${report(ids.job!)}/shares`, {}).expect(403); // managers only
-    const created = (await api(app, tok.advisor).post(`${report(ids.job!)}/shares`, { expiresInDays: 7 }).expect(201))
-      .body;
+    await api(app, tok.tech)
+      .post(`${report(ids.job!)}/shares`, {})
+      .expect(403); // managers only
+    const created = (
+      await api(app, tok.advisor)
+        .post(`${report(ids.job!)}/shares`, { expiresInDays: 7 })
+        .expect(201)
+    ).body;
     expect(created.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(created.share.active).toBe(true);
     // Only the hash is stored.
@@ -247,7 +290,11 @@ describe('full inspection report', () => {
     expect(row.tokenHash).toMatch(/^[0-9a-f]{64}$/);
 
     const view = (await pub(created.token).expect(200)).body;
-    expect(view).toMatchObject({ status: 'completed', jobNumber: expect.any(String), companyName: 'Inspection fixture' });
+    expect(view).toMatchObject({
+      status: 'completed',
+      jobNumber: expect.any(String),
+      companyName: 'Inspection fixture',
+    });
     expect(view.summary.grade).toBe('A+');
     expect(view.vehicle.plate).toBe('V 900');
     // No customer or staff-only data on the public page.
@@ -271,18 +318,29 @@ describe('full inspection report', () => {
     // Technicians do not see the links.
     expect((await api(app, tok.tech).get(report(ids.job!)).expect(200)).body.shares).toEqual([]);
 
-    await api(app, tok.advisor).post(`${report(ids.job!)}/shares/${created.share.id}/revoke`, {}).expect(200);
-    await api(app, tok.advisor).post(`${report(ids.job!)}/shares/${created.share.id}/revoke`, {}).expect(409);
+    await api(app, tok.advisor)
+      .post(`${report(ids.job!)}/shares/${created.share.id}/revoke`, {})
+      .expect(200);
+    await api(app, tok.advisor)
+      .post(`${report(ids.job!)}/shares/${created.share.id}/revoke`, {})
+      .expect(409);
     await pub(created.token).expect(404);
     await pub(`${created.token}/photos/${ids.photo}`).expect(404);
     // A revoked link cannot be switched back on, even directly in the database.
     await expect(
-      prisma.vehicleInspectionShare.update({ where: { id: created.share.id }, data: { revokedAt: null, revokedBy: null } }),
+      prisma.vehicleInspectionShare.update({
+        where: { id: created.share.id },
+        data: { revokedAt: null, revokedBy: null },
+      }),
     ).rejects.toThrow(/vehicle_inspection_share_immutable/);
   });
 
   it('expires links and refuses links to drafts', async () => {
-    const created = (await api(app, tok.advisor).post(`${report(ids.job!)}/shares`, {}).expect(201)).body;
+    const created = (
+      await api(app, tok.advisor)
+        .post(`${report(ids.job!)}/shares`, {})
+        .expect(201)
+    ).body;
     await prisma.$executeRaw`ALTER TABLE workshop.vehicle_inspection_share DISABLE TRIGGER vehicle_inspection_share_guard`;
     try {
       await prisma.vehicleInspectionShare.update({
@@ -296,7 +354,9 @@ describe('full inspection report', () => {
 
     const j = await newJob();
     await api(app, tok.advisor).post(report(j.id)).expect(201);
-    await api(app, tok.advisor).post(`${report(j.id)}/shares`, {}).expect(409);
+    await api(app, tok.advisor)
+      .post(`${report(j.id)}/shares`, {})
+      .expect(409);
     const draft = await prisma.vehicleInspection.findFirstOrThrow({ where: { jobId: j.id } });
     await expect(
       prisma.vehicleInspectionShare.create({

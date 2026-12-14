@@ -187,7 +187,10 @@ export class InspectionController {
   @RequirePermission('workshop.job.read')
   @ApiParam({ name: 'photoId', format: 'uuid' })
   @ApiQuery({ name: 'size', required: false, enum: ['thumb'] })
-  @ApiOperation({ operationId: 'getInspectionPhoto', summary: 'A report photo (JPEG); size=thumb for 320 px' })
+  @ApiOperation({
+    operationId: 'getInspectionPhoto',
+    summary: 'A report photo (JPEG); size=thumb for 320 px',
+  })
   @ApiProduces('image/jpeg')
   @ApiOkResponse({ description: 'JPEG image', schema: { type: 'string', format: 'binary' } })
   async photo(
@@ -269,7 +272,10 @@ export class PublicInspectionController {
   @Get()
   @ApiOperation({ operationId: 'getSharedInspectionReport', summary: 'A shared inspection report' })
   @ApiOkResponse({ type: PublicInspectionReportDto })
-  get(@Param('token') token: string, @Res({ passthrough: true }) res: Response): Promise<PublicInspectionReportDto> {
+  get(
+    @Param('token') token: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PublicInspectionReportDto> {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     return this.reports.publicReport(token);

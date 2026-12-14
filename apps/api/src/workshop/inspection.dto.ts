@@ -144,7 +144,8 @@ export class SaveInspectionDto {
   @ApiProperty() version!: number;
   @ApiPropertyOptional({ nullable: true, type: Number }) odometer?: number | null;
   @ApiPropertyOptional({ type: InspectionNotesDto }) notes?: InspectionNotesDto;
-  @ApiPropertyOptional({ type: [SaveInspectionSectionNoteDto] }) sectionNotes?: SaveInspectionSectionNoteDto[];
+  @ApiPropertyOptional({ type: [SaveInspectionSectionNoteDto] })
+  sectionNotes?: SaveInspectionSectionNoteDto[];
   @ApiProperty({
     type: [SaveInspectionPointDto],
     description: 'Replaces the stored results; points left out are cleared',

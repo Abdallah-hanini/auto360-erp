@@ -35,7 +35,8 @@ function Buttons({ locale }: { locale: Locale }) {
         className={buttonPrimary}
         disabled={pending}
         onClick={(e) => {
-          if (!window.confirm(`${t('vir.completeConfirmTitle')}\n${t('vir.completeConfirmBody')}`)) e.preventDefault();
+          if (!window.confirm(`${t('vir.completeConfirmTitle')}\n${t('vir.completeConfirmBody')}`))
+            e.preventDefault();
         }}
       >
         {t('vir.complete')}
@@ -77,7 +78,13 @@ export function RecordForm({
   const missing = new Set(report.missing);
 
   return (
-    <form ref={ref} id={formId} action={formAction} className="flex flex-col gap-4" aria-label={t('vir.title')}>
+    <form
+      ref={ref}
+      id={formId}
+      action={formAction}
+      className="flex flex-col gap-4"
+      aria-label={t('vir.title')}
+    >
       <input type="hidden" name="version" value={report.version} />
       <FormError message={state.error ?? (Object.keys(errors).length ? t('vir.checkFields') : undefined)} />
 
@@ -170,7 +177,9 @@ export function RecordForm({
                               defaultChecked={p.rating === r}
                               className="peer sr-only"
                             />
-                            <span className={`${pillBase} ${PILL[r]}`}>{t(`vir.rating.${r}` as MessageKey)}</span>
+                            <span className={`${pillBase} ${PILL[r]}`}>
+                              {t(`vir.rating.${r}` as MessageKey)}
+                            </span>
                           </label>
                         ))}
                       </div>

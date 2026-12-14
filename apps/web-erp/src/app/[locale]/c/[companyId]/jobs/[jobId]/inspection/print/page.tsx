@@ -35,7 +35,9 @@ export default async function InspectionPrintPage({
   const profile = await attempt(async () =>
     unwrap(await api.GET('/api/v1/companies/{companyId}/profile', { params: { path: { companyId } } })),
   );
-  const job = await attempt(async () => unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}', path)));
+  const job = await attempt(async () =>
+    unwrap(await api.GET('/api/v1/companies/{companyId}/jobs/{jobId}', path)),
+  );
   const base = `/${locale}/c/${companyId}/jobs/${jobId}/inspection`;
   return (
     <>

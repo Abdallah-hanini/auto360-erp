@@ -122,12 +122,20 @@ export class InspectionService {
     return this.get(scope, p, jobId);
   }
 
-  async save(scope: CompanyScope, p: Principal, jobId: string, input: SaveInspectionInput, ctx: AuditContext) {
+  async save(
+    scope: CompanyScope,
+    p: Principal,
+    jobId: string,
+    input: SaveInspectionInput,
+    ctx: AuditContext,
+  ) {
     await this.prisma.$transaction(async (tx) => {
       const { job, report } = await this.editable(tx, scope, p, jobId, input.version);
       await tx.vehicleInspectionPoint.deleteMany({ where: { inspectionId: report.id } });
       await tx.vehicleInspectionSectionNote.deleteMany({ where: { inspectionId: report.id } });
-      const points = input.points.filter((x) => x.rating || x.findings.length || x.note || x.reading !== null);
+      const points = input.points.filter(
+        (x) => x.rating || x.findings.length || x.note || x.reading !== null,
+      );
       if (points.length) {
         await tx.vehicleInspectionPoint.createMany({
           data: points.map((x) => ({
@@ -205,7 +213,10 @@ export class InspectionService {
           completedAt: new Date(),
         },
       });
-      await this.jobEvent(tx, job, p.userId, 'report_completed', { score: summary.score, grade: summary.grade });
+      await this.jobEvent(tx, job, p.userId, 'report_completed', {
+        score: summary.score,
+        grade: summary.grade,
+      });
       await writeAudit(tx, ctx, {
         action: 'workshop.inspection.complete',
         entityType: 'vehicle_inspection',
@@ -263,7 +274,9 @@ export class InspectionService {
       await this.mustEdit(p, job);
       const existing = await tx.vehicleInspectionPhoto.count({ where: { inspectionId: report.id } });
       if (existing + processed.length > INSPECTION_PHOTO_LIMIT) {
-        throw unprocessable(`A report can hold at most ${INSPECTION_PHOTO_LIMIT} photos (${existing} already)`);
+        throw unprocessable(
+          `A report can hold at most ${INSPECTION_PHOTO_LIMIT} photos (${existing} already)`,
+        );
       }
       const ids: string[] = [];
       for (const ph of processed) {
@@ -307,7 +320,9 @@ export class InspectionService {
       if (!report) throw notFound('Inspection report');
       if (report.status !== 'draft') throw conflict('The report is completed; it cannot change');
       await this.mustEdit(p, job);
-      const removed = await tx.vehicleInspectionPhoto.deleteMany({ where: { id: photoId, inspectionId: report.id } });
+      const removed = await tx.vehicleInspectionPhoto.deleteMany({
+        where: { id: photoId, inspectionId: report.id },
+      });
       if (removed.count === 0) throw notFound('Photo');
       await writeAudit(tx, ctx, {
         action: 'workshop.inspection.photo_remove',
@@ -501,7 +516,13 @@ export class InspectionService {
 
   private jobEvent(tx: Tx, job: JobRow, actorUserId: string, kind: string, data: Record<string, unknown>) {
     return tx.jobEvent.create({
-      data: { companyId: job.companyId, jobId: job.id, actorUserId, kind, data: data as Prisma.InputJsonValue },
+      data: {
+        companyId: job.companyId,
+        jobId: job.id,
+        actorUserId,
+        kind,
+        data: data as Prisma.InputJsonValue,
+      },
     });
   }
 

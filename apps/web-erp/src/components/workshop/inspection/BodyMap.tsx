@@ -41,10 +41,7 @@ const SHAPES: Record<string, { d: string; label: [number, number] }> = {
   fender_rr: { d: 'M228 368 L184 368 L188 440 Q222 440 226 414 Z', label: [208, 402] },
 };
 // Glass and the cabin outline (not rated here; the windshield and rear glass are their own points).
-const GLASS = [
-  'M60 150 L180 150 L176 210 L64 210 Z',
-  'M64 334 L176 334 L180 378 L60 378 Z',
-];
+const GLASS = ['M60 150 L180 150 L176 210 L64 210 Z', 'M64 334 L176 334 L180 378 L60 378 Z'];
 
 /**
  * The car body as a diagram: each panel coloured by its rating, with its paint reading. Panels link
@@ -132,7 +129,13 @@ export function BodyMap({
               {body}
             </a>
           ) : (
-            <g key={p.key} data-panel={p.key} data-rating={state.rating ?? 'none'} aria-label={title} role="img">
+            <g
+              key={p.key}
+              data-panel={p.key}
+              data-rating={state.rating ?? 'none'}
+              aria-label={title}
+              role="img"
+            >
               {body}
             </g>
           );
@@ -150,7 +153,10 @@ export function BodyMap({
           </span>
         ))}
         <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="inline-block h-3 w-3 rounded-sm border border-dashed border-[var(--color-border-strong)]" />
+          <span
+            aria-hidden
+            className="inline-block h-3 w-3 rounded-sm border border-dashed border-[var(--color-border-strong)]"
+          />
           ? {ratingLabel(null)}
         </span>
       </figcaption>

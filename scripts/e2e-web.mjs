@@ -1061,10 +1061,8 @@ async function main() {
           page.waitForURL(/\/inspection$/),
           page.locator('#full-inspection').getByRole('link', { name: 'Start full inspection' }).click(),
         ]);
-        await Promise.all([
-          page.waitForURL(/\/inspection$/),
-          page.getByRole('button', { name: 'Start full inspection' }).click(),
-        ]);
+        // Same address before and after (the server action redirects back): wait for the form.
+        await page.getByRole('button', { name: 'Start full inspection' }).click();
         await page.locator('#vir-form').waitFor();
         // Rate a panel by hand: the body diagram follows at once.
         await page.locator('#pt-hood').getByText('Needs repair', { exact: true }).click();
@@ -1099,10 +1097,7 @@ async function main() {
         await page.locator('#photos img').first().waitFor();
         await shot('inspection-record-en');
         page.once('dialog', (d) => d.accept());
-        await Promise.all([
-          page.waitForURL(/\/inspection$/),
-          page.getByRole('button', { name: 'Save and complete' }).click(),
-        ]);
+        await page.getByRole('button', { name: 'Save and complete' }).click();
         await page.locator('article[data-report=completed]').waitFor();
         await page.locator('#pt-hood img').waitFor();
         await page.getByText('Hood refinished after a minor front impact.').waitFor();

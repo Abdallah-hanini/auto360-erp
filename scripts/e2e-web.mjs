@@ -1090,10 +1090,8 @@ async function main() {
         await page
           .locator('input[name=files]')
           .setInputFiles({ name: 'hood.png', mimeType: 'image/png', buffer: tiny });
-        await Promise.all([
-          page.waitForURL(/\/inspection#pt-hood$/),
-          page.getByRole('button', { name: 'Add photos' }).click(),
-        ]);
+        // Server action redirects do not keep the #fragment; wait for the photo instead.
+        await page.getByRole('button', { name: 'Add photos' }).click();
         await page.locator('#photos img').first().waitFor();
         await shot('inspection-record-en');
         page.once('dialog', (d) => d.accept());
@@ -1136,10 +1134,7 @@ async function main() {
         // Switch it off: the visitor's page stops working.
         await page.reload();
         await page.locator('#share').getByRole('button', { name: 'Switch off' }).click();
-        await Promise.all([
-          page.waitForURL(/\/inspection#share$/),
-          page.getByRole('dialog').getByRole('button', { name: 'Switch off' }).click(),
-        ]);
+        await page.getByRole('dialog').getByRole('button', { name: 'Switch off' }).click();
         await page.locator('#share [data-share=off]').waitFor();
         await visitor.goto(shared);
         await visitor.getByRole('heading', { name: 'Report not available' }).waitFor();

@@ -343,8 +343,10 @@ describe('records and notifications', () => {
     ]);
     expect(await kinds(ids.ali!)).toEqual(['job_addition_approved', 'job_addition_declined']);
     expect(await kinds(ids.sam!)).toEqual([]);
+    // The first proposal on the main job (other jobs also notified the advisor; no row order is implied).
     const n = await prisma.notification.findFirstOrThrow({
-      where: { userId: ids.advisor, kind: 'job_addition_proposed' },
+      where: { userId: ids.advisor, kind: 'job_addition_proposed', link: `jobs/${ids.job}` },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     expect(n).toMatchObject({
       link: `jobs/${ids.job}`,

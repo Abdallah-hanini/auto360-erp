@@ -12,6 +12,12 @@
 | 2 Catalog/inventory/procurement | **In progress:** parts catalogue, stock at weighted average, receipts and counted adjustments; suppliers, supplier bills matched to deliveries, supplier payments; special orders; transfers between branches. Not yet: purchase orders, returns to suppliers. |
 | 4–7 | Not started. |
 
+## 2026-12-14: Dated-rate rule checked in the late-evening window; ordered notification read in a test
+
+- The 21:00–24:00 UTC failure of `settings.int` "rates in effect never change" (noted in the supplier bills entry) is fixed by migration `20261204090000_dated_rate_local_date`, already in the repository: `platform.guard_dated_rate()` takes "today" as `now()` in the owning company's time zone (`org.company.timezone` via `company_id`), as the API does. No new migration was needed. The function serves both `accounting.tax_rate` and `workshop.labour_rate`; both have `company_id` with a foreign key. Error codes `dated_rate_immutable` and `dated_rate_in_effect` are unchanged.
+- `additions.int` "managers hear of proposals; the proposer hears the decision": the single notification read now has `orderBy: { createdAt: 'asc' }`, so it no longer depends on row order in a reused database.
+- Checked on a fresh database: all migrations apply; migration drift none. `settings.int`, `labour.int` and `additions.int` 19/19 at 05:39 UTC, and 19/19 again with PostgreSQL and the tests on a faked clock at 22:30 UTC (database date 14 Dec, Qatar date 15 Dec). With the original `CURRENT_DATE` function put back under the same clock, the settings test fails exactly as reported, so the faked run does cover the window.
+
 ## 2026-12-10: Audit phase 1 fixes (code)
 
 - Owner's decisions (2026-12-10): today's site stays the public demo; a separate production installation follows; nightly backup and uptime checks in GitHub Actions; Neon paid plan and Sentry approved (owner sets up the accounts).
@@ -629,7 +635,7 @@ Requested by the owner's campaign brief; chosen scope: interactive film first, o
   - reconciliation: open bills 40.00 = payables 40.00; unbilled deliveries = goods received balance;
   - database refusals: changed bill, changed line, deleted payment, overpayment, a line for a billed delivery, a supplier on a non-receipt movement.
 - Full gate: format clean; build, typecheck, lint and unit tests 48/48; migration drift none; smoke 11/11; browser end-to-end 47/47.
-- Integration on a fresh database: 233 of 234 passed across 20 suites. The one failure is `settings.int` "rates in effect never change". It happens only between 21:00 and 24:00 UTC: the database's dated-rate rule (T-68) uses the UTC date, while the shop's date in Qatar is already the next day. It is unrelated to this change; the application's own check still refuses (409). Suggested as a separate fix. `additions.int` failed once on a reused database (a notification read without ordering) and passed on a fresh one.
+- Integration on a fresh database: 233 of 234 passed across 20 suites. The one failure is `settings.int` "rates in effect never change". It happens only between 21:00 and 24:00 UTC: the database's dated-rate rule (T-68) uses the UTC date, while the shop's date in Qatar is already the next day. It is unrelated to this change; the application's own check still refuses (409). Suggested as a separate fix (fixed by `20261204090000_dated_rate_local_date`; see 2026-12-14). `additions.int` failed once on a reused database (a notification read without ordering) and passed on a fresh one.
 - Browser check (new): payables and price difference accounts; supplier Gulf Parts with 30 days; a delivery of 5 litres at 10.00 from Gulf Parts (older deliveries without supplier shown unticked); bill GP-100 at 52.00 refused without a reason, then posted with "Price rise"; paid in cash; the bills list shows Paid and "Matches the ledger"; the supplier pages in Arabic on a phone without horizontal scroll.
 
 ## 2026-11-30: Parts on jobs, quotes and invoices (D-06 steps 2–3, T-75)

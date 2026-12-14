@@ -1052,6 +1052,7 @@ async function main() {
     await check(
       'Full inspection report: record with the body diagram, photo, complete, share a private link, switch it off',
       async () => {
+        const sharp = createRequire(join(root, 'apps/api/package.json'))('sharp');
         const tiny = await sharp({ create: { width: 320, height: 240, channels: 3, background: '#2255aa' } })
           .png()
           .toBuffer();

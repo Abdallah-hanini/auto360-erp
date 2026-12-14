@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Prints SQL that adds sample full inspection reports (WMS-030) to the demo company, for the
-// showcase installation. Synthetic data only; run the output once in a transaction:
+// Prints SQL that adds three completed sample inspection reports (WMS-030), with sample photos, to
+// the demo company of the showcase installation. Synthetic data only; run the output once in a transaction:
 //   pnpm --filter @erp/validation build && node scripts/demo-inspection.mjs > /tmp/vir.sql
 //   psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f /tmp/vir.sql
 // It refuses to add a second report to a job (the database allows one per job), finds every id by
@@ -110,22 +110,54 @@ const REPORTS = [
     },
   },
   {
-    // A report in progress: electrical, AC and body done, the rest left for a demo user to finish.
+    // A mid-range result: front-end refinish, sunroof fault, rear suspension and gearbox findings.
     job: 'JC-2026-000894',
     inspector: 'Imran Qureshi',
-    status: 'draft',
+    status: 'completed',
     daysAgo: 0,
     odometer: 142300,
-    notes: { important: null, wear: null, other: null },
-    sections: {},
-    onlySections: ['electrical', 'ac', 'body'],
-    photos: [{ point: 'hood', caption: 'Hood: repainted (260 µm)', color: '#4b5563' }],
+    notes: {
+      important: 'Hood and front bumper repainted after a minor front impact; structure not affected.',
+      wear: 'Rear shock absorbers weak; rear brake pads close to the limit.',
+      other: 'Sunroof does not open; the dealer should check the motor.',
+    },
+    sections: { body: 'Front-end refinish only; side panels and roof original.' },
+    photos: [
+      { point: 'hood', caption: 'Hood: repainted (260 µm)', color: '#4b5563' },
+      { point: 'sunroof', caption: 'Sunroof: does not open', color: '#334155' },
+      { point: 'shocks_rear', caption: 'Rear shock absorber: oil mist', color: '#3f3f46' },
+    ],
     points: {
       headlights: { rating: 'good', findings: ['faded'] },
       sunroof: { rating: 'bad', findings: ['not_working'] },
       hood: { rating: 'bad', findings: ['repainted'], reading: 260 },
       bumper_f: { rating: 'good', findings: ['partly_repainted'], reading: 210 },
+      ...Object.fromEntries(
+        [
+          'fender_fl',
+          'door_fl',
+          'door_rl',
+          'fender_rl',
+          'trunk',
+          'fender_rr',
+          'door_rr',
+          'door_fr',
+          'fender_fr',
+          'roof',
+          'bumper_r',
+        ].map((k, i) => [k, { reading: 112 + ((i * 9) % 35) }]),
+      ),
       hv_battery: { rating: 'not_available' },
+      hybrid: { rating: 'not_available' },
+      rt_ev_mode: { rating: 'not_available' },
+      shocks_rear: { rating: 'bad', findings: ['weak'] },
+      stabilizers: { rating: 'good', findings: ['links'] },
+      engine_health: { rating: 'very_good', reading: 89 },
+      gearbox: { rating: 'good', findings: ['pan_opened'] },
+      rt_transmission: { rating: 'good', findings: ['delay'] },
+      rt_brakes: { rating: 'good', findings: ['rear_pads'] },
+      tyres_rear: { rating: 'good', findings: ['old'] },
+      underbody: { rating: 'good', findings: ['stone_hits'] },
     },
   },
 ];
